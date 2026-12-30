@@ -89,6 +89,8 @@ internal fun TerminalSettings(
     onAccessoryBarSingleRowChanged: (Boolean) -> Unit,
     accessoryBarOnlyWithKeyboard: Boolean = false,
     onAccessoryBarOnlyWithKeyboardChanged: (Boolean) -> Unit = {},
+    hideAccessoryBar: Boolean = false,
+    onHideAccessoryBarChanged: (Boolean) -> Unit = {},
     accessoryOneShotModifiers: Boolean = false,
     onAccessoryOneShotModifiersChanged: (Boolean) -> Unit = {},
     currentTerminalFontSize: Float = 14f,
@@ -109,6 +111,8 @@ internal fun TerminalSettings(
     onKeepScreenAwakeChanged: (Boolean) -> Unit = {},
     hideStatusBar: Boolean = false,
     onHideStatusBarChanged: (Boolean) -> Unit = {},
+    hideNavigationBar: Boolean = false,
+    onHideNavigationBarChanged: (Boolean) -> Unit = {},
     hideScreenContents: Boolean = false,
     onHideScreenContentsChanged: (Boolean) -> Unit = {},
     disableAutocorrect: Boolean = false,
@@ -423,6 +427,28 @@ internal fun TerminalSettings(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
+                        ChuText(stringResource(R.string.settings_hide_accessory_bar), style = typography.label)
+                        ChuText(
+                            stringResource(R.string.settings_hide_accessory_bar_hint),
+                            style = typography.bodySmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                    ChuSwitch(
+                        checked = hideAccessoryBar,
+                        onCheckedChange = onHideAccessoryBarChanged,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         ChuText(stringResource(R.string.settings_one_shot_modifiers), style = typography.label)
                         ChuText(
                             stringResource(R.string.settings_one_shot_modifiers_hint),
@@ -678,6 +704,33 @@ internal fun TerminalSettings(
                 ChuSwitch(
                     checked = hideStatusBar,
                     onCheckedChange = onHideStatusBarChanged,
+                )
+            }
+        }
+
+        ChuCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    ChuText(stringResource(R.string.settings_hide_navigation_bar), style = typography.label)
+                    ChuText(
+                        stringResource(R.string.settings_hide_navigation_bar_hint),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+                ChuSwitch(
+                    checked = hideNavigationBar,
+                    onCheckedChange = onHideNavigationBarChanged,
                 )
             }
         }

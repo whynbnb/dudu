@@ -43,6 +43,7 @@ internal fun TerminalBottomBar(
     onOpenFiles: () -> Unit,
     useSingleRow: Boolean,
     onlyWithKeyboard: Boolean,
+    onCollapseAccessoryBar: (() -> Unit)? = null,
 ) {
     val colors = ChuColors.current
     val typography = ChuTypography.current
@@ -81,6 +82,7 @@ internal fun TerminalBottomBar(
         onChuchuKey = onChuchuKey,
         chuchuKeyActive = chuchuKeyActive,
         onOpenFiles = onOpenFiles,
+        onCollapse = onCollapseAccessoryBar,
         useSingleRow = useSingleRow,
         modifier = Modifier.padding(bottom = 2.dp),
     )

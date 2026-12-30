@@ -63,6 +63,8 @@ internal fun TerminalConnectedContent(
     accessoryLayout: List<ResolvedAccessoryEntry>,
     useSingleRowAccessoryBar: Boolean,
     accessoryBarOnlyWithKeyboard: Boolean,
+    accessoryBarHidden: Boolean,
+    onSetAccessoryBarHidden: (Boolean) -> Unit,
     oneShotModifiers: Boolean,
     customKeyGroups: List<TerminalCustomKeyGroup>,
     showCustomActionsFab: Boolean,
@@ -261,35 +263,41 @@ internal fun TerminalConnectedContent(
                     requestInputFocus = requestInputFocus,
                     customKeyGroups = customKeyGroups,
                     showCustomActionsFab = showCustomActionsFab,
+                    showAccessoryBarHandle =
+                        accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
+                    onShowAccessoryBar = { onSetAccessoryBarHidden(false) },
                     modifier = Modifier.weight(1f),
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-            if (selectedTab == ConnectionTab.Terminal) {
-                TerminalBottomBar(
-                    hostName = currentHostName,
-                    showHostName = activeHostCount > 1,
-                    localShellFilesMessage = ui.localShellFilesMessage,
-                    accessoryLayout = accessoryLayout,
-                    modifierState = modifierState,
-                    onAccessoryAction = ::dispatchAccessoryAction,
-                    onOpenSettings = onOpenSettings,
-                    onChuchuKey = {
-                        chuchuKeys.togglePrefix()
-                        requestInputFocus()
-                    },
-                    chuchuKeyActive = chuchuKeys.isPrefixActive,
-                    onOpenFiles = {
-                        if (filesSupported) {
-                            vm.selectConnectionTab(ConnectionTab.Files)
-                        } else {
-                            onShowLocalShellFilesUnsupported()
-                        }
-                    },
-                    useSingleRow = useSingleRowAccessoryBar,
-                    onlyWithKeyboard = accessoryBarOnlyWithKeyboard,
-                )
+            if (!accessoryBarHidden) {
+                Spacer(modifier = Modifier.height(6.dp))
+                if (selectedTab == ConnectionTab.Terminal) {
+                    TerminalBottomBar(
+                        hostName = currentHostName,
+                        showHostName = activeHostCount > 1,
+                        localShellFilesMessage = ui.localShellFilesMessage,
+                        accessoryLayout = accessoryLayout,
+                        modifierState = modifierState,
+                        onAccessoryAction = ::dispatchAccessoryAction,
+                        onOpenSettings = onOpenSettings,
+                        onChuchuKey = {
+                            chuchuKeys.togglePrefix()
+                            requestInputFocus()
+                        },
+                        chuchuKeyActive = chuchuKeys.isPrefixActive,
+                        onOpenFiles = {
+                            if (filesSupported) {
+                                vm.selectConnectionTab(ConnectionTab.Files)
+                            } else {
+                                onShowLocalShellFilesUnsupported()
+                            }
+                        },
+                        useSingleRow = useSingleRowAccessoryBar,
+                        onlyWithKeyboard = accessoryBarOnlyWithKeyboard,
+                        onCollapseAccessoryBar = { onSetAccessoryBarHidden(true) },
+                    )
+                }
             }
         }
     }

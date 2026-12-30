@@ -73,6 +73,7 @@ fun KeyboardAccessoryBar(
     onChuchuKey: (() -> Unit)? = null,
     chuchuKeyActive: Boolean = false,
     onOpenFiles: (() -> Unit)? = null,
+    onCollapse: (() -> Unit)? = null,
     useSingleRow: Boolean = false,
     horizontalPadding: Dp = 8.dp,
     verticalPadding: Dp = 6.dp,
@@ -131,6 +132,11 @@ fun KeyboardAccessoryBar(
                     buttonHeight = buttonHeight,
                     buttonPadding = buttonPadding,
                 )
+                CollapseButton(
+                    onCollapse = onCollapse,
+                    buttonHeight = buttonHeight,
+                    buttonPadding = buttonPadding,
+                )
                 SettingsButton(
                     onSettings = onSettings,
                     buttonHeight = buttonHeight,
@@ -166,6 +172,11 @@ fun KeyboardAccessoryBar(
                     onChuchuKey = onChuchuKey,
                     chuchuKeyActive = chuchuKeyActive,
                     onOpenFiles = onOpenFiles,
+                    buttonHeight = buttonHeight,
+                    buttonPadding = buttonPadding,
+                )
+                CollapseButton(
+                    onCollapse = onCollapse,
                     buttonHeight = buttonHeight,
                     buttonPadding = buttonPadding,
                 )
@@ -436,6 +447,24 @@ private fun FilesButton(
             ),
             color = colors.textPrimary,
         )
+    }
+}
+
+@Composable
+private fun CollapseButton(
+    onCollapse: (() -> Unit)?,
+    buttonHeight: Dp,
+    buttonPadding: PaddingValues,
+) {
+    val typography = ChuTypography.current
+    if (onCollapse == null) return
+    ChuButton(
+        onClick = onCollapse,
+        variant = ChuButtonVariant.Outlined,
+        modifier = Modifier.height(buttonHeight),
+        contentPadding = buttonPadding,
+    ) {
+        ChuText("▾", style = typography.label)
     }
 }
 

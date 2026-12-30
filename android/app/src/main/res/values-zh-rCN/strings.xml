@@ -291,6 +291,7 @@
     <string name="terminal_hostkey_changed_warning">警告：主机密钥已变更！</string>
     <string name="terminal_hostkey_old">旧：%1$s</string>
     <string name="terminal_hostkey_new">新：%1$s</string>
+    <string name="terminal_restore_accessory_bar">键栏 ▾</string>
     <string name="terminal_clipboard_selection_label">终端选中内容</string>
     <string name="terminal_clipboard_path_label">路径</string>
     <string name="terminal_copied_selection">已复制选中内容</string>
@@ -434,6 +435,8 @@
     <string name="settings_single_row_bar_hint">关闭 = 两行（默认），开启 = 单行横向排列</string>
     <string name="settings_bar_only_with_keyboard">仅在键盘打开时显示</string>
     <string name="settings_bar_only_with_keyboard_hint">屏幕键盘收起时隐藏辅助键栏</string>
+    <string name="settings_hide_accessory_bar">隐藏辅助键栏</string>
+    <string name="settings_hide_accessory_bar_hint">隐藏终端底部的辅助键栏；点底部小按钮可恢复</string>
     <string name="settings_one_shot_modifiers">单次修饰键</string>
     <string name="settings_one_shot_modifiers_hint">点按的修饰键只作用于下一个按键；长按可保持开启</string>
     <string name="settings_choose_keys_hint">选择要显示在终端辅助键栏里的按键。</string>
@@ -462,6 +465,8 @@
     <string name="settings_keep_screen_awake_hint">终端打开时阻止屏幕休眠</string>
     <string name="settings_hide_status_bar">隐藏状态栏</string>
     <string name="settings_hide_status_bar_hint">全屏显示终端；从顶部向下滑动可临时查看状态栏</string>
+    <string name="settings_hide_navigation_bar">隐藏导航栏</string>
+    <string name="settings_hide_navigation_bar_hint">沉浸式全屏；从屏幕边缘滑动可临时查看导航栏</string>
     <string name="settings_hide_screen_contents">隐藏屏幕内容</string>
     <string name="settings_hide_screen_contents_hint">禁止截屏，并在应用切换器里隐藏终端</string>
     <string name="settings_disable_autocorrect">关闭自动纠错</string>

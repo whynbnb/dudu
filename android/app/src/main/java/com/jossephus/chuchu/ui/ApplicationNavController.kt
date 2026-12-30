@@ -165,6 +165,7 @@ fun ApplicationNavController() {
                 settingsRepo.accessoryBarSingleRow.collectAsStateWithLifecycle()
             val accessoryBarOnlyWithKeyboard by
                 settingsRepo.accessoryBarOnlyWithKeyboard.collectAsStateWithLifecycle()
+            val hideAccessoryBar by settingsRepo.hideAccessoryBar.collectAsStateWithLifecycle()
             val accessoryOneShotModifiers by
                 settingsRepo.accessoryOneShotModifiers.collectAsStateWithLifecycle()
             val customKeyGroups by
@@ -177,6 +178,7 @@ fun ApplicationNavController() {
             val localShellEnabled by settingsRepo.localShellEnabled.collectAsStateWithLifecycle()
             val keepScreenAwake by settingsRepo.keepScreenAwake.collectAsStateWithLifecycle()
             val hideStatusBar by settingsRepo.hideStatusBar.collectAsStateWithLifecycle()
+            val hideNavigationBar by settingsRepo.hideNavigationBar.collectAsStateWithLifecycle()
             val hideScreenContents by settingsRepo.hideScreenContents.collectAsStateWithLifecycle()
             val disableAutocorrect by settingsRepo.disableAutocorrect.collectAsStateWithLifecycle()
             val remoteClipboardWriteEnabled by
@@ -192,12 +194,14 @@ fun ApplicationNavController() {
                 localShellEnabled = localShellEnabled,
                 keepScreenAwake = keepScreenAwake,
                 hideStatusBar = hideStatusBar,
+                hideNavigationBar = hideNavigationBar,
                 hideScreenContents = hideScreenContents,
                 disableAutocorrect = disableAutocorrect,
                 remoteClipboardWriteEnabled = remoteClipboardWriteEnabled,
                 currentAccessoryLayoutIds = accessoryLayoutIds,
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,
+                hideAccessoryBar = hideAccessoryBar,
                 accessoryOneShotModifiers = accessoryOneShotModifiers,
                 currentTerminalCustomKeyGroups = customKeyGroups,
                 showCustomActionsFab = showCustomActionsFab,
@@ -219,12 +223,14 @@ fun ApplicationNavController() {
                 onLocalShellEnabledChanged = settingsRepo::setLocalShellEnabled,
                 onKeepScreenAwakeChanged = settingsRepo::setKeepScreenAwake,
                 onHideStatusBarChanged = settingsRepo::setHideStatusBar,
+                onHideNavigationBarChanged = settingsRepo::setHideNavigationBar,
                 onHideScreenContentsChanged = settingsRepo::setHideScreenContents,
                 onDisableAutocorrectChanged = settingsRepo::setDisableAutocorrect,
                 onRemoteClipboardWriteEnabledChanged = settingsRepo::setRemoteClipboardWriteEnabled,
                 onAccessoryLayoutChanged = settingsRepo::setAccessoryLayoutIds,
                 onAccessoryBarSingleRowChanged = settingsRepo::setAccessoryBarSingleRow,
                 onAccessoryBarOnlyWithKeyboardChanged = settingsRepo::setAccessoryBarOnlyWithKeyboard,
+                onHideAccessoryBarChanged = settingsRepo::setHideAccessoryBar,
                 onAccessoryOneShotModifiersChanged = settingsRepo::setAccessoryOneShotModifiers,
                 currentTerminalFontSize = terminalFontSize,
                 onTerminalFontSizeChanged = settingsRepo::setTerminalFontSize,

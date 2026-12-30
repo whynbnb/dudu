@@ -49,6 +49,9 @@ class SettingsRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_ACCESSORY_BAR_ONLY_WITH_KEYBOARD, false))
     val accessoryBarOnlyWithKeyboard: StateFlow<Boolean> = _accessoryBarOnlyWithKeyboard.asStateFlow()
 
+    private val _hideAccessoryBar = MutableStateFlow(prefs.getBoolean(KEY_HIDE_ACCESSORY_BAR, false))
+    val hideAccessoryBar: StateFlow<Boolean> = _hideAccessoryBar.asStateFlow()
+
     private val _accessoryOneShotModifiers =
         MutableStateFlow(prefs.getBoolean(KEY_ACCESSORY_ONE_SHOT_MODIFIERS, false))
     val accessoryOneShotModifiers: StateFlow<Boolean> = _accessoryOneShotModifiers.asStateFlow()
@@ -67,6 +70,9 @@ class SettingsRepository(context: Context) {
 
     private val _hideStatusBar = MutableStateFlow(prefs.getBoolean(KEY_HIDE_STATUS_BAR, false))
     val hideStatusBar: StateFlow<Boolean> = _hideStatusBar.asStateFlow()
+
+    private val _hideNavigationBar = MutableStateFlow(prefs.getBoolean(KEY_HIDE_NAVIGATION_BAR, false))
+    val hideNavigationBar: StateFlow<Boolean> = _hideNavigationBar.asStateFlow()
 
     private val _hideScreenContents = MutableStateFlow(prefs.getBoolean(KEY_HIDE_SCREEN_CONTENTS, false))
     val hideScreenContents: StateFlow<Boolean> = _hideScreenContents.asStateFlow()
@@ -145,6 +151,11 @@ class SettingsRepository(context: Context) {
         _accessoryBarOnlyWithKeyboard.value = enabled
     }
 
+    fun setHideAccessoryBar(hidden: Boolean) {
+        prefs.edit().putBoolean(KEY_HIDE_ACCESSORY_BAR, hidden).apply()
+        _hideAccessoryBar.value = hidden
+    }
+
     fun setAccessoryOneShotModifiers(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_ACCESSORY_ONE_SHOT_MODIFIERS, enabled).apply()
         _accessoryOneShotModifiers.value = enabled
@@ -183,6 +194,11 @@ class SettingsRepository(context: Context) {
     fun setHideStatusBar(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_HIDE_STATUS_BAR, enabled).apply()
         _hideStatusBar.value = enabled
+    }
+
+    fun setHideNavigationBar(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HIDE_NAVIGATION_BAR, enabled).apply()
+        _hideNavigationBar.value = enabled
     }
 
     fun setHideScreenContents(enabled: Boolean) {
@@ -259,6 +275,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_BUILTIN_SHORTCUTS = "builtin_shortcuts"
         private const val KEY_ACCESSORY_BAR_SINGLE_ROW = "terminal_accessory_bar_single_row"
         private const val KEY_ACCESSORY_BAR_ONLY_WITH_KEYBOARD = "terminal_accessory_bar_only_with_keyboard"
+        private const val KEY_HIDE_ACCESSORY_BAR = "terminal_hide_accessory_bar"
         private const val KEY_ACCESSORY_ONE_SHOT_MODIFIERS = "terminal_accessory_one_shot_modifiers"
         private const val KEY_TAB_MODE = "terminal_tab_mode"
         private const val KEY_SESSION_PICKER_STYLE = "session_picker_style"
@@ -267,6 +284,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_LOCAL_SHELL_ENABLED = "local_shell_enabled"
         private const val KEY_KEEP_SCREEN_AWAKE = "keep_screen_awake"
         private const val KEY_HIDE_STATUS_BAR = "terminal_hide_status_bar"
+        private const val KEY_HIDE_NAVIGATION_BAR = "terminal_hide_navigation_bar"
         private const val KEY_HIDE_SCREEN_CONTENTS = "hide_screen_contents"
         private const val KEY_REMOTE_CLIPBOARD_WRITE_ENABLED = "remote_clipboard_write_enabled"
 

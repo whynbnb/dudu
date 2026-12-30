@@ -301,6 +301,7 @@
     <string name="terminal_hostkey_changed_warning">WARNING: host key changed!</string>
     <string name="terminal_hostkey_old">Old: %1$s</string>
     <string name="terminal_hostkey_new">New: %1$s</string>
+    <string name="terminal_restore_accessory_bar">keys ▾</string>
     <string name="terminal_clipboard_selection_label">terminal selection</string>
     <string name="terminal_clipboard_path_label">path</string>
     <string name="terminal_copied_selection">Copied selection</string>
@@ -451,6 +452,8 @@
     <string name="settings_single_row_bar_hint">off = two rows (default), on = one horizontal row</string>
     <string name="settings_bar_only_with_keyboard">show only with keyboard</string>
     <string name="settings_bar_only_with_keyboard_hint">hide the accessory bar while the on-screen keyboard is closed</string>
+    <string name="settings_hide_accessory_bar">hide accessory bar</string>
+    <string name="settings_hide_accessory_bar_hint">hide the bottom key bar in the terminal; a small handle brings it back</string>
     <string name="settings_one_shot_modifiers">one-shot modifiers</string>
     <string name="settings_one_shot_modifiers_hint">a tapped modifier applies to the next key only; long-press to keep it on</string>
     <string name="settings_choose_keys_hint">choose the accessory keys you want in the terminal bar.</string>
@@ -481,6 +484,8 @@
     <string name="settings_keep_screen_awake_hint">prevent the display from sleeping while a terminal is open</string>
     <string name="settings_hide_status_bar">hide status bar</string>
     <string name="settings_hide_status_bar_hint">full screen terminal; swipe down from the top to peek at it</string>
+    <string name="settings_hide_navigation_bar">hide navigation bar</string>
+    <string name="settings_hide_navigation_bar_hint">immersive full screen; swipe from the edge to peek at the navigation bar</string>
     <string name="settings_hide_screen_contents">hide screen contents</string>
     <string name="settings_hide_screen_contents_hint">blocks screenshots and hides the terminal in the app switcher</string>
     <string name="settings_disable_autocorrect">disable autocorrect</string>

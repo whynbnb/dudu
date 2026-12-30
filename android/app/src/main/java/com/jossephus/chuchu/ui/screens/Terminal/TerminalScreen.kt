@@ -226,11 +226,16 @@ fun TerminalScreen(
     val colors = ChuColors.current
     val settingsRepo = remember(context) { SettingsRepository.getInstance(context) }
     val hideStatusBar by settingsRepo.hideStatusBar.collectAsStateWithLifecycle()
+    val hideNavigationBar by settingsRepo.hideNavigationBar.collectAsStateWithLifecycle()
     val screenInsets =
-        if (hideStatusBar) {
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-        } else {
-            WindowInsets.safeDrawing
+        when {
+            hideStatusBar && hideNavigationBar ->
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+            hideStatusBar ->
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                )
+            else -> WindowInsets.safeDrawing
         }
     val screenInsetsModifier = modifier.windowInsetsPadding(screenInsets)
     var lastSessionStatus by remember { mutableStateOf<SessionStatus?>(null) }
@@ -247,6 +252,7 @@ fun TerminalScreen(
     val useSingleRowAccessoryBar by settingsRepo.accessoryBarSingleRow.collectAsStateWithLifecycle()
     val accessoryBarOnlyWithKeyboard by
         settingsRepo.accessoryBarOnlyWithKeyboard.collectAsStateWithLifecycle()
+    val hideAccessoryBar by settingsRepo.hideAccessoryBar.collectAsStateWithLifecycle()
     val accessoryOneShotModifiers by
         settingsRepo.accessoryOneShotModifiers.collectAsStateWithLifecycle()
     val currentTerminalCustomKeyGroups by
@@ -255,17 +261,20 @@ fun TerminalScreen(
     val keepScreenAwake by settingsRepo.keepScreenAwake.collectAsStateWithLifecycle()
     val disableAutocorrect by settingsRepo.disableAutocorrect.collectAsStateWithLifecycle()
     val keepAwakeView = LocalView.current
-    DisposableEffect(hideStatusBar, keepAwakeView) {
+    DisposableEffect(hideStatusBar, hideNavigationBar, keepAwakeView) {
         val window = (keepAwakeView.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, keepAwakeView) }
-        if (hideStatusBar && controller != null) {
+        val hiddenTypes =
+            (if (hideStatusBar) WindowInsetsCompat.Type.statusBars() else 0) or
+                (if (hideNavigationBar) WindowInsetsCompat.Type.navigationBars() else 0)
+        if (hiddenTypes != 0 && controller != null) {
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.statusBars())
+            controller.hide(hiddenTypes)
         }
         onDispose {
-            if (hideStatusBar) {
-                controller?.show(WindowInsetsCompat.Type.statusBars())
+            if (hiddenTypes != 0) {
+                controller?.show(hiddenTypes)
             }
         }
     }
@@ -721,6 +730,8 @@ fun TerminalScreen(
                     accessoryLayout = accessoryLayout,
                     useSingleRowAccessoryBar = useSingleRowAccessoryBar,
                     accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,
+                    accessoryBarHidden = hideAccessoryBar,
+                    onSetAccessoryBarHidden = settingsRepo::setHideAccessoryBar,
                     oneShotModifiers = accessoryOneShotModifiers,
                     customKeyGroups = currentTerminalCustomKeyGroups,
                     showCustomActionsFab = showCustomActionsFab,

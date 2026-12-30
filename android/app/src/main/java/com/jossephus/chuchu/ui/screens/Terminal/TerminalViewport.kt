@@ -212,6 +212,8 @@ internal fun TerminalViewport(
     requestInputFocus: () -> Unit,
     customKeyGroups: List<TerminalCustomKeyGroup>,
     showCustomActionsFab: Boolean,
+    showAccessoryBarHandle: Boolean = false,
+    onShowAccessoryBar: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = ChuColors.current
@@ -345,6 +347,26 @@ internal fun TerminalViewport(
             chuchuKeys = chuchuKeys,
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(),
         )
+
+        if (showAccessoryBarHandle) {
+            ChuButton(
+                onClick = onShowAccessoryBar,
+                variant = ChuButtonVariant.Ghost,
+                bracketed = true,
+                borderColor = ChuColors.current.textMuted,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                modifier =
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = 8.dp, top = 6.dp)
+                        .alpha(0.7f),
+            ) {
+                ChuText(
+                    stringResource(R.string.terminal_restore_accessory_bar),
+                    style = ChuTypography.current.labelSmall,
+                    color = ChuColors.current.textMuted,
+                )
+            }
+        }
     }
 }
 
