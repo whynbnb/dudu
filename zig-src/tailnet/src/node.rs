@@ -58,7 +58,7 @@ fn runtime() -> &'static Runtime {
     RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
-            .thread_name("chuchu-tailnet")
+            .thread_name("dudu-tailnet")
             .enable_all()
             .build()
             .expect("tailnet runtime")
@@ -166,7 +166,7 @@ async fn run(generation: u64, options: StartOptions) -> Result<(), String> {
         .await
         .map_err(|e| format!("Could not load tailnet keys: {e}"))?;
     config.requested_hostname = Some(options.hostname);
-    config.client_name = Some("chuchu".to_string());
+    config.client_name = Some("dudu".to_string());
 
     let device = Arc::new(
         Device::new(&config, options.auth_key)

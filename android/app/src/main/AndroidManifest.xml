@@ -21,14 +21,14 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Chuchu">
+        android:theme="@style/Theme.Dudu">
         <activity
-            android:name="com.jossephus.chuchu.MainActivity"
+            android:name="me.whynbnb.dudu.MainActivity"
             android:enabled="true"
             android:exported="true"
             android:label="@string/app_name"
             android:windowSoftInputMode="adjustNothing"
-            android:theme="@style/Theme.Chuchu">
+            android:theme="@style/Theme.Dudu">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -37,7 +37,7 @@
         </activity>
 
         <service
-            android:name="com.jossephus.chuchu.service.terminal.SessionForegroundService"
+            android:name="me.whynbnb.dudu.service.terminal.SessionForegroundService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="specialUse">

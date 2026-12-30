@@ -1,6 +1,6 @@
-# chuchu docs site
+# dudu docs site
 
-Static landing page for [chuchu](https://github.com/jossephus/chuchu), built with
+Static landing page for [dudu](https://github.com/whynbnb/dudu), built with
 Nuxt 3 + Tailwind. Styled to match the in-app terminal aesthetic (Tokyo Night
 palette, JetBrains Mono, terminal-block accents).
 
@@ -19,10 +19,10 @@ npm run generate
 # output in .output/public — deploy that to any static host
 ```
 
-If you deploy under a subpath (e.g. GitHub Pages at `/chuchu/`):
+If you deploy under a subpath (e.g. GitHub Pages at `/dudu/`):
 
 ```sh
-NUXT_APP_BASE_URL=/chuchu/ npm run generate
+NUXT_APP_BASE_URL=/dudu/ npm run generate
 ```
 
 ## Layout

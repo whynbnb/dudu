@@ -4,16 +4,16 @@ const zigimg = @import("zigimg");
 const c = @import("c");
 
 comptime {
-    _ = @import("chuchu_snapshot.zig");
-    _ = @import("chuchu_ssh.zig");
-    _ = @import("chuchu_mosh.zig");
-    _ = @import("chuchu_local_shell.zig");
-    _ = @import("chuchu_backup.zig");
-    if (@import("build_options").tailnet) _ = @import("chuchu_tailnet.zig");
+    _ = @import("dudu_snapshot.zig");
+    _ = @import("dudu_ssh.zig");
+    _ = @import("dudu_mosh.zig");
+    _ = @import("dudu_local_shell.zig");
+    _ = @import("dudu_backup.zig");
+    if (@import("build_options").tailnet) _ = @import("dudu_tailnet.zig");
 }
 
 const c_allocator = std.heap.c_allocator;
-const LOG_TAG = "ChuKittyNative";
+const LOG_TAG = "DuduKittyNative";
 
 fn logLine(prio: c_int, message: []const u8) void {
     _ = c.__android_log_print(prio, LOG_TAG, "%.*s", @as(c_int, @intCast(message.len)), message.ptr);

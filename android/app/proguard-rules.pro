@@ -12,13 +12,13 @@
 -renamesourcefileattribute SourceFile
 
 # === JNI: keep native bridge classes ===
--keepclassmembers class com.jossephus.chuchu.service.terminal.GhosttyBridge {
+-keepclassmembers class me.whynbnb.dudu.service.terminal.GhosttyBridge {
     *** native*;
 }
--keepclassmembers class com.jossephus.chuchu.service.ssh.NativeSshBridge {
+-keepclassmembers class me.whynbnb.dudu.service.ssh.NativeSshBridge {
     *** native*;
 }
--keepclassmembers class com.jossephus.chuchu.service.tailnet.NativeTailnetBridge {
+-keepclassmembers class me.whynbnb.dudu.service.tailnet.NativeTailnetBridge {
     *** native*;
 }
 

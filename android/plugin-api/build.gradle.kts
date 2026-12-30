@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jossephus.chuchu.plugin.api"
+    namespace = "me.whynbnb.dudu.plugin.api"
     compileSdk {
         version = release(36)
     }

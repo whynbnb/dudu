@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jossephus.chuchu.plugins.rex"
+    namespace = "me.whynbnb.dudu.plugins.rex"
     compileSdk {
         version = release(36)
     }

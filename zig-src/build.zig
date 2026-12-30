@@ -180,7 +180,7 @@ fn buildNativeLibrary(
 
     const lib = b.addLibrary(.{
         .linkage = .dynamic,
-        .name = "chuchu_jni",
+        .name = "dudu_jni",
         .root_module = root_module,
     });
     lib.link_function_sections = true;
@@ -259,7 +259,7 @@ fn linkTailnetArchive(
     );
 
     lib.step.dependOn(&cargo.step);
-    lib.root_module.addObjectFile(target_dir.path(b, b.fmt("{s}/release/libchuchu_tailnet.a", .{rust_triple})));
+    lib.root_module.addObjectFile(target_dir.path(b, b.fmt("{s}/release/libdudu_tailnet.a", .{rust_triple})));
     lib.root_module.addObjectFile(.{ .cwd_relative = ndkUnwindArchive(b, ndk_home, target) });
     lib.root_module.linkSystemLibrary("dl", .{});
     lib.root_module.linkSystemLibrary("m", .{});
@@ -307,7 +307,7 @@ pub fn build(b: *std.Build) void {
             jni_step.dependOn(&update_jni_libs.step);
             update_jni_libs.addCopyFileToSource(
                 native_lib.getEmittedBin(),
-                b.fmt("../android/app/src/main/jniLibs/{s}/libchuchu_jni.so", .{abi_name}),
+                b.fmt("../android/app/src/main/jniLibs/{s}/libdudu_jni.so", .{abi_name}),
             );
         }
     }

@@ -264,7 +264,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "chuchu_tailnet"
+name = "dudu_tailnet"
 version = "0.1.0"
 dependencies = [
  "tailscale",

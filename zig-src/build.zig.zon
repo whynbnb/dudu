@@ -1,5 +1,5 @@
 .{
-    .name = .chuchu,
+    .name = .dudu,
     .version = "0.0.0",
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
@@ -27,7 +27,7 @@
             .hash = "translate_c-2.0.2-Q_BUWvBNBwDnyehSiuAJmdFcMYHYGA-Jc3KiYdrV2Dqx",
         },
     },
-    .fingerprint = 0xddba11030bd5a50,
+    .fingerprint = 0xe6c43ee3cbaa9bb0,
     .paths = .{
         "build.zig",
         "build.zig.zon",

@@ -2,7 +2,7 @@
   global:
     JNI_OnLoad;
     Java_*;
-    chuchu_*;
+    dudu_*;
     update_render_state;
     shm_open;
     shm_unlink;

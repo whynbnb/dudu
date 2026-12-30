@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "chuchu"
+rootProject.name = "dudu"
 include(":app")
 include(":plugin-api")
 include(":plugins:rex")

@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jossephus.chuchu"
+    namespace = "me.whynbnb.dudu"
     compileSdk {
         version = release(36)
     }
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.jossephus.chuchu"
+        applicationId = "me.whynbnb.dudu"
         minSdk = 24
         targetSdk = 36
 

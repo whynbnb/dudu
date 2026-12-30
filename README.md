@@ -1,39 +1,41 @@
 <p align="center">
-  <img src="./assets/logo.png" alt="Chuchu logo" width="48" height="48" />
+  <img src="./assets/logo.png" alt="Dudu logo" width="48" height="48" />
 </p>
 
-<h1 align="center">Chuchu</h1>
+<h1 align="center">Dudu</h1>
 
 <p align="center">
  A Modern, Better, Native Android SSH client powered by libghostty
 </p>
 
 <p align="center">
-  <a href="https://github.com/jossephus/chuchu/releases/latest">Download Latest</a> ·
-  <a href="https://github.com/jossephus/chuchu/releases/">ChangeLog</a> ·
+  <a href="https://github.com/whynbnb/dudu/releases/latest">Download Latest</a> ·
+  <a href="https://github.com/whynbnb/dudu/releases/">ChangeLog</a> ·
 </p>
 
 ---
 
+Dudu is a fork of [Chuchu](https://github.com/jossephus/chuchu), a native Android SSH client created by [jossephus](https://github.com/jossephus). The Android application id is `me.whynbnb.dudu`.
 
 <table align="center" cellpadding="10">
   <tr>
-    <td><img src="./assets/sample-3.jpg" alt="Chuchu sample 3" height="420" /></td>
-    <td><img src="./assets/sample-2.jpg" alt="Chuchu sample 2" height="420" /></td>
-    <td><img src="./assets/sample-1.jpg" alt="Chuchu sample 1" height="420" /></td>
-    <td><img src="./assets/sample-4.jpg" alt="Chuchu sample 4" height="420" /></td>
+    <td><img src="./assets/sample-3.jpg" alt="Dudu sample 3" height="420" /></td>
+    <td><img src="./assets/sample-2.jpg" alt="Dudu sample 2" height="420" /></td>
+    <td><img src="./assets/sample-1.jpg" alt="Dudu sample 1" height="420" /></td>
+    <td><img src="./assets/sample-4.jpg" alt="Dudu sample 4" height="420" /></td>
+  </tr>
 </table>
 
-Chuchu is a native Android SSH client powered by libghostty, a terminal-first Compose UI, and has support for both standard SSH and Tailscale SSH workflows.
+Dudu is a native Android SSH client powered by libghostty, a terminal-first Compose UI, and has support for both standard SSH and Tailscale SSH workflows.
 
-### Features 
+### Features
 - tailscale, ssh password + key authentication
 - image display using libghostty's kitty image protocol support
 - more than 400 themes from the official ghostty repository
 - configurable accessory keys and custom terminal actions
 - per-host post-connect actions that autorun a selected custom action after SSH/Mosh connects or reconnects
 - encrypted local import/export backups for SSH keys and server profiles
-- beautiful and working terminal renderer with fully working resize, scrollback, focus, modifier keys, mouse actions 
+- beautiful and working terminal renderer with fully working resize, scrollback, focus, modifier keys, mouse actions
 
 ### Custom accessory characters
 
@@ -49,18 +51,14 @@ saved only when you choose **save**.
 
 ## Status
 
-Chuchu is in active development. I am daily driving it and improving any issues i found in the way. Join the journey and report any bugs you find. And I welcome any contributions.
-
+Dudu is a fork of Chuchu and is under active development. Report any bugs you find, and contributions are welcome.
 
 ### Getting Started
 
-Checkout our [releases](https://github.com/jossephus/chuchu/releases) and download the APK from there.
+Checkout our [releases](https://github.com/whynbnb/dudu/releases) and download the APK from there.
 
 - **Stable:** the latest non-prerelease build
-- **Nightly:** every push to `main` publishes a rolling prerelease at the [`nightly`](https://github.com/jossephus/chuchu/releases/tag/nightly) tag
-
-I don't have a personal Play Store account right now (and I can't open one because of the payment limitation in my country, feel free to contact me if you want to publish it.)
-
+- **Nightly:** every push to `main` publishes a rolling prerelease at the [`nightly`](https://github.com/whynbnb/dudu/releases/tag/nightly) tag
 
 ## Stack
 
@@ -70,14 +68,13 @@ I don't have a personal Play Store account right now (and I can't open one becau
 - `libssh2` + `openssl` for the current native SSH path
 - Room for local data storage
 
-
 ### Development - Prerequisites
 
 If you have nix installed, the following three steps will get you started
 
 1. nix develop - will set you up with everything you will need.
-2. running 'make build' will build the native code needed 
-3. running 'make app' will build the apk and install it in a connected device. 
+2. running 'make build' will build the native code needed
+3. running 'make app' will build the apk and install it in a connected device.
 
 If you don't have nix installed, you will need
 
@@ -92,9 +89,9 @@ Set `ANDROID_NDK_HOME` or `ANDROID_NDK_ROOT`, then build the JNI library for And
 zig build jni -Dtarget=aarch64-linux-android
 ```
 
-That copies `libchuchu_jni.so` into `app/src/main/jniLibs/arm64-v8a/`.
+That copies `libdudu_jni.so` into `app/src/main/jniLibs/arm64-v8a/`.
 
-3. From android studio run 
+3. From android studio run
 ```sh
 ./gradlew assembleDebug
 ```
@@ -106,18 +103,22 @@ make build
 cd android && ./gradlew assembleDebug
 ```
 
-The APK should include `lib/arm64-v8a/libchuchu_jni.so`; without it native SSH/key generation will fail on device.
+The APK should include `lib/arm64-v8a/libdudu_jni.so`; without it native SSH/key generation will fail on device.
+
+## Upstream
+
+Dudu is a fork of [Chuchu](https://github.com/jossephus/chuchu) by [jossephus](https://github.com/jossephus). The original project, releases, and history live at [github.com/jossephus/chuchu](https://github.com/jossephus/chuchu). The original inspiration, design, and implementation are credited to the upstream author, and this fork retains the MIT license in [LICENSE](./LICENSE). The encrypted backup container format remains compatible with upstream Chuchu backups.
 
 ## Inspiration
 
-I have been using [vvterm](https://github.com/vivy-company/vvterm) on iOS for the past few weeks and i really liked it.  This project came from my desire to have native ssh client but for android.
+The original project was inspired by [vvterm](https://github.com/vivy-company/vvterm), an iOS SSH client. Chuchu came from the desire to have a native SSH client for Android.
 
 ## Project Name
-chuchu is one of my favorite characters from the amharic book [Yesinbit Kelemat](https://www.goodreads.com/book/show/30759971) [translated to colors of adios]. 
+
+The upstream name chuchu is one of the original author's favorite characters from the amharic book [Yesinbit Kelemat](https://www.goodreads.com/book/show/30759971) [translated to colors of adios]. This fork has been renamed to Dudu.
 
 ## Demo
 
 <p align="center">
-  <img src="./assets/chuchu_demo.gif" width="400" alt="Chuchu demo" />
+  <img src="./assets/dudu_demo.gif" width="400" alt="Dudu demo" />
 </p>
-

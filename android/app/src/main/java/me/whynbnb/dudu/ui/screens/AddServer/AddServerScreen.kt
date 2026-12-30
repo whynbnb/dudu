@@ -1,0 +1,726 @@
+package me.whynbnb.dudu.ui.screens.AddServer
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.whynbnb.dudu.R
+import me.whynbnb.dudu.model.AuthMethod
+import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.MultiplexerType
+import me.whynbnb.dudu.model.canServeAsJumpHostFor
+import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.plugin.api.MultiplexerProvider
+import me.whynbnb.dudu.plugin.api.TransportProvider
+import me.whynbnb.dudu.service.tailnet.looksLikeTailnetHost
+import me.whynbnb.dudu.ui.components.DuduButton
+import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSegmentedControl
+import me.whynbnb.dudu.ui.components.DuduSwitch
+import me.whynbnb.dudu.ui.components.DuduText
+import me.whynbnb.dudu.ui.components.DuduTextField
+import me.whynbnb.dudu.ui.screens.Settings.TailnetSignInPrompt
+import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduTypography
+
+@Composable
+fun AddServerScreen(
+    vm: AddServerViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    isJumpServer: Boolean = false,
+    onSaved: (Long) -> Unit = { onBack() },
+    onAddJumpServer: () -> Unit = {},
+) {
+    val form by vm.form.collectAsStateWithLifecycle()
+    val testState by vm.testState.collectAsStateWithLifecycle()
+    val keys by vm.keys.collectAsStateWithLifecycle()
+    val jumpHostCandidates by vm.jumpHostCandidates.collectAsStateWithLifecycle()
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+
+    val scrollState = rememberScrollState()
+    val context = LocalContext.current
+    var showAdditionalSettings by rememberSaveable { mutableStateOf(false) }
+    var showPairingScanner by remember { mutableStateOf(false) }
+    val transportProviders by vm.transportProviders.collectAsStateWithLifecycle()
+    val multiplexerProviders by vm.multiplexerProviders.collectAsStateWithLifecycle()
+    val pluginTransport = vm.transportProvider(form)
+    val isPluginTransport = form.transport == Transport.Plugin
+
+    LaunchedEffect(vm) {
+        vm.errorMessage.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val pairing = pluginTransport?.hostForm?.pairing
+    if (showPairingScanner && pairing != null) {
+        QrCodeScanner(
+            title = pairing.title,
+            hint = pairing.hint,
+            onResult = { code ->
+                showPairingScanner = false
+                if (!vm.applyPairingCode(code)) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.add_server_pairing_invalid, pluginTransport?.displayName.orEmpty()),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+            onClose = { showPairingScanner = false },
+        )
+        return
+    }
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(scrollState)
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            DuduText("$ ", style = typography.headline, color = colors.textMuted)
+            DuduText(
+                when {
+                    form.id != null -> stringResource(R.string.add_server_title_edit)
+                    isJumpServer -> stringResource(R.string.add_server_title_jump)
+                    else -> stringResource(R.string.add_server_title_new)
+                },
+                style = typography.headline,
+            )
+        }
+
+        SectionHeader(stringResource(R.string.section_connection))
+        DuduTextField(
+            value = form.name,
+            onValueChange = vm::updateName,
+            label = stringResource(R.string.field_name),
+            placeholder = stringResource(R.string.add_server_name_placeholder),
+            singleLine = true,
+            autoFocus = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        DuduTextField(
+            value = form.host,
+            onValueChange = vm::updateHost,
+            label = pluginTransport?.hostForm?.addressLabel ?: stringResource(R.string.field_host),
+            placeholder = pluginTransport?.hostForm?.addressPlaceholder ?: "192.168.1.10",
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
+            autoFocus = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (!isPluginTransport) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DuduTextField(
+                    value = form.port,
+                    onValueChange = vm::updatePort,
+                    label = stringResource(R.string.field_port),
+                    singleLine = true,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                        ),
+                    autoFocus = false,
+                    modifier = Modifier.weight(0.3f),
+                )
+                DuduTextField(
+                    value = form.username,
+                    onValueChange = vm::updateUsername,
+                    label = stringResource(R.string.field_username),
+                    placeholder = "root",
+                    singleLine = true,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Ascii,
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                        ),
+                    autoFocus = false,
+                    modifier = Modifier.weight(0.7f),
+                )
+            }
+        }
+
+        SectionDivider()
+
+        SectionHeader(stringResource(R.string.section_transport))
+        val transportChoices =
+            listOf(
+                TransportChoice(Transport.SSH, null, "ssh"),
+                TransportChoice(Transport.TailscaleSSH, null, "tailscale"),
+                TransportChoice(Transport.Mosh, null, "mosh"),
+            ) + transportProviders.map { TransportChoice(Transport.Plugin, it.id, it.displayName.lowercase()) }
+        val selectedChoice =
+            transportChoices.firstOrNull { it.transport == form.transport && it.transportId == form.transportId }
+                ?: TransportChoice(form.transport, form.transportId, form.transportId ?: form.transport.name)
+        DuduSegmentedControl(
+            options = transportChoices,
+            labels = transportChoices.associateWith { it.label },
+            selected = selectedChoice,
+            onSelect = { choice ->
+                if (choice.transportId != null) vm.selectPluginTransport(choice.transportId) else vm.updateTransport(choice.transport)
+            },
+        )
+        if (form.transport == Transport.TailscaleSSH) {
+            DuduText(
+                stringResource(R.string.add_server_tailscale_hint),
+                style = typography.bodySmall,
+                color = colors.textMuted,
+            )
+        }
+
+        if (isPluginTransport) {
+            PluginTransportSection(
+                provider = pluginTransport,
+                transportId = form.transportId,
+                address = form.host,
+                onScan = { showPairingScanner = true },
+            )
+        }
+        TailnetSignInPrompt(enabled = form.transport == Transport.TailscaleSSH || looksLikeTailnetHost(form.host))
+
+        SectionDivider()
+
+        if (!isPluginTransport) {
+            SectionHeader(stringResource(R.string.section_authentication))
+            val authOptions =
+                when (form.transport) {
+                    Transport.TailscaleSSH ->
+                        listOf(AuthMethod.Password, AuthMethod.Key, AuthMethod.None)
+                    else -> listOf(AuthMethod.Password, AuthMethod.Key)
+                }
+            if (form.authMethod == AuthMethod.None && form.transport != Transport.TailscaleSSH) {
+                androidx.compose.runtime.SideEffect { vm.updateAuthMethod(AuthMethod.Password) }
+            }
+            val segmentSelected =
+                if (form.authMethod == AuthMethod.KeyWithPassphrase) AuthMethod.Key else form.authMethod
+            DuduSegmentedControl(
+                options = authOptions,
+                labels =
+                    mapOf(
+                        AuthMethod.Password to stringResource(R.string.auth_password),
+                        AuthMethod.Key to stringResource(R.string.auth_ssh_key),
+                        AuthMethod.None to stringResource(R.string.auth_none),
+                    ),
+                selected = segmentSelected,
+                onSelect = vm::updateAuthMethod,
+            )
+
+            when (form.authMethod) {
+                AuthMethod.Password -> {
+                    DuduTextField(
+                        value = form.password,
+                        onValueChange = vm::updatePassword,
+                        label = stringResource(R.string.field_password),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        autoFocus = false,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                AuthMethod.Key,
+                AuthMethod.KeyWithPassphrase -> {
+                    KeyAuthSection(
+                        form = form,
+                        keys = keys,
+                        onGenerate = { vm.generateKey(form.name) },
+                        onSelectKey = { vm.selectStoredKey(it) },
+                        onCopyPublicKey = {
+                            if (form.publicKeyOpenSsh.isBlank()) {
+                                Toast.makeText(context, context.getString(R.string.add_server_no_public_key), Toast.LENGTH_SHORT)
+                                    .show()
+                            } else {
+                                val clipboard =
+                                    context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as ClipboardManager
+                                clipboard.setPrimaryClip(
+                                    ClipData.newPlainText(context.getString(R.string.add_server_clipboard_label), form.publicKeyOpenSsh)
+                                )
+                                Toast.makeText(context, context.getString(R.string.add_server_public_key_copied), Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        DuduSwitch(
+                            checked = form.authMethod == AuthMethod.KeyWithPassphrase,
+                            onCheckedChange = { checked ->
+                                if (checked) {
+                                    vm.updateAuthMethod(AuthMethod.KeyWithPassphrase)
+                                } else {
+                                    vm.updateAuthMethod(AuthMethod.Key)
+                                    vm.updateKeyPassphrase("")
+                                }
+                            },
+                        )
+                        DuduText(stringResource(R.string.add_server_set_passphrase), style = typography.label)
+                    }
+                    if (form.authMethod == AuthMethod.KeyWithPassphrase) {
+                        DuduTextField(
+                            value = form.keyPassphrase,
+                            onValueChange = vm::updateKeyPassphrase,
+                            label = stringResource(R.string.field_passphrase),
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            autoFocus = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                AuthMethod.None -> {
+                    DuduText(
+                        stringResource(R.string.add_server_ssh_key_only_hint),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+            }
+
+            SectionDivider()
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            DuduButton(
+                onClick = { showAdditionalSettings = !showAdditionalSettings },
+                variant = DuduButtonVariant.Outlined,
+                bracketed = true,
+            ) {
+                DuduText(stringResource(R.string.add_server_additional_settings), style = typography.label)
+            }
+        }
+        if (showAdditionalSettings) {
+            if (form.transport.supportsJumpHost && !isJumpServer) {
+                JumpHostSection(
+                    selectedId = form.jumpHostId,
+                    candidates =
+                        jumpHostCandidates.filter {
+                            it.canServeAsJumpHostFor(form.id) || it.id == form.jumpHostId
+                        },
+                    onSelect = vm::updateJumpHost,
+                    onAddJumpServer = onAddJumpServer,
+                )
+                SectionDivider()
+            }
+            if (!isPluginTransport) {
+                PortForwardSection(
+                    forwards = form.portForwards,
+                    onSave = vm::savePortForward,
+                    onRemove = vm::removePortForward,
+                )
+                SectionDivider()
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                DuduText(stringResource(R.string.add_server_require_biometric), style = typography.label)
+                DuduSwitch(
+                    checked = form.requireAuthOnConnect,
+                    onCheckedChange = vm::updateRequireAuthOnConnect,
+                )
+            }
+            SectionDivider()
+            if (!isPluginTransport) {
+                MultiplexerSection(
+                    providers = multiplexerProviders,
+                    selected = form.multiplexer,
+                    onSelect = vm::updateMultiplexer,
+                )
+                SectionDivider()
+            }
+            if (!isPluginTransport) {
+                PostConnectActionSection(
+                    command = form.postConnectCommand,
+                    onCommandChange = vm::updatePostConnectCommand,
+                )
+                SectionDivider()
+            }
+        }
+
+        val canTest =
+            if (isPluginTransport) {
+                pluginTransport?.normalizeAddress(form.host) != null
+            } else {
+                form.host.isNotBlank() && form.username.isNotBlank()
+            }
+        DuduButton(
+            onClick = vm::testConnection,
+            enabled = canTest,
+            variant = DuduButtonVariant.Outlined,
+            bracketed = true,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            val label =
+                when (testState.status) {
+                    ConnectionTestStatus.Idle -> stringResource(R.string.add_server_test_idle)
+                    ConnectionTestStatus.Running -> stringResource(R.string.add_server_test_running)
+                    ConnectionTestStatus.Success -> stringResource(R.string.add_server_test_success)
+                    ConnectionTestStatus.Error -> stringResource(R.string.add_server_test_error)
+                }
+            DuduText(label, style = typography.label)
+        }
+        if (testState.status == ConnectionTestStatus.Error && testState.message != null) {
+            DuduText(testState.message ?: "", style = typography.bodySmall, color = colors.error)
+        }
+        if (isPluginTransport && testState.status == ConnectionTestStatus.Success && testState.message != null) {
+            DuduText(testState.message ?: "", style = typography.bodySmall, color = colors.textMuted)
+        }
+        DuduButton(
+            onClick = { vm.save(onSaved) },
+            enabled = form.canSave(pluginTransport),
+            variant = DuduButtonVariant.Outlined,
+            bracketed = true,
+            borderColor = colors.accent,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            DuduText(stringResource(R.string.action_save), style = typography.label, color = colors.accent)
+        }
+    }
+}
+
+private data class TransportChoice(
+    val transport: Transport,
+    val transportId: String?,
+    val label: String,
+)
+
+@Composable
+private fun PluginTransportSection(
+    provider: TransportProvider?,
+    transportId: String?,
+    address: String,
+    onScan: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    if (provider == null) {
+        DuduText(
+            stringResource(R.string.add_server_transport_unavailable, transportId.orEmpty()),
+            style = typography.bodySmall,
+            color = colors.error,
+        )
+        return
+    }
+    provider.hostForm.description?.let { description ->
+        DuduText(description, style = typography.bodySmall, color = colors.textMuted)
+    }
+    if (provider.hostForm.pairing != null) {
+        DuduButton(
+            onClick = onScan,
+            variant = DuduButtonVariant.Outlined,
+            bracketed = true,
+            borderColor = colors.accent,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            DuduText(
+                if (address.isBlank()) stringResource(R.string.add_server_scan_pairing) else stringResource(R.string.add_server_scan_again),
+                style = typography.label,
+                color = colors.accent,
+            )
+        }
+    }
+    if (address.isNotBlank()) {
+        val normalized = provider.normalizeAddress(address)
+        DuduText(
+            normalized?.let { stringResource(R.string.add_server_connects_to, it) }
+                ?: stringResource(R.string.add_server_invalid_address, provider.displayName),
+            style = typography.bodySmall,
+            color = if (normalized == null) colors.error else colors.textMuted,
+        )
+    }
+}
+
+@Composable
+private fun SectionDivider() {
+    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(DuduColors.current.border))
+}
+
+@Composable
+internal fun SectionHeader(label: String) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
+        DuduText(label, style = typography.labelSmall, color = colors.textMuted)
+        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
+        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
+    }
+}
+
+@Composable
+private fun KeyAuthSection(
+    form: AddServerForm,
+    keys: List<me.whynbnb.dudu.model.SshKey>,
+    onGenerate: () -> Unit,
+    onSelectKey: (Long?) -> Unit,
+    onCopyPublicKey: () -> Unit,
+) {
+    val typography = DuduTypography.current
+    val colors = DuduColors.current
+    val selectedKey = keys.firstOrNull { it.id == form.keyId }
+    var pickerExpanded by remember { mutableStateOf(false) }
+
+    if (selectedKey != null) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            DuduText("● ", style = typography.body, color = colors.accent)
+            DuduText(selectedKey.name, style = typography.body, color = colors.textPrimary)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DuduButton(
+                onClick = onCopyPublicKey,
+                variant = DuduButtonVariant.Outlined,
+                bracketed = true,
+                borderColor = colors.accent,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                DuduText(stringResource(R.string.add_server_copy_public_key), style = typography.labelSmall, color = colors.accent)
+            }
+            DuduButton(
+                onClick = onGenerate,
+                variant = DuduButtonVariant.Outlined,
+                bracketed = true,
+                modifier = Modifier.weight(1f),
+            ) {
+                DuduText(stringResource(R.string.add_server_new_key), style = typography.label)
+            }
+        }
+    } else {
+        DuduText(
+            stringResource(R.string.add_server_generate_key_hint),
+            style = typography.bodySmall,
+            color = colors.textMuted,
+        )
+        DuduButton(
+            onClick = onGenerate,
+            variant = DuduButtonVariant.Outlined,
+            bracketed = true,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            DuduText(stringResource(R.string.add_server_generate_key), style = typography.label)
+        }
+    }
+
+    if (keys.isNotEmpty()) {
+        DuduButton(
+            onClick = { pickerExpanded = !pickerExpanded },
+            variant = DuduButtonVariant.Ghost,
+            bracketed = true,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            DuduText(
+                text =
+                    if (selectedKey != null) {
+                        stringResource(R.string.add_server_change_key)
+                    } else {
+                        stringResource(R.string.add_server_use_existing_key)
+                    },
+                style = typography.labelSmall,
+                color = colors.accent,
+            )
+        }
+        if (pickerExpanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                keys.forEach { key ->
+                    val isSelected = key.id == form.keyId
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .clickable {
+                                    onSelectKey(key.id)
+                                    pickerExpanded = false
+                                }
+                                .padding(vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        DuduText(
+                            text = (if (isSelected) "● " else "  ") + key.name,
+                            style = typography.body,
+                            color = if (isSelected) colors.accent else colors.textPrimary,
+                        )
+                        DuduText(
+                            key.algorithm,
+                            style = typography.bodySmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JumpHostSection(
+    selectedId: Long?,
+    candidates: List<HostProfile>,
+    onSelect: (Long?) -> Unit,
+    onAddJumpServer: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+
+    SectionHeader(stringResource(R.string.section_connect_via))
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        JumpHostOption(
+            label = stringResource(R.string.add_server_jump_direct),
+            detail = "",
+            isSelected = selectedId == null,
+            onClick = { onSelect(null) },
+        )
+        candidates.forEach { host ->
+            JumpHostOption(
+                label = host.name,
+                detail = "${host.username}@${host.host}",
+                isSelected = host.id == selectedId,
+                onClick = { onSelect(host.id) },
+            )
+        }
+    }
+    if (selectedId != null && candidates.none { it.id == selectedId }) {
+        DuduText(
+            stringResource(R.string.add_server_jump_unavailable),
+            style = typography.bodySmall,
+            color = colors.error,
+        )
+    }
+    DuduButton(
+        onClick = onAddJumpServer,
+        variant = DuduButtonVariant.Ghost,
+        bracketed = true,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        DuduText(stringResource(R.string.add_server_jump_new), style = typography.labelSmall, color = colors.accent)
+    }
+}
+
+@Composable
+private fun JumpHostOption(label: String, detail: String, isSelected: Boolean, onClick: () -> Unit) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        DuduText(
+            text = (if (isSelected) "● " else "○ ") + label,
+            style = typography.body,
+            color = if (isSelected) colors.accent else colors.textPrimary,
+        )
+        DuduText(detail, style = typography.bodySmall, color = colors.textMuted)
+    }
+}
+
+// "" stands in for no multiplexer: the segmented control needs non-null options.
+private const val MULTIPLEXER_OFF = ""
+
+@Composable
+private fun MultiplexerSection(
+    providers: List<MultiplexerProvider>,
+    selected: MultiplexerType?,
+    onSelect: (MultiplexerType?) -> Unit,
+) {
+    SectionHeader(stringResource(R.string.section_session_persistence))
+    // A saved id whose plugin isn't loaded stays visible, disabled, instead of reading as off.
+    val missing = selected?.id?.takeIf { id -> providers.none { it.id == id } }
+    val options = listOf(MULTIPLEXER_OFF) + providers.map { it.id } + listOfNotNull(missing)
+    val labels =
+        mapOf(MULTIPLEXER_OFF to stringResource(R.string.label_off)) +
+            providers.associate { it.id to it.id } +
+            listOfNotNull(missing).associateWith { stringResource(R.string.add_server_multiplexer_missing, it) }
+    DuduSegmentedControl(
+        options = options,
+        labels = labels,
+        selected = selected?.id ?: MULTIPLEXER_OFF,
+        onSelect = { id -> onSelect(id.takeIf { it != MULTIPLEXER_OFF }?.let(::MultiplexerType)) },
+        disabledOptions = setOfNotNull(missing),
+    )
+}
+
+@Composable
+private fun PostConnectActionSection(command: String, onCommandChange: (String) -> Unit) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    DuduText(stringResource(R.string.add_server_autorun), style = typography.label)
+    DuduTextField(
+        value = command,
+        onValueChange = onCommandChange,
+        label = "",
+        placeholder = stringResource(R.string.add_server_autorun_placeholder),
+        showLabel = false,
+        singleLine = true,
+        autoFocus = false,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        DuduButton(
+            onClick = { onCommandChange("") },
+            enabled = command.isNotBlank(),
+            variant = DuduButtonVariant.Ghost,
+            bracketed = true,
+            borderColor = colors.textMuted,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            DuduText(stringResource(R.string.action_clear), style = typography.labelSmall, color = colors.textMuted)
+        }
+    }
+}

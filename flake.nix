@@ -1,5 +1,5 @@
 {
-  description = "Chuchu";
+  description = "Dudu";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs";

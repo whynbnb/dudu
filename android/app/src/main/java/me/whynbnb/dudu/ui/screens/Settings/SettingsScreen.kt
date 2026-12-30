@@ -1,0 +1,382 @@
+package me.whynbnb.dudu.ui.screens.Settings
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import me.whynbnb.dudu.R
+import me.whynbnb.dudu.ui.components.DuduButton
+import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSwitch
+import me.whynbnb.dudu.ui.components.DuduText
+import me.whynbnb.dudu.ui.screens.Keys.KeysContent
+import me.whynbnb.dudu.ui.screens.Keys.KeysViewModel
+import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
+import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduTypography
+import me.whynbnb.dudu.ui.theme.ThemeMode
+
+enum class SettingsCategory(@StringRes val labelRes: Int) {
+    General(R.string.settings_category_general),
+    Terminal(R.string.settings_category_terminal),
+    Keys(R.string.settings_category_keys),
+}
+
+@Composable
+fun SettingsScreen(
+    currentTheme: String,
+    currentFont: String,
+    appLockEnabled: Boolean,
+    requireAuthOnConnect: Boolean,
+    localShellEnabled: Boolean,
+    keepScreenAwake: Boolean,
+    hideStatusBar: Boolean,
+    hideNavigationBar: Boolean,
+    hideScreenContents: Boolean,
+    disableAutocorrect: Boolean,
+    remoteClipboardWriteEnabled: Boolean,
+    currentAccessoryLayoutIds: List<String>,
+    accessoryBarSingleRow: Boolean,
+    accessoryBarOnlyWithKeyboard: Boolean,
+    hideAccessoryBar: Boolean,
+    accessoryOneShotModifiers: Boolean,
+    currentTerminalCustomKeyGroups: List<TerminalCustomKeyGroup>,
+    showCustomActionsFab: Boolean,
+    onShowCustomActionsFabChanged: (Boolean) -> Unit,
+    builtinShortcuts: Map<String, String> = emptyMap(),
+    onBuiltinShortcutsChanged: (Map<String, String>) -> Unit = {},
+    currentTabMode: TerminalTabMode = TerminalTabMode.Classic,
+    onTabModeChanged: (TerminalTabMode) -> Unit = {},
+    currentSessionPickerStyle: SessionPickerStyle = SessionPickerStyle.Panel,
+    onSessionPickerStyleChanged: (SessionPickerStyle) -> Unit = {},
+    themeMode: ThemeMode,
+    lightThemeName: String,
+    onThemeSelected: (String) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
+    onLightThemeSelected: (String) -> Unit,
+    onFontSelected: (String) -> Unit,
+    onAppLockEnabledChanged: (Boolean) -> Unit,
+    onRequireAuthOnConnectChanged: (Boolean) -> Unit,
+    onLocalShellEnabledChanged: (Boolean) -> Unit,
+    onKeepScreenAwakeChanged: (Boolean) -> Unit,
+    onHideStatusBarChanged: (Boolean) -> Unit,
+    onHideNavigationBarChanged: (Boolean) -> Unit,
+    onHideScreenContentsChanged: (Boolean) -> Unit,
+    onDisableAutocorrectChanged: (Boolean) -> Unit,
+    onRemoteClipboardWriteEnabledChanged: (Boolean) -> Unit,
+    onAccessoryLayoutChanged: (List<String>) -> Unit,
+    onAccessoryBarSingleRowChanged: (Boolean) -> Unit,
+    onAccessoryBarOnlyWithKeyboardChanged: (Boolean) -> Unit,
+    onHideAccessoryBarChanged: (Boolean) -> Unit,
+    onAccessoryOneShotModifiersChanged: (Boolean) -> Unit,
+    currentTerminalFontSize: Float = 14f,
+    onTerminalFontSizeChanged: (Float) -> Unit = {},
+    onTerminalCustomActionsChanged: (List<TerminalCustomKeyGroup>) -> Unit,
+    backupViewModel: SettingsBackupViewModel? = null,
+    keysViewModel: KeysViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var selectedCategory by remember { mutableStateOf(SettingsCategory.General) }
+    var showAccessoryEditor by remember { mutableStateOf(false) }
+    var showCustomActionEditor by remember { mutableStateOf(false) }
+    var showDuduCommandsEditor by remember { mutableStateOf(false) }
+    var showBackupSheet by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = true) {
+        when {
+            showBackupSheet -> {
+                backupViewModel?.dismissSheet()
+                showBackupSheet = false
+            }
+            showCustomActionEditor -> showCustomActionEditor = false
+            showDuduCommandsEditor -> showDuduCommandsEditor = false
+            showAccessoryEditor -> showAccessoryEditor = false
+            else -> onBack()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .imePadding(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DuduText("$ ", style = typography.headline, color = colors.textMuted)
+                        DuduText(stringResource(R.string.settings_title), style = typography.headline)
+                    }
+                    DuduButton(
+                        onClick = onBack,
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        borderColor = colors.textMuted,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        DuduText("x", style = typography.label, color = colors.textMuted)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SettingsCategory.entries.forEach { category ->
+                        val isSelected = category == selectedCategory
+                        DuduButton(
+                            onClick = { selectedCategory = category },
+                            variant = DuduButtonVariant.Outlined,
+                            borderColor = if (isSelected) colors.accent else colors.border,
+                            backgroundColor =
+                                if (isSelected) colors.accent.copy(alpha = 0.12f) else null,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            DuduText(
+                                stringResource(category.labelRes),
+                                style = typography.label,
+                                color = if (isSelected) colors.accent else colors.textSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // A category is a fresh page: sharing the state would open the next one scrolled to
+            // wherever the previous one was left.
+            val contentState = key(selectedCategory) { rememberLazyListState() }
+            LazyColumn(
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                state = contentState,
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item {
+                    when (selectedCategory) {
+                        SettingsCategory.General ->
+                            GeneralSettings(
+                                currentTheme = currentTheme,
+                                currentFont = currentFont,
+                                onThemeSelected = onThemeSelected,
+                                onThemeModeChanged = onThemeModeChanged,
+                                themeMode = themeMode,
+                                lightThemeName = lightThemeName,
+                                onLightThemeSelected = onLightThemeSelected,
+                                onFontSelected = onFontSelected,
+                                appLockEnabled = appLockEnabled,
+                                requireAuthOnConnect = requireAuthOnConnect,
+                                onAppLockEnabledChanged = onAppLockEnabledChanged,
+                                onRequireAuthOnConnectChanged = onRequireAuthOnConnectChanged,
+                                onOpenBackup = { showBackupSheet = true },
+                            )
+                        SettingsCategory.Terminal ->
+                            TerminalSettings(
+                                currentAccessoryLayoutIds = currentAccessoryLayoutIds,
+                                onEditAccessoryLayout = { showAccessoryEditor = true },
+                                accessoryBarSingleRow = accessoryBarSingleRow,
+                                onAccessoryBarSingleRowChanged = onAccessoryBarSingleRowChanged,
+                                accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,
+                                onAccessoryBarOnlyWithKeyboardChanged = onAccessoryBarOnlyWithKeyboardChanged,
+                                hideAccessoryBar = hideAccessoryBar,
+                                onHideAccessoryBarChanged = onHideAccessoryBarChanged,
+                                accessoryOneShotModifiers = accessoryOneShotModifiers,
+                                onAccessoryOneShotModifiersChanged = onAccessoryOneShotModifiersChanged,
+                                currentTerminalFontSize = currentTerminalFontSize,
+                                onTerminalFontSizeChanged = onTerminalFontSizeChanged,
+                                currentTerminalCustomKeyGroups = currentTerminalCustomKeyGroups,
+                                onEditCustomActions = { showCustomActionEditor = true },
+                                showCustomActionsFab = showCustomActionsFab,
+                                onShowCustomActionsFabChanged = onShowCustomActionsFabChanged,
+                                builtinShortcuts = builtinShortcuts,
+                                onEditDuduCommands = { showDuduCommandsEditor = true },
+                                currentTabMode = currentTabMode,
+                                onTabModeChanged = onTabModeChanged,
+                                currentSessionPickerStyle = currentSessionPickerStyle,
+                                onSessionPickerStyleChanged = onSessionPickerStyleChanged,
+                                localShellEnabled = localShellEnabled,
+                                onLocalShellEnabledChanged = onLocalShellEnabledChanged,
+                                keepScreenAwake = keepScreenAwake,
+                                onKeepScreenAwakeChanged = onKeepScreenAwakeChanged,
+                                hideStatusBar = hideStatusBar,
+                                onHideStatusBarChanged = onHideStatusBarChanged,
+                                hideNavigationBar = hideNavigationBar,
+                                onHideNavigationBarChanged = onHideNavigationBarChanged,
+                                hideScreenContents = hideScreenContents,
+                                onHideScreenContentsChanged = onHideScreenContentsChanged,
+                                disableAutocorrect = disableAutocorrect,
+                                onDisableAutocorrectChanged = onDisableAutocorrectChanged,
+                                remoteClipboardWriteEnabled = remoteClipboardWriteEnabled,
+                                onRemoteClipboardWriteEnabledChanged = onRemoteClipboardWriteEnabledChanged,
+                            )
+                        SettingsCategory.Keys -> KeysContent(vm = keysViewModel)
+                    }
+                }
+            }
+        }
+
+        AccessoryLayoutEditorSheet(
+            visible = showAccessoryEditor,
+            selectedIds = currentAccessoryLayoutIds,
+            onSave = {
+                onAccessoryLayoutChanged(it)
+                showAccessoryEditor = false
+            },
+            onDismiss = { showAccessoryEditor = false },
+        )
+
+        TerminalCustomActionsEditorSheet(
+            visible = showCustomActionEditor,
+            initialGroups = currentTerminalCustomKeyGroups,
+            onSave = onTerminalCustomActionsChanged,
+            onDismiss = { showCustomActionEditor = false },
+        )
+
+        DuduCommandsEditorSheet(
+            visible = showDuduCommandsEditor,
+            builtinShortcuts = builtinShortcuts,
+            onSave = {
+                onBuiltinShortcutsChanged(it)
+                showDuduCommandsEditor = false
+            },
+            onDismiss = { showDuduCommandsEditor = false },
+        )
+
+        if (backupViewModel != null) {
+            SshBackupSheet(
+                visible = showBackupSheet,
+                viewModel = backupViewModel,
+                onDismiss = { showBackupSheet = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun GeneralSettings(
+    currentTheme: String,
+    currentFont: String,
+    onThemeSelected: (String) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
+    themeMode: ThemeMode,
+    lightThemeName: String,
+    onLightThemeSelected: (String) -> Unit,
+    onFontSelected: (String) -> Unit,
+    appLockEnabled: Boolean,
+    requireAuthOnConnect: Boolean,
+    onAppLockEnabledChanged: (Boolean) -> Unit,
+    onRequireAuthOnConnectChanged: (Boolean) -> Unit,
+    onOpenBackup: () -> Unit = {},
+) {
+    val typography = DuduTypography.current
+    val colors = DuduColors.current
+    ThemeSelectorSection(
+        darkThemeName = currentTheme,
+        onDarkThemeSelected = onThemeSelected,
+        lightThemeName = lightThemeName,
+        onLightThemeSelected = onLightThemeSelected,
+        themeMode = themeMode,
+        onThemeModeChanged = onThemeModeChanged,
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    FontSelectorSection(currentFont = currentFont, onFontSelected = onFontSelected)
+    Spacer(modifier = Modifier.height(16.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
+        DuduText(
+            stringResource(R.string.settings_security_header),
+            style = typography.labelSmall,
+            color = colors.textMuted,
+        )
+        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
+        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DuduText(stringResource(R.string.settings_lock_app_on_open), style = typography.label)
+        DuduSwitch(checked = appLockEnabled, onCheckedChange = onAppLockEnabledChanged)
+    }
+    Spacer(modifier = Modifier.height(20.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DuduText(
+            stringResource(R.string.settings_verify_before_connect),
+            style = typography.label,
+        )
+        DuduSwitch(checked = requireAuthOnConnect, onCheckedChange = onRequireAuthOnConnectChanged)
+    }
+    Spacer(modifier = Modifier.height(4.dp))
+    DuduText(
+        stringResource(R.string.settings_verify_before_connect_hint),
+        style = typography.bodySmall,
+        color = colors.textMuted,
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DuduText(stringResource(R.string.settings_backup_title), style = typography.label)
+        DuduButton(
+            onClick = onOpenBackup,
+            variant = DuduButtonVariant.Outlined,
+            bracketed = true,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            DuduText(stringResource(R.string.action_manage), style = typography.label)
+        }
+    }
+    Spacer(modifier = Modifier.height(4.dp))
+    DuduText(
+        stringResource(R.string.settings_backup_hint),
+        style = typography.bodySmall,
+        color = colors.textMuted,
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    TailnetSettingsSection()
+}

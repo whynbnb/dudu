@@ -1,5 +1,5 @@
-#ifndef CHUCHU_C_H
-#define CHUCHU_C_H
+#ifndef DUDU_C_H
+#define DUDU_C_H
 
 #include <android/log.h>
 #include <arpa/inet.h>
@@ -21,6 +21,6 @@
 #include <libssh2.h>
 #include <libssh2_sftp.h>
 
-#include "chuchu_jni_internal.h"
+#include "dudu_jni_internal.h"
 
 #endif
