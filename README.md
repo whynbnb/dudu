@@ -69,40 +69,45 @@ Checkout our [releases](https://github.com/whynbnb/dudu/releases) and download t
 
 ### Development - Prerequisites
 
-If you have nix installed, the following three steps will get you started
+Dudu uses [mise](https://mise.jdx.dev/) for its toolchain and development tasks.
+You also need an Android SDK and NDK installed (for example through Android Studio);
+mise uses `ANDROID_HOME` (falling back to `~/Android/Sdk`) and the newest NDK under
+`$ANDROID_HOME/ndk`, or `ANDROID_NDK_HOME` if you set it explicitly.
 
-1. nix develop - will set you up with everything you will need.
-2. running 'make build' will build the native code needed
-3. running 'make app' will build the apk and install it in a connected device.
+1. Install the mise-managed tools and verify the environment:
+```sh
+mise install
+mise run check
+```
+2. Build the native library:
+```sh
+mise run build
+```
+3. Build, install, or launch the app:
+```sh
+mise run apk   # debug APK
+mise run app   # build, install, and launch on a connected device
+```
 
-If you don't have nix installed, you will need
+Other tasks:
+```sh
+mise run test      # Android unit tests
+mise run docs      # generate the static docs site
+mise run docs-dev  # start the docs dev server
+mise run fmt       # format Kotlin sources
+mise run lint      # lint Kotlin/Gradle sources
+```
 
-1. setup tools
-- Android Studio - This will set up the needed Android SDK, Android NDK and Java runtime (JDK 17+).
-- Zig 0.17.0
-2. build the native library
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+It must include `lib/arm64-v8a/libdudu_jni.so`; run `mise run build` (or use
+`mise run apk`, which depends on it) before installing. Without the native library,
+native SSH and key generation fail on device.
 
-Set `ANDROID_NDK_HOME` or `ANDROID_NDK_ROOT`, then build the JNI library for Android arm64:
-
+For manual native builds, set `ANDROID_NDK_HOME` or `ANDROID_NDK_ROOT` and run:
 ```sh
 zig build jni -Dtarget=aarch64-linux-android
 ```
-
 That copies `libdudu_jni.so` into `app/src/main/jniLibs/arm64-v8a/`.
-
-3. From android studio run
-```sh
-./gradlew assembleDebug
-```
-
-For a manual debug APK, run the native build first, then assemble the app:
-
-```sh
-make build
-cd android && ./gradlew assembleDebug
-```
-
-The APK should include `lib/arm64-v8a/libdudu_jni.so`; without it native SSH/key generation will fail on device.
 
 ## Upstream
 

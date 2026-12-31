@@ -1,0 +1,123 @@
+[tools]
+java = "17"
+zig = "0.17.0"
+rust = { version = "stable", profile = "minimal", targets = [
+  "aarch64-linux-android",
+  "armv7-linux-androideabi",
+  "x86_64-linux-android",
+] }
+node = "22"
+pnpm = "10"
+ktlint = "1.8.0"
+"github:facebook/ktfmt" = "0.65.1"
+
+[tasks.build]
+description = "Build the native JNI library for Android"
+dir = "zig-src"
+run = """
+set -euo pipefail
+ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+if [ -z "$NDK" ] && [ -d "$ANDROID_HOME/ndk" ]; then
+  NDK="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+fi
+if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+  echo "Android NDK not found. Install an NDK in $ANDROID_HOME/ndk or set ANDROID_NDK_HOME." >&2
+  exit 1
+fi
+zig build -Doptimize=small -Dandroid-ndk="$NDK" jni
+"""
+
+[tasks.apk]
+description = "Build the debug APK with the native JNI library"
+depends = ["build"]
+dir = "android"
+run = """
+set -euo pipefail
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+./gradlew assembleDebug
+"""
+
+[tasks.app]
+description = "Build, install, and launch the debug APK on a connected device"
+depends = ["apk"]
+dir = "android"
+run = """
+set -euo pipefail
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+./gradlew installDebug
+adb shell am start -n me.whynbnb.dudu/.MainActivity
+"""
+
+[tasks.test]
+description = "Run Android unit tests"
+dir = "android"
+run = """
+set -euo pipefail
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+./gradlew testDebugUnitTest
+"""
+
+[tasks.fmt]
+description = "Format Kotlin sources with ktfmt"
+run = """
+set -euo pipefail
+find android -name '*.kt' -not -path '*/build/*' -not -path '*/.gradle/*' -print0 \
+  | xargs -0 -r ktfmt --kotlinlang-style
+"""
+
+[tasks.lint]
+description = "Lint Kotlin and Gradle sources with ktlint"
+run = """
+set -euo pipefail
+find android/app/src -name '*.kt' -not -path '*/build/*' -print0 \
+  | xargs -0 -r ktlint --editorconfig=android/.editorconfig
+find android -maxdepth 3 -name '*.gradle.kts' -print0 \
+  | xargs -0 -r ktlint --editorconfig=android/.editorconfig
+"""
+
+[tasks.docs]
+description = "Generate the static docs site"
+dir = "docs"
+run = """
+set -euo pipefail
+pnpm install --frozen-lockfile
+pnpm run generate
+"""
+
+[tasks.docs-dev]
+description = "Start the docs development server"
+dir = "docs"
+run = """
+set -euo pipefail
+pnpm install --frozen-lockfile
+pnpm run dev
+"""
+
+[tasks.check]
+description = "Verify the mise toolchain and Android SDK/NDK"
+run = """
+set -euo pipefail
+for tool in java zig rustc rustup node pnpm; do
+  command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
+done
+ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+if [ ! -d "$ANDROID_HOME" ]; then
+  echo "Android SDK not found at $ANDROID_HOME. Install Android SDK or set ANDROID_HOME." >&2
+  exit 1
+fi
+NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+if [ -z "$NDK" ] && [ -d "$ANDROID_HOME/ndk" ]; then
+  NDK="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+fi
+if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+  echo "Android NDK not found. Install an NDK in $ANDROID_HOME/ndk or set ANDROID_NDK_HOME." >&2
+  exit 1
+fi
+echo "Android SDK: $ANDROID_HOME"
+echo "Android NDK: $NDK"
+echo "dudu development environment OK"
+"""

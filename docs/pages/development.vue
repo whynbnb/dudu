@@ -21,56 +21,63 @@ useSeoMeta({
 
       <article class="px-6 py-8 md:px-10 md:py-10 prose-dudu">
         <h1>Development</h1>
-        <p class="text-sm text-muted">Local toolchain, builds, and environment checks.</p>
+        <p class="text-sm text-muted">mise toolchain, builds, and environment checks.</p>
 
         <p>
-          Dudu is a normal local project. The repository's <code>flake.nix</code> is the single
-          source of truth for the toolchain, and all build commands can be run from your machine.
+          Dudu uses <a href="https://mise.jdx.dev/">mise</a> for tool versions and development
+          tasks. Project settings live in <code>mise.toml</code>; all build commands run locally.
         </p>
 
         <h2>1. Toolchain</h2>
-        <p>The Nix development shell provides everything needed to build the native library, Android app, and docs site:</p>
+        <p><code>mise install</code> manages these tools:</p>
         <ul>
-          <li><strong>Android</strong>: SDK platform 36, build-tools 35, platform-tools, NDK 29, CMake, Gradle, JDK 17/21.</li>
-          <li><strong>Native</strong>: Zig 0.17.0, Rust toolchain support, and the Android NDK environment variables.</li>
-          <li><strong>Apps and docs</strong>: Node.js, pnpm, ktfmt, and ktlint.</li>
+          <li><strong>Android/JVM</strong>: Java 17 for Gradle and Android builds.</li>
+          <li><strong>Native</strong>: Zig 0.17.0 and Rust stable with the Android target.</li>
+          <li><strong>Apps and docs</strong>: Node.js 22, pnpm 10, ktfmt, and ktlint.</li>
         </ul>
+        <p>
+          Android SDK/NDK are machine-level installs: install them with Android Studio or Android
+          command-line tools, then make sure <code>ANDROID_HOME</code> points to the SDK
+          (default: <code>~/Android/Sdk</code>). Tasks use the newest NDK under
+          <code>$ANDROID_HOME/ndk</code>, or <code>ANDROID_NDK_HOME</code> if set.
+        </p>
 
-        <h2>2. With Nix</h2>
-        <p>Install Nix, then enter the development shell from the repository root:</p>
-        <pre><code>nix develop</code></pre>
-        <p>The shell exports <code>ANDROID_HOME</code>, <code>ANDROID_SDK_ROOT</code>, <code>ANDROID_NDK_HOME</code>, <code>ANDROID_NDK_ROOT</code>, and <code>JAVA_HOME</code>.</p>
+        <h2>2. Setup</h2>
+        <pre><code>mise install
+mise run check</code></pre>
+        <p>
+          <code>mise run check</code> verifies Java, Zig, Rust, Node, pnpm, the Android SDK, and
+          the Android NDK.
+        </p>
 
         <h2>3. Build and run</h2>
         <ul>
-          <li><code>make build</code> — compile the arm64 JNI library into <code>android/app/src/main/jniLibs/arm64-v8a/libdudu_jni.so</code>.</li>
-          <li><code>make app</code> — assemble and install the debug APK, then launch Dudu on a connected device.</li>
-          <li><code>cd android &amp;&amp; ./gradlew assembleDebug</code> — build the debug APK without installing.</li>
-          <li><code>cd android &amp;&amp; ./gradlew testDebugUnitTest</code> — run Android unit tests.</li>
-          <li><code>make fmt</code> / <code>make lint</code> — format or lint Kotlin sources.</li>
+          <li><code>mise run build</code> — compile the native JNI library into <code>android/app/src/main/jniLibs/arm64-v8a/libdudu_jni.so</code>.</li>
+          <li><code>mise run apk</code> — build the debug APK (depends on <code>build</code>).</li>
+          <li><code>mise run app</code> — build, install, and launch Dudu on a connected device.</li>
+          <li><code>mise run test</code> — run Android unit tests.</li>
+          <li><code>mise run fmt</code> / <code>mise run lint</code> — format or lint Kotlin sources.</li>
         </ul>
-        <p>The debug APK is written to <code>android/app/build/outputs/apk/debug/app-debug.apk</code>. Run <code>make build</code> first so the APK includes <code>libdudu_jni.so</code>; without it, native SSH and key generation fail on device.</p>
+        <p>
+          The debug APK is written to <code>android/app/build/outputs/apk/debug/app-debug.apk</code>.
+          It must include <code>libdudu_jni.so</code>; without the native library, SSH and key
+          generation fail on device.
+        </p>
 
-        <h2>4. Without Nix</h2>
-        <p>Install JDK 17+, Android SDK/NDK, Zig 0.17.0, Node.js, and pnpm manually, then build the native library:</p>
+        <h2>4. Manual native build</h2>
         <pre><code>export ANDROID_NDK_HOME=/path/to/android-ndk
 cd zig-src
 zig build jni -Dtarget=aarch64-linux-android</code></pre>
-        <p>Then build the app from <code>android/</code> with <code>./gradlew assembleDebug</code>.</p>
+        <p>Then build the Android app with <code>cd android &amp;&amp; ./gradlew assembleDebug</code>.</p>
 
         <h2>5. Docs site</h2>
-        <pre><code>cd docs
-pnpm install
-pnpm run dev       # local development server
-pnpm run generate  # static output in docs/.output/public</code></pre>
+        <pre><code>mise run docs       # static output in docs/.output/public
+mise run docs-dev   # local development server</code></pre>
 
         <h2>6. Environment sanity check</h2>
-        <p>After changing the Nix environment or shell setup, verify that the toolchain is available:</p>
-        <pre><code>nix print-dev-env .
-which zig
-which java
-echo "$ANDROID_NDK_HOME"</code></pre>
-        <p>All three values should resolve before running <code>make build</code>.</p>
+        <pre><code>mise run check
+mise current</code></pre>
+        <p>All required tools and Android paths should resolve before running a build.</p>
       </article>
     </div>
   </main>
