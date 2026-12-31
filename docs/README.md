@@ -30,4 +30,7 @@ NUXT_APP_BASE_URL=/dudu/ npm run generate
 - `app.vue` — single-page landing
 - `assets/css/main.css` — global styles + custom utilities (`.term-block`, `.chip`, `.btn`)
 - `tailwind.config.js` — palette + fonts
+- `pages/index.vue` — landing page
+- `pages/privacy.vue` — privacy policy
+- `pages/development.vue` — local toolchain, build, and environment guide
 - `public/` — logo, sample screenshots and demo gif (copied from `../assets`)

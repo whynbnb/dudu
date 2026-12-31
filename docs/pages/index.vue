@@ -202,6 +202,11 @@ onMounted(() => {
               <span>privacy</span>
               <span class="bracket">]</span>
             </NuxtLink>
+            <NuxtLink to="/development" class="bracket-btn">
+              <span class="bracket">[</span>
+              <span>development</span>
+              <span class="bracket">]</span>
+            </NuxtLink>
           </div>
         </div>
 
@@ -271,6 +276,7 @@ onMounted(() => {
         <span>© {{ year }} dudu</span>
         <div class="flex flex-wrap gap-4">
           <NuxtLink to="/privacy">privacy policy</NuxtLink>
+          <NuxtLink to="/development">development</NuxtLink>
           <a href="https://github.com/whynbnb/dudu/issues">contact</a>
         </div>
       </footer>

@@ -158,6 +158,28 @@ a:hover {
   color: var(--fg);
 }
 
+.prose-dudu code {
+  color: var(--fg);
+  background: var(--surfaceVar);
+  border: 1px solid var(--border);
+  padding: 0.1rem 0.35rem;
+  font-size: 0.85em;
+}
+
+.prose-dudu pre {
+  background: var(--surfaceVar);
+  border: 1px solid var(--border);
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.prose-dudu pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
   color: var(--fg);
