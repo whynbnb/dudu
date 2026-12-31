@@ -1,37 +1,19 @@
-# dudu docs site
+# Dudu Documentation
 
-Static landing page for [dudu](https://github.com/whynbnb/dudu), built with
-Nuxt 3 + Tailwind. Styled to match the in-app terminal aesthetic (Tokyo Night
-palette, JetBrains Mono, terminal-block accents).
+Dudu is a native Android SSH client powered by libghostty. Documentation is available in English and Simplified Chinese.
 
-## Develop
+## English
 
-```sh
-cd docs
-npm install
-npm run dev      # local dev server
-```
+- [Overview](en/README.md)
+- [Development](en/development.md)
+- [Privacy Policy](en/privacy.md)
+- [Custom Accessory Characters](en/custom-keys.md)
+- [Zig Notes](en/zig-style.md)
 
-## Build static site
+## 中文
 
-```sh
-npm run generate
-# output in .output/public — deploy that to any static host
-```
-
-If you deploy under a subpath (e.g. GitHub Pages at `/dudu/`):
-
-```sh
-NUXT_APP_BASE_URL=/dudu/ npm run generate
-```
-
-## Layout
-
-- `app.vue` — single-page landing
-- `assets/css/main.css` — global styles + custom utilities (`.term-block`, `.chip`, `.btn`)
-- `tailwind.config.js` — palette + fonts
-- `pages/index.vue` — landing page
-- `pages/privacy.vue` — privacy policy
-- `pages/development.vue` — local toolchain, build, and environment guide
-- `pages/zig-style.vue` — reference Zig patterns and style notes
-- `public/` — logo, sample screenshots and demo gif (copied from `../assets`)
+- [文档首页](zh/README.md)
+- [开发指南](zh/development.md)
+- [隐私政策](zh/privacy.md)
+- [自定义快捷字符](zh/custom-keys.md)
+- [Zig 说明](zh/zig-style.md)

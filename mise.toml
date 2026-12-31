@@ -6,8 +6,6 @@ rust = { version = "stable", profile = "minimal", targets = [
   "armv7-linux-androideabi",
   "x86_64-linux-android",
 ] }
-node = "22"
-pnpm = "10"
 ktlint = "1.8.0"
 "github:facebook/ktfmt" = "0.65.1"
 
@@ -79,29 +77,11 @@ find android -maxdepth 3 -name '*.gradle.kts' -print0 \
   | xargs -0 -r ktlint --editorconfig=android/.editorconfig
 """
 
-[tasks.docs]
-description = "Generate the static docs site"
-dir = "docs"
-run = """
-set -euo pipefail
-pnpm install --frozen-lockfile
-pnpm run generate
-"""
-
-[tasks.docs-dev]
-description = "Start the docs development server"
-dir = "docs"
-run = """
-set -euo pipefail
-pnpm install --frozen-lockfile
-pnpm run dev
-"""
-
 [tasks.check]
 description = "Verify the mise toolchain and Android SDK/NDK"
 run = """
 set -euo pipefail
-for tool in java zig rustc rustup node pnpm; do
+for tool in java zig rustc rustup; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
 done
 ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"

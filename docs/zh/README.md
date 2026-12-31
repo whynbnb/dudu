@@ -1,0 +1,38 @@
+# Dudu
+
+一个现代化的原生 Android SSH 客户端，由 libghostty 驱动。
+
+[English Docs](../en/README.md)
+
+## 功能
+
+- SSH、Mosh 与 Tailscale SSH
+- 基于 libghostty 的原生终端渲染器（通过 JNI）
+- Kitty 图片协议，支持终端内显示图片
+- 400+ Ghostty 主题
+- 多会话标签、命令面板、可配置快捷按键栏
+- SFTP 文件浏览器
+- 本地加密备份导入/导出
+
+## 技术栈
+
+- Android 应用：Kotlin + Jetpack Compose
+- 原生构建编排与 JNI/原生桥接：Zig
+- 终端模拟：Ghostty VT
+- 原生 SSH 链路：`libssh2` + `openssl`
+- 本地数据存储：Room
+
+## 文档
+
+- [开发指南](development.md) — 工具链、mise 任务、编译和环境检查
+- [隐私政策](privacy.md)
+- [自定义快捷字符](custom-keys.md) — 在快捷按键栏中添加自定义单字符按键
+- [Zig 说明](zig-style.md) — 建议的编码模式与风格说明，仅供参考
+
+## 上游与项目历史
+
+Dudu 派生自 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu)。原项目、发布版本及历史位于 [github.com/jossephus/chuchu](https://github.com/jossephus/chuchu)。原项目的灵感、设计与实现归功于上游作者，本 fork 保留 [LICENSE](../../LICENSE) 中的 MIT 许可证。加密备份容器格式仍兼容上游 Chuchu 备份。
+
+原项目灵感来自 iOS SSH 客户端 [vvterm](https://github.com/vivy-company/vvterm)。Chuchu 源于作者希望拥有一个原生 Android SSH 客户端的想法。
+
+上游名称 chuchu 是原作者最喜欢的角色之一，出自阿姆哈拉语书籍 [Yesinbit Kelemat](https://www.goodreads.com/book/show/30759971)（译名 *colors of adios*）。本 fork 已重命名为 Dudu。

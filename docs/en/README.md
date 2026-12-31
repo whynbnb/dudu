@@ -1,0 +1,38 @@
+# Dudu
+
+A modern, native Android SSH client powered by libghostty.
+
+[中文文档](../zh/README.md)
+
+## Features
+
+- SSH, Mosh, and Tailscale SSH
+- Native terminal renderer using libghostty via JNI
+- Kitty image protocol for inline images
+- 400+ Ghostty themes
+- Multi-session tabs, command palette, and configurable accessory keys
+- SFTP file browser
+- Encrypted local backup import/export
+
+## Stack
+
+- Kotlin + Jetpack Compose for the Android app
+- Zig for native build orchestration and JNI/native bridge code
+- Ghostty VT for terminal emulation
+- `libssh2` + `openssl` for the native SSH path
+- Room for local data storage
+
+## Documentation
+
+- [Development guide](development.md) — toolchain, mise tasks, builds, and environment checks
+- [Privacy policy](privacy.md)
+- [Custom accessory characters](custom-keys.md) — add custom single-character keys to the accessory bar
+- [Zig notes](zig-style.md) — suggested patterns and style notes; reference only
+
+## Upstream and history
+
+Dudu is a fork of [Chuchu](https://github.com/jossephus/chuchu) by [jossephus](https://github.com/jossephus). The original project, releases, and history live at [github.com/jossephus/chuchu](https://github.com/jossephus/chuchu). The original inspiration, design, and implementation are credited to the upstream author, and this fork retains the MIT license in [LICENSE](../../LICENSE). The encrypted backup container format remains compatible with upstream Chuchu backups.
+
+The original project was inspired by [vvterm](https://github.com/vivy-company/vvterm), an iOS SSH client. Chuchu came from the desire to have a native SSH client for Android.
+
+The upstream name chuchu is one of the original author's favorite characters from the Amharic book [Yesinbit Kelemat](https://www.goodreads.com/book/show/30759971) [translated to colors of adios]. This fork has been renamed to Dudu.
