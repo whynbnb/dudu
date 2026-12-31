@@ -58,7 +58,6 @@ Dudu is a fork of Chuchu and is under active development. Report any bugs you fi
 Checkout our [releases](https://github.com/whynbnb/dudu/releases) and download the APK from there.
 
 - **Stable:** the latest non-prerelease build
-- **Nightly:** every push to `main` publishes a rolling prerelease at the [`nightly`](https://github.com/whynbnb/dudu/releases/tag/nightly) tag
 
 ## Stack
 
