@@ -77,7 +77,10 @@ mise run docs-dev   # local development server</code></pre>
         <h2>6. Environment sanity check</h2>
         <pre><code>mise run check
 mise current</code></pre>
-        <p>All required tools and Android paths should resolve before running a build.</p>
+        <p>
+          All required tools and Android paths should resolve before running a build. For suggested
+          Zig patterns and style notes, see <NuxtLink to="/zig-style">/zig-style</NuxtLink>.
+        </p>
       </article>
     </div>
   </main>

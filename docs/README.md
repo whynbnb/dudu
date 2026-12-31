@@ -33,4 +33,5 @@ NUXT_APP_BASE_URL=/dudu/ npm run generate
 - `pages/index.vue` — landing page
 - `pages/privacy.vue` — privacy policy
 - `pages/development.vue` — local toolchain, build, and environment guide
+- `pages/zig-style.vue` — reference Zig patterns and style notes
 - `public/` — logo, sample screenshots and demo gif (copied from `../assets`)

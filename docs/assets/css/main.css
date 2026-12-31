@@ -140,6 +140,13 @@ a:hover {
   margin: 2rem 0 0.75rem;
 }
 
+.prose-dudu h3 {
+  color: var(--fg);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 1.25rem 0 0.5rem;
+}
+
 .prose-dudu p,
 .prose-dudu ul {
   color: var(--fgSec);
