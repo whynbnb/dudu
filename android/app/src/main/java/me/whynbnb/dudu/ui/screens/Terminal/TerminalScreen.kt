@@ -193,6 +193,7 @@ fun TerminalScreen(
     vm: TerminalViewModel,
     hostId: Long?,
     onOpenSettings: () -> Unit,
+    onOpenHome: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     openLocalShell: Boolean = false,
@@ -515,6 +516,8 @@ fun TerminalScreen(
             onTabSelected = { id -> vm.selectTab(id) },
             onAddTab = { ui.showNewTabPicker = true },
             onOpenManager = { ui.showGlobalTabManager = true },
+            onOpenHome = onOpenHome,
+            onOpenSettings = onOpenSettings,
             newTabPicker = newTabPicker,
         )
     }

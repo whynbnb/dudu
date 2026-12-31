@@ -64,6 +64,7 @@ fun SettingsScreen(
     disableAutocorrect: Boolean,
     remoteClipboardWriteEnabled: Boolean,
     clipboardHistoryEnabled: Boolean = true,
+    autoReconnect: Boolean = false,
     currentAccessoryLayoutIds: List<String>,
     accessoryBarSingleRow: Boolean,
     accessoryBarOnlyWithKeyboard: Boolean,
@@ -97,6 +98,7 @@ fun SettingsScreen(
     onDisableAutocorrectChanged: (Boolean) -> Unit,
     onRemoteClipboardWriteEnabledChanged: (Boolean) -> Unit,
     onClipboardHistoryEnabledChanged: (Boolean) -> Unit = {},
+    onAutoReconnectChanged: (Boolean) -> Unit = {},
     onAccessoryLayoutChanged: (List<String>) -> Unit,
     onAccessoryBarSingleRowChanged: (Boolean) -> Unit,
     onAccessoryBarOnlyWithKeyboardChanged: (Boolean) -> Unit,
@@ -258,6 +260,8 @@ fun SettingsScreen(
                                 onRemoteClipboardWriteEnabledChanged = onRemoteClipboardWriteEnabledChanged,
                                 clipboardHistoryEnabled = clipboardHistoryEnabled,
                                 onClipboardHistoryEnabledChanged = onClipboardHistoryEnabledChanged,
+                                autoReconnect = autoReconnect,
+                                onAutoReconnectChanged = onAutoReconnectChanged,
                             )
                         SettingsCategory.Keys -> KeysContent(vm = keysViewModel)
                     }

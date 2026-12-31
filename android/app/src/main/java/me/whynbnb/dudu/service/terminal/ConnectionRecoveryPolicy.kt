@@ -8,11 +8,14 @@ internal enum class ReadLoopExitAction {
     AutomaticReconnect,
 }
 
-internal fun readLoopExitAction(transport: Transport?): ReadLoopExitAction =
-    when (transport) {
-        Transport.LocalShell -> ReadLoopExitAction.Disconnect
-        Transport.Mosh -> ReadLoopExitAction.RequireManualReconnect
-        else -> ReadLoopExitAction.AutomaticReconnect
+internal fun readLoopExitAction(
+    transport: Transport?,
+    autoReconnect: Boolean = false,
+): ReadLoopExitAction =
+    when {
+        transport == Transport.Mosh && !autoReconnect -> ReadLoopExitAction.RequireManualReconnect
+        autoReconnect -> ReadLoopExitAction.AutomaticReconnect
+        else -> ReadLoopExitAction.Disconnect
     }
 
 internal class MoshContactTracker {

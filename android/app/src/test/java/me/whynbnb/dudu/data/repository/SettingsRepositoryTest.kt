@@ -58,6 +58,7 @@ class SettingsRepositoryTest {
         assertEquals(true, repo.clipboardHistoryEnabled.first())
         assertEquals(true, repo.floatingToolboxEnabled.first())
         assertEquals(true, repo.floatingControlsMode.first())
+        assertEquals(false, repo.autoReconnectEnabled.first())
         assertEquals(false, repo.tabStripHidden.first())
         assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_X, repo.floatingToolboxX.first())
         assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_Y, repo.floatingToolboxY.first())
@@ -77,6 +78,7 @@ class SettingsRepositoryTest {
         repo.setClipboardHistoryEnabled(false)
         repo.setFloatingToolboxEnabled(false)
         repo.setFloatingControlsMode(false)
+        repo.setAutoReconnectEnabled(true)
         repo.setTabStripHidden(true)
         repo.setFloatingToolboxPosition(0.25f, 0.75f)
 
@@ -92,6 +94,7 @@ class SettingsRepositoryTest {
         assertEquals(false, reloaded.clipboardHistoryEnabled.first())
         assertEquals(false, reloaded.floatingToolboxEnabled.first())
         assertEquals(false, reloaded.floatingControlsMode.first())
+        assertEquals(true, reloaded.autoReconnectEnabled.first())
         assertEquals(true, reloaded.tabStripHidden.first())
         assertEquals(0.25f, reloaded.floatingToolboxX.first())
         assertEquals(0.75f, reloaded.floatingToolboxY.first())

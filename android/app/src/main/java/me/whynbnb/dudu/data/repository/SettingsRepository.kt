@@ -110,6 +110,10 @@ class SettingsRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_CLIPBOARD_HISTORY_ENABLED, true))
     val clipboardHistoryEnabled: StateFlow<Boolean> = _clipboardHistoryEnabled.asStateFlow()
 
+    private val _autoReconnectEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false))
+    val autoReconnectEnabled: StateFlow<Boolean> = _autoReconnectEnabled.asStateFlow()
+
     private val _terminalTabMode = MutableStateFlow(
         parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name)),
     )
@@ -274,6 +278,11 @@ class SettingsRepository(context: Context) {
         _clipboardHistoryEnabled.value = enabled
     }
 
+    fun setAutoReconnectEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_RECONNECT_ENABLED, enabled).apply()
+        _autoReconnectEnabled.value = enabled
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _themeMode.value = mode
@@ -355,6 +364,7 @@ class SettingsRepository(context: Context) {
 
         private const val KEY_DISABLE_AUTOCORRECT = "disable_autocorrect"
         private const val KEY_CLIPBOARD_HISTORY_ENABLED = "clipboard_history_enabled"
+        private const val KEY_AUTO_RECONNECT_ENABLED = "auto_reconnect_enabled"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"

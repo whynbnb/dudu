@@ -23,6 +23,7 @@
     <string name="action_accept">Accept</string>
     <string name="action_reject">Reject</string>
     <string name="action_retry">Retry</string>
+    <string name="action_reconnect">reconnect</string>
     <string name="action_dismiss">dismiss</string>
     <string name="action_add">add</string>
     <string name="action_confirm_import">confirm import</string>
@@ -241,6 +242,7 @@
     <string name="tab_new">+ new</string>
     <string name="tabs_all">all tabs</string>
     <string name="tabs_new_connection">new connection</string>
+    <string name="tabs_home">home</string>
     <string name="tabs_new_connection_row">+ new connection</string>
     <string name="tabs_empty">no terminal sessions</string>
     <string name="tabs_duplicate">dup</string>
@@ -295,6 +297,7 @@
     <string name="terminal_key_passphrase">Key passphrase</string>
     <string name="terminal_files_unsupported">Files are not supported for local shell</string>
     <string name="terminal_connection_failed">Connection failed</string>
+    <string name="terminal_session_ended">Session ended</string>
     <string name="terminal_hostkey_title">Verify host key</string>
     <string name="terminal_hostkey_host">Host: %1$s:%2$s</string>
     <string name="terminal_hostkey_algorithm">Algorithm: %1$s</string>
@@ -453,6 +456,8 @@
     <string name="settings_tab_mode_strip">tab strip</string>
     <string name="settings_hide_tab_strip">fold tab strip into floating key</string>
     <string name="settings_hide_tab_strip_hint">hide the top tab strip and switch tabs from the floating key panel</string>
+    <string name="settings_auto_reconnect">auto-reconnect after disconnect</string>
+    <string name="settings_auto_reconnect_hint">automatically reconnect when the connection drops or the shell exits; off by default</string>
     <string name="settings_session_picker">session picker</string>
     <string name="settings_session_picker_hint">how tmux and zmx sessions are chosen when you open a host</string>
     <string name="settings_session_picker_panel">panel</string>

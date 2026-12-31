@@ -191,6 +191,7 @@ fun ApplicationNavController() {
                 settingsRepo.remoteClipboardWriteEnabled.collectAsStateWithLifecycle()
             val clipboardHistoryEnabled by
                 settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
+            val autoReconnect by settingsRepo.autoReconnectEnabled.collectAsStateWithLifecycle()
             val themeMode by settingsRepo.themeMode.collectAsStateWithLifecycle()
             val terminalFontSize by settingsRepo.terminalFontSize.collectAsStateWithLifecycle()
             val lightThemeName by settingsRepo.lightThemeName.collectAsStateWithLifecycle()
@@ -207,6 +208,7 @@ fun ApplicationNavController() {
                 disableAutocorrect = disableAutocorrect,
                 remoteClipboardWriteEnabled = remoteClipboardWriteEnabled,
                 clipboardHistoryEnabled = clipboardHistoryEnabled,
+                autoReconnect = autoReconnect,
                 currentAccessoryLayoutIds = accessoryLayoutIds,
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,
@@ -245,6 +247,7 @@ fun ApplicationNavController() {
                         ClipboardHistoryRepository.getInstance(application).clear()
                     }
                 },
+                onAutoReconnectChanged = settingsRepo::setAutoReconnectEnabled,
                 onAccessoryLayoutChanged = settingsRepo::setAccessoryLayoutIds,
                 onAccessoryBarSingleRowChanged = settingsRepo::setAccessoryBarSingleRow,
                 onAccessoryBarOnlyWithKeyboardChanged = settingsRepo::setAccessoryBarOnlyWithKeyboard,
@@ -315,6 +318,9 @@ fun ApplicationNavController() {
                     hostId = null,
                     openLocalShell = true,
                     onOpenSettings = { navController.navigate("settings") },
+                    onOpenHome = {
+                        navController.popBackStack("servers", inclusive = false)
+                    },
                     onBack = { navController.popBackStack() },
                 )
             } else {
@@ -365,6 +371,9 @@ fun ApplicationNavController() {
                 openTarget = openTarget,
                 createTarget = backStackEntry.arguments?.getBoolean("create") == true,
                 onOpenSettings = { navController.navigate("settings") },
+                onOpenHome = {
+                    navController.popBackStack("servers", inclusive = false)
+                },
                 onBack = back,
             )
         }

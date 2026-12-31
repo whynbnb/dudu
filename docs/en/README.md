@@ -10,7 +10,8 @@ A modern, native Android SSH client powered by libghostty.
 - Native terminal renderer using libghostty via JNI
 - Kitty image protocol for inline images
 - 400+ Ghostty themes
-- Multi-session tabs with a responsive tab strip/dropdown, command palette, and configurable accessory keys
+- Multi-session tabs with a responsive tab strip/dropdown (including home and settings shortcuts), command palette, and configurable accessory keys
+- Terminal exit/disconnect detection with manual reconnect and an optional auto-reconnect setting
 - Draggable floating key with consolidated terminal controls and floating overlay mode
 - Bounded clipboard history that can be recalled from the clipboard panel
 - SFTP file browser

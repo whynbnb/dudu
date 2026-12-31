@@ -407,6 +407,7 @@ class TerminalSessionRepository private constructor(application: Application) {
                 plugins.multiplexers,
                 plugins.transports,
                 tailnet.network,
+                autoReconnectEnabled = { settingsRepository.autoReconnectEnabled.value },
             )
         val tab = TabSession(id, spec, engine)
         _tabs.value = _tabs.value + tab

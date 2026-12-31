@@ -8,7 +8,7 @@ import org.junit.Test
 
 class ConnectionRecoveryPolicyTest {
     @Test
-    fun moshFailureRequiresExplicitReconnect() {
+    fun moshFailureRequiresExplicitReconnectByDefault() {
         assertEquals(
             ReadLoopExitAction.RequireManualReconnect,
             readLoopExitAction(Transport.Mosh),
@@ -16,19 +16,39 @@ class ConnectionRecoveryPolicyTest {
     }
 
     @Test
-    fun remoteShellTransportsKeepAutomaticReconnect() {
+    fun remoteShellWaitsForManualReconnectByDefault() {
         assertEquals(
-            ReadLoopExitAction.AutomaticReconnect,
+            ReadLoopExitAction.Disconnect,
             readLoopExitAction(Transport.SSH),
         )
         assertEquals(
-            ReadLoopExitAction.AutomaticReconnect,
+            ReadLoopExitAction.Disconnect,
             readLoopExitAction(Transport.TailscaleSSH),
         )
     }
 
     @Test
-    fun localShellDisconnectsWithoutRemoteReconnect() {
+    fun autoReconnectAppliesToAllShellTransportsWhenEnabled() {
+        assertEquals(
+            ReadLoopExitAction.AutomaticReconnect,
+            readLoopExitAction(Transport.SSH, autoReconnect = true),
+        )
+        assertEquals(
+            ReadLoopExitAction.AutomaticReconnect,
+            readLoopExitAction(Transport.TailscaleSSH, autoReconnect = true),
+        )
+        assertEquals(
+            ReadLoopExitAction.AutomaticReconnect,
+            readLoopExitAction(Transport.Mosh, autoReconnect = true),
+        )
+        assertEquals(
+            ReadLoopExitAction.AutomaticReconnect,
+            readLoopExitAction(Transport.LocalShell, autoReconnect = true),
+        )
+    }
+
+    @Test
+    fun localShellDisconnectsWithoutRemoteReconnectByDefault() {
         assertEquals(
             ReadLoopExitAction.Disconnect,
             readLoopExitAction(Transport.LocalShell),

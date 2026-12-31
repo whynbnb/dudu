@@ -92,6 +92,7 @@ class TerminalSessionEngine(
     private val transports: Registry<TransportProvider>,
     private val dialer: SocketDialer,
     private val onHostKeyVerificationRequired: ((HostKeyPrompt, ByteArray) -> Unit)? = null,
+    private val autoReconnectEnabled: () -> Boolean = { false },
 ) {
     private data class ConnectionParams(
         val host: String,
@@ -497,7 +498,8 @@ class TerminalSessionEngine(
         val shouldReconnect =
             !disconnectRequested &&
                 lastConnectionParams != null &&
-                readLoopExitAction(transport) == ReadLoopExitAction.AutomaticReconnect
+                readLoopExitAction(transport, autoReconnectEnabled()) ==
+                    ReadLoopExitAction.AutomaticReconnect
         if (shouldReconnect) {
             scheduleReconnect("Connection interrupted: ${e.message ?: "resize failed"}")
         } else {
@@ -761,13 +763,17 @@ class TerminalSessionEngine(
             scope.launch(dispatcher) {
                 val transport = lastConnectionParams?.transport
                 var failed = false
+                var failure: Exception? = null
                 var moshFailureCode: Int? = null
                 try {
                     when (transport) {
                         Transport.Mosh -> moshFailureCode = startMoshReadLoop()
                         Transport.LocalShell -> startLocalShellReadLoop()
                         Transport.Plugin -> startPluginReadLoop()
-                        else -> startSshReadLoop()
+                        else -> if (!startSshReadLoop()) {
+                            failed = true
+                            failure = IllegalStateException("Connection closed")
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -785,21 +791,33 @@ class TerminalSessionEngine(
                     return@launch
                 } catch (e: Exception) {
                     failed = true
+                    failure = e
                     Log.e("TerminalSession", "Read loop failed", e)
-                    if (transport == Transport.LocalShell && !disconnectRequested) {
-                        _state.value =
-                            _state.value.copy(
-                                status = SessionStatus.Error,
-                                error = "Local shell failed: ${e.message}",
-                            )
-                    }
                 }
-                when (readLoopExitAction(transport)) {
+                val action =
+                    readLoopExitAction(transport, autoReconnect = autoReconnectEnabled())
+                when (action) {
                     ReadLoopExitAction.Disconnect -> {
-                        localShellService.close()
-                        if (!disconnectRequested && !failed) {
+                        closeTransportConnections(transport)
+                        if (!disconnectRequested) {
                             programStatus.clear()
-                            _state.value = _state.value.copy(status = SessionStatus.Disconnected, programStatus = null)
+                            val errorMessage =
+                                when {
+                                    transport == Transport.LocalShell && failed ->
+                                        "Local shell failed: ${failure?.message ?: "connection closed"}"
+                                    failed ->
+                                        "Connection closed: ${failure?.message ?: "read failed"}"
+                                    else -> null
+                                }
+                            _state.value =
+                                _state.value.copy(
+                                    status =
+                                        if (errorMessage != null) SessionStatus.Error
+                                        else SessionStatus.Disconnected,
+                                    error = errorMessage,
+                                    reconnectAttempt = 0,
+                                    programStatus = null,
+                                )
                         }
                     }
                     ReadLoopExitAction.RequireManualReconnect -> {
@@ -810,23 +828,54 @@ class TerminalSessionEngine(
                                 _state.value.copy(
                                     status = SessionStatus.Error,
                                     error = "Mosh session ended$failure. Reconnect to start a new session.",
+                                    reconnectAttempt = 0,
+                                    programStatus = null,
                                 )
                         }
                     }
-                    ReadLoopExitAction.AutomaticReconnect -> scheduleReconnect("Connection interrupted")
+                    ReadLoopExitAction.AutomaticReconnect -> {
+                        closeTransportConnections(transport)
+                        val reason =
+                            when {
+                                transport == Transport.Mosh -> {
+                                    val failure =
+                                        moshFailureCode?.let { " (failure code $it)" }.orEmpty()
+                                    "Mosh session ended$failure"
+                                }
+                                failed -> "Connection interrupted: ${failure?.message ?: "read failed"}"
+                                else -> "Connection interrupted"
+                            }
+                        scheduleReconnect(reason)
+                    }
                 }
             }
     }
 
-    private suspend fun startSshReadLoop() {
+    private fun closeTransportConnections(transport: Transport?) {
+        when (transport) {
+            Transport.Mosh -> {
+                moshService.close()
+                nativeSsh.close()
+            }
+            Transport.LocalShell -> localShellService.close()
+            Transport.Plugin -> closePluginConnection()
+            else -> nativeSsh.close()
+        }
+    }
+
+    /** Returns true when the remote shell closed the channel cleanly (EOF). */
+    private suspend fun startSshReadLoop(): Boolean {
         val buf = ByteArray(65536)
         var lastActivityMs = System.currentTimeMillis()
         while (currentCoroutineContext().isActive) {
             val chunk = nativeSsh.read(buf.size)
             if (chunk == null) {
-                break
+                return nativeSsh.isChannelEof()
             }
             if (chunk.isEmpty()) {
+                if (nativeSsh.isChannelEof()) {
+                    return true
+                }
                 // Adaptive poll: stay snappy while data is flowing, back off when
                 // idle so a quiet session doesn't spin at 500 wakeups/sec.
                 delay(idleReadDelayMs(System.currentTimeMillis() - lastActivityMs))
@@ -835,6 +884,7 @@ class TerminalSessionEngine(
             lastActivityMs = System.currentTimeMillis()
             feedRemoteChunk(chunk)
         }
+        return false
     }
 
     private suspend fun startLocalShellReadLoop() {

@@ -124,6 +124,8 @@ fun TerminalTabStrip(
     onTabSelected: (String) -> Unit,
     onAddTab: () -> Unit,
     onOpenManager: () -> Unit,
+    onOpenHome: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     newTabPicker: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -149,6 +151,8 @@ fun TerminalTabStrip(
                 onTabSelected = onTabSelected,
                 onAddTab = onAddTab,
                 onOpenManager = onOpenManager,
+                onOpenHome = onOpenHome,
+                onOpenSettings = onOpenSettings,
                 newTabPicker = newTabPicker,
             )
         } else {
@@ -160,6 +164,8 @@ fun TerminalTabStrip(
                 onTabSelected = onTabSelected,
                 onAddTab = onAddTab,
                 onOpenManager = onOpenManager,
+                onOpenHome = onOpenHome,
+                onOpenSettings = onOpenSettings,
                 newTabPicker = newTabPicker,
             )
         }
@@ -175,12 +181,14 @@ private fun WideTabStrip(
     onTabSelected: (String) -> Unit,
     onAddTab: () -> Unit,
     onOpenManager: () -> Unit,
+    onOpenHome: () -> Unit,
+    onOpenSettings: () -> Unit,
     newTabPicker: @Composable () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
     val scrollState = rememberScrollState()
-    val trailingActionWidth = if (tabs.isNotEmpty()) 72.dp else 40.dp
+    val trailingActionWidth = if (tabs.isNotEmpty()) 148.dp else 112.dp
     val tabBounds = remember { mutableStateMapOf<String, IntRange>() }
     val activeTabBounds = activeTabId?.let { tabBounds[it] }
 
@@ -249,6 +257,8 @@ private fun WideTabStrip(
                 tabs = tabs,
                 onOpenManager = onOpenManager,
                 onAddTab = onAddTab,
+                onOpenHome = onOpenHome,
+                onOpenSettings = onOpenSettings,
                 newTabPicker = newTabPicker,
             )
         }
@@ -264,6 +274,8 @@ private fun CompactTabStrip(
     onTabSelected: (String) -> Unit,
     onAddTab: () -> Unit,
     onOpenManager: () -> Unit,
+    onOpenHome: () -> Unit,
+    onOpenSettings: () -> Unit,
     newTabPicker: @Composable () -> Unit,
 ) {
     val colors = DuduColors.current
@@ -384,6 +396,8 @@ private fun CompactTabStrip(
             tabs = tabs,
             onOpenManager = onOpenManager,
             onAddTab = onAddTab,
+            onOpenHome = onOpenHome,
+            onOpenSettings = onOpenSettings,
             newTabPicker = newTabPicker,
         )
     }
@@ -394,10 +408,32 @@ private fun TabStripTrailingActions(
     tabs: List<TabSession>,
     onOpenManager: () -> Unit,
     onAddTab: () -> Unit,
+    onOpenHome: () -> Unit,
+    onOpenSettings: () -> Unit,
     newTabPicker: @Composable () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    DuduButton(
+        onClick = onOpenHome,
+        modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
+        variant = DuduButtonVariant.Ghost,
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+        contentDescription = stringResource(R.string.tabs_home),
+    ) {
+        DuduText("⌂", style = typography.label, color = colors.textSecondary)
+    }
+
+    DuduButton(
+        onClick = onOpenSettings,
+        modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
+        variant = DuduButtonVariant.Ghost,
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+        contentDescription = stringResource(R.string.settings_title),
+    ) {
+        DuduText("⚙", style = typography.label, color = colors.textSecondary)
+    }
+
     if (tabs.isNotEmpty()) {
         DuduButton(
             onClick = onOpenManager,

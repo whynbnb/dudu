@@ -62,6 +62,33 @@ internal fun TerminalDisconnectedContent(
     onReconnect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val body: @Composable () -> Unit = {
+        when {
+            errorMessage != null ->
+                TerminalRecoveryActions(
+                    message = errorMessage,
+                    isError = true,
+                    isMultiplexerPreflight = isMultiplexerPreflight,
+                    dismissMultiplexerLabel = dismissMultiplexerLabel,
+                    onRetryMultiplexer = onRetryMultiplexer,
+                    onConnectWithoutMultiplexer = onConnectWithoutMultiplexer,
+                    onBack = onBack,
+                    onReconnect = onReconnect,
+                )
+            showEmptyTabs -> TerminalEmptyTabsMessage(onNewConnection)
+            else ->
+                TerminalRecoveryActions(
+                    message = stringResource(R.string.terminal_session_ended),
+                    isError = false,
+                    isMultiplexerPreflight = false,
+                    dismissMultiplexerLabel = dismissMultiplexerLabel,
+                    onRetryMultiplexer = onRetryMultiplexer,
+                    onConnectWithoutMultiplexer = onConnectWithoutMultiplexer,
+                    onBack = onBack,
+                    onReconnect = onReconnect,
+                )
+        }
+    }
     if (isStrip) {
         Column(modifier = modifier.fillMaxSize()) {
             tabStrip()
@@ -69,19 +96,7 @@ internal fun TerminalDisconnectedContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                if (errorMessage != null) {
-                    TerminalRecoveryActions(
-                        message = errorMessage,
-                        isMultiplexerPreflight = isMultiplexerPreflight,
-                        dismissMultiplexerLabel = dismissMultiplexerLabel,
-                        onRetryMultiplexer = onRetryMultiplexer,
-                        onConnectWithoutMultiplexer = onConnectWithoutMultiplexer,
-                        onBack = onBack,
-                        onReconnect = onReconnect,
-                    )
-                } else if (showEmptyTabs) {
-                    TerminalEmptyTabsMessage(onNewConnection)
-                }
+                body()
             }
         }
     } else {
@@ -90,17 +105,7 @@ internal fun TerminalDisconnectedContent(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (errorMessage != null) {
-                TerminalRecoveryActions(
-                    message = errorMessage,
-                    isMultiplexerPreflight = isMultiplexerPreflight,
-                    dismissMultiplexerLabel = dismissMultiplexerLabel,
-                    onRetryMultiplexer = onRetryMultiplexer,
-                    onConnectWithoutMultiplexer = onConnectWithoutMultiplexer,
-                    onBack = onBack,
-                    onReconnect = onReconnect,
-                )
-            }
+            body()
         }
     }
 }
@@ -183,6 +188,7 @@ internal fun TerminalPreparingContent(
 @Composable
 private fun TerminalRecoveryActions(
     message: String,
+    isError: Boolean,
     isMultiplexerPreflight: Boolean,
     dismissMultiplexerLabel: String? = null,
     onRetryMultiplexer: () -> Unit,
@@ -193,7 +199,11 @@ private fun TerminalRecoveryActions(
     val colors = DuduColors.current
     val typography = DuduTypography.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        DuduText(message, color = colors.error, style = typography.body)
+        DuduText(
+            message,
+            color = if (isError) colors.error else colors.textSecondary,
+            style = typography.body,
+        )
         Spacer(modifier = Modifier.height(16.dp))
         if (isMultiplexerPreflight) {
             DuduButton(
@@ -240,7 +250,7 @@ private fun TerminalRecoveryActions(
                 variant = DuduButtonVariant.Filled,
             ) {
                 DuduText(
-                    stringResource(R.string.action_retry),
+                    stringResource(R.string.action_reconnect),
                     style = typography.label,
                     color = colors.onAccent,
                 )

@@ -128,6 +128,8 @@ internal fun TerminalSettings(
     onRemoteClipboardWriteEnabledChanged: (Boolean) -> Unit = {},
     clipboardHistoryEnabled: Boolean = true,
     onClipboardHistoryEnabledChanged: (Boolean) -> Unit = {},
+    autoReconnect: Boolean = false,
+    onAutoReconnectChanged: (Boolean) -> Unit = {},
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -282,6 +284,33 @@ internal fun TerminalSettings(
                         onCheckedChange = onTabStripHiddenChanged,
                     )
                 }
+            }
+        }
+
+        DuduCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    DuduText(stringResource(R.string.settings_auto_reconnect), style = typography.label)
+                    DuduText(
+                        stringResource(R.string.settings_auto_reconnect_hint),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+                DuduSwitch(
+                    checked = autoReconnect,
+                    onCheckedChange = onAutoReconnectChanged,
+                )
             }
         }
 
