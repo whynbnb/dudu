@@ -56,7 +56,7 @@ internal fun TerminalBottomBar(
             DuduText(
                 text = hostName,
                 style = typography.labelSmall,
-                color = colors.textMuted.copy(alpha = 0.7f),
+                color = colors.textMuted,
             )
         }
     }

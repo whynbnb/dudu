@@ -23,7 +23,7 @@ fun DuduSectionHeader(
     DuduText(
         text = label,
         modifier = modifier.fillMaxWidth().padding(top = 4.dp),
-        style = typography.labelSmall.copy(letterSpacing = 1.sp),
-        color = colors.textMuted,
+        style = typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.8.sp),
+        color = colors.textSecondary,
     )
 }

@@ -95,8 +95,10 @@ fun GhosttyTheme.toDuduColorPalette(): DuduColorPalette {
     val border = background.mix(contrast, if (isDark) 0.13f else 0.16f)
 
     val textPrimary = foreground
-    val textSecondary = foreground.mix(background, 0.28f)
-    val textMuted = foreground.mix(background, 0.5f)
+    // Keep secondary and muted text comfortably readable on both dark and light
+    // themes; light backgrounds need much less blending toward the background.
+    val textSecondary = foreground.mix(background, if (isDark) 0.24f else 0.10f)
+    val textMuted = foreground.mix(background, if (isDark) 0.34f else 0.16f)
 
     // Brand accent is derived from the theme's own foreground rather than
     // ANSI palette[4]. Borrowing ANSI blue makes every UI button clash with
