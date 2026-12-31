@@ -22,6 +22,16 @@ A modern, native Android SSH client powered by libghostty.
 - `libssh2` + `openssl` for the native SSH path
 - Room for local data storage
 
+## Screenshots
+
+| Server list (dark) | Server list (light) |
+| --- | --- |
+| ![Server list dark](../images/server-list.png) | ![Server list light](../images/server-list-light.png) |
+
+| Add server | Settings |
+| --- | --- |
+| ![Add server](../images/add-server.png) | ![Settings](../images/settings.png) |
+
 ## Documentation
 
 - [Development guide](development.md) — toolchain, mise tasks, builds, and environment checks

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="./assets/logo.png" alt="Dudu logo" width="48" height="48" />
+  <img src="./docs/images/logo.png" alt="Dudu logo" width="48" height="48" />
 </p>
 
 <h1 align="center">Dudu</h1>

@@ -22,6 +22,16 @@
 - 原生 SSH 链路：`libssh2` + `openssl`
 - 本地数据存储：Room
 
+## 截图
+
+| 服务器列表（深色） | 服务器列表（浅色） |
+| --- | --- |
+| ![服务器列表深色](../images/server-list.png) | ![服务器列表浅色](../images/server-list-light.png) |
+
+| 添加服务器 | 设置 |
+| --- | --- |
+| ![添加服务器](../images/add-server.png) | ![设置](../images/settings.png) |
+
 ## 文档
 
 - [开发指南](development.md) — 工具链、mise 任务、编译和环境检查
