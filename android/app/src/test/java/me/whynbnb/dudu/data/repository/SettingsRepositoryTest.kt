@@ -146,6 +146,27 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `reload picks up imported preferences`() = runBlocking {
+        clearPrefs()
+        val repo = newRepository()
+        assertEquals(SettingsRepository.DEFAULT_THEME, repo.themeName.first())
+        assertEquals(false, repo.autoReconnectEnabled.first())
+
+        context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("theme_name", "Dracula")
+            .putBoolean("auto_reconnect_enabled", true)
+            .putFloat("terminal_font_size_sp", 18f)
+            .putBoolean("terminal_font_size_customized", true)
+            .commit()
+        repo.reload()
+
+        assertEquals("Dracula", repo.themeName.first())
+        assertEquals(true, repo.autoReconnectEnabled.first())
+        assertEquals(18f, repo.terminalFontSize.first())
+    }
+
+    @Test
     fun `floating toolbox position is clamped`() = runBlocking {
         clearPrefs()
         val repo = newRepository()

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.backup.BackupFormatException
 import me.whynbnb.dudu.data.backup.BackupImportPlan
+import me.whynbnb.dudu.data.backup.BackupMasterKeyRequiredException
 import me.whynbnb.dudu.data.backup.BackupPayload
 import me.whynbnb.dudu.data.backup.DuduBackupRepository
 import me.whynbnb.dudu.data.backup.InvalidBackupPassphraseException
@@ -44,7 +45,7 @@ class SettingsBackupViewModel(
     }
 
     private val db = AppDatabase.getInstance(application)
-    private val backupRepo = DuduBackupRepository(db)
+    private val backupRepo = DuduBackupRepository(db, application)
 
     private val _keys = MutableStateFlow<List<SshKey>>(emptyList())
     val keys: StateFlow<List<SshKey>> = _keys.asStateFlow()
@@ -62,6 +63,9 @@ class SettingsBackupViewModel(
     val success: StateFlow<String?> = _success.asStateFlow()
 
     // Passphrase fields
+    private val _exportUseMasterKey = MutableStateFlow(true)
+    val exportUseMasterKey: StateFlow<Boolean> = _exportUseMasterKey.asStateFlow()
+
     private val _exportPassphrase = MutableStateFlow("")
     val exportPassphrase: StateFlow<String> = _exportPassphrase.asStateFlow()
 
@@ -89,6 +93,10 @@ class SettingsBackupViewModel(
 
     // ── Passphrase state setters ──────────────────────────────────────────────
 
+    fun updateExportUseMasterKey(enabled: Boolean) {
+        _exportUseMasterKey.value = enabled
+    }
+
     fun updateExportPassphrase(value: String) {
         _exportPassphrase.value = value
     }
@@ -102,13 +110,12 @@ class SettingsBackupViewModel(
     }
 
     fun exportPassphraseValid(): Boolean {
+        if (!_exportUseMasterKey.value) return true
         val p = _exportPassphrase.value
         return p.length >= BACKUP_MIN_PASSPHRASE_LENGTH && p == _exportPassphraseConfirm.value
     }
 
-    fun importPassphraseValid(): Boolean {
-        return _importPassphrase.value.length >= 1
-    }
+    fun importPassphraseValid(): Boolean = true
 
     // ── Export ────────────────────────────────────────────────────────────────
 
@@ -122,29 +129,33 @@ class SettingsBackupViewModel(
         viewModelScope.launch {
             _error.value = null
             _success.value = null
-            val passphrase = _exportPassphrase.value.toCharArray()
+            val useMasterKey = _exportUseMasterKey.value
+            val passphrase = if (useMasterKey) _exportPassphrase.value.toCharArray() else null
             try {
-                val encryptedBytes = withContext(Dispatchers.IO) {
-                    backupRepo.createEncryptedBackup(passphrase)
+                val backupBytes = withContext(Dispatchers.IO) {
+                    backupRepo.createBackup(passphrase)
                 }
                 withContext(Dispatchers.IO) {
                     val context = getApplication<Application>()
                     context.contentResolver.openOutputStream(uri)?.use { output ->
-                        output.write(encryptedBytes)
+                        output.write(backupBytes)
                     } ?: throw BackupFormatException(
                         getApplication<Application>()
                             .getString(R.string.backup_error_open_destination)
                     )
                 }
                 _success.value =
-                    getApplication<Application>().getString(R.string.backup_export_success)
+                    getApplication<Application>().getString(
+                        if (useMasterKey) R.string.backup_export_success
+                        else R.string.backup_export_success_unprotected,
+                    )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 _error.value =
                     getApplication<Application>().getString(R.string.backup_export_failed)
             } finally {
-                passphrase.fill('\u0000')
+                passphrase?.fill('\u0000')
                 _isBusy.value = false
                 clearExportPassphrase()
             }
@@ -158,20 +169,21 @@ class SettingsBackupViewModel(
      * a readable URI. Reads bytes, decrypts, and plans the import.
      */
     fun performImport(uri: Uri) {
-        if (_isBusy.value || !importPassphraseValid()) return
+        if (_isBusy.value) return
         _isBusy.value = true
         viewModelScope.launch {
             _error.value = null
             _success.value = null
             _importPlan.value = null
             cachedPayload = null
-            val passphrase = _importPassphrase.value.toCharArray()
+            val passphrase =
+                _importPassphrase.value.takeIf { it.isNotEmpty() }?.toCharArray()
             try {
                 val bytes = withContext(Dispatchers.IO) {
                     readBackupBytes(uri)
                 }
                 val payload = withContext(Dispatchers.IO) {
-                    backupRepo.readEncryptedBackup(bytes, passphrase)
+                    backupRepo.readBackup(bytes, passphrase)
                 }
                 cachedPayload = payload
                 val plan = withContext(Dispatchers.IO) {
@@ -179,6 +191,10 @@ class SettingsBackupViewModel(
                 }
                 _importPassphrase.value = ""
                 _importPlan.value = plan
+            } catch (_: BackupMasterKeyRequiredException) {
+                _error.value =
+                    getApplication<Application>().getString(R.string.backup_master_key_required)
+                clearImportPassphrase()
             } catch (_: InvalidBackupPassphraseException) {
                 _error.value =
                     getApplication<Application>().getString(R.string.backup_wrong_passphrase)
@@ -194,7 +210,7 @@ class SettingsBackupViewModel(
                     getApplication<Application>().getString(R.string.backup_read_failed)
                 clearImportPassphrase()
             } finally {
-                passphrase.fill('\u0000')
+                passphrase?.fill('\u0000')
                 _isBusy.value = false
             }
         }
@@ -251,6 +267,14 @@ class SettingsBackupViewModel(
                             R.plurals.backup_result_hosts_renamed,
                             result.renamedHosts,
                             result.renamedHosts,
+                        )
+                }
+                if (result.importedPreferenceEntries > 0) {
+                    parts +=
+                        app.resources.getQuantityString(
+                            R.plurals.backup_result_preferences_restored,
+                            result.importedPreferenceEntries,
+                            result.importedPreferenceEntries,
                         )
                 }
                 _success.value =
@@ -313,6 +337,7 @@ class SettingsBackupViewModel(
     }
 
     private fun clearExportPassphrase() {
+        _exportUseMasterKey.value = true
         _exportPassphrase.value = ""
         _exportPassphraseConfirm.value = ""
     }
@@ -328,6 +353,7 @@ class SettingsBackupViewModel(
     }
 
     private fun clearAllState() {
+        _exportUseMasterKey.value = true
         _exportPassphrase.value = ""
         _exportPassphraseConfirm.value = ""
         _importPassphrase.value = ""

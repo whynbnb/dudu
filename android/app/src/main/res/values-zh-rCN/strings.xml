@@ -168,20 +168,31 @@
     <string name="files_error_list_directory">无法列出目录</string>
 
     <!-- SSH backup -->
-    <string name="backup_subtitle_overview">备份你的 SSH 密钥和主机配置。</string>
-    <string name="backup_subtitle_export">创建一个加密的备份文件。</string>
-    <string name="backup_subtitle_import">从加密的备份文件恢复。</string>
+    <string name="backup_subtitle_overview">备份主机、SSH 密钥、设置、已信任主机指纹和剪贴板历史。</string>
+    <string name="backup_subtitle_export">创建完整备份，可选择使用主密钥保护。</string>
+    <string name="backup_subtitle_import">从加密或未加密的备份文件恢复。</string>
     <string name="backup_subtitle_preview">确认将要导入的内容。</string>
     <string name="backup_working">处理中…</string>
     <string name="backup_key_details_title">SSH 密钥详情</string>
     <string name="backup_configured_keys">已配置的密钥：</string>
     <string name="backup_no_keys">还没有配置 SSH 密钥。请在主机配置中添加。</string>
-    <string name="backup_include_warning">备份会把所有私钥、密码和口令一起存进加密文件。</string>
+    <string name="backup_include_scope">包含主机、端口转发、SSH 密钥、所有设置、已信任主机指纹和剪贴板历史。</string>
+    <string name="backup_overview_counts">SSH 密钥：%1$d · 主机：%2$d</string>
+    <string name="backup_include_warning">备份包含私钥、密码、口令、设置和剪贴板历史。</string>
     <string name="backup_view">查看</string>
     <string name="backup_key_name">名称</string>
     <string name="backup_public_key">公钥</string>
     <string name="backup_copy_public">复制公钥</string>
     <string name="backup_encryption_passphrase">加密口令</string>
+    <string name="backup_master_key_protection">使用主密钥保护</string>
+    <string name="backup_master_key_protection_hint">使用自定义主密钥加密备份文件；可以关闭</string>
+    <string name="backup_master_key">主密钥</string>
+    <string name="backup_master_key_min_placeholder">至少 %1$d 个字符</string>
+    <string name="backup_confirm_master_key">确认主密钥</string>
+    <string name="backup_reenter_master_key">再次输入主密钥</string>
+    <string name="backup_master_key_too_short">主密钥长度至少为 %1$d 个字符。</string>
+    <string name="backup_master_key_mismatch">两次输入的主密钥不一致。</string>
+    <string name="backup_without_master_key_warning">不设置主密钥时备份不会加密；任何拿到文件的人都可以读取你的密钥、密码、设置和剪贴板历史。</string>
     <string name="backup_passphrase_min_placeholder">至少 %1$d 个字符</string>
     <string name="backup_confirm_passphrase">确认口令</string>
     <string name="backup_reenter_passphrase">再次输入口令</string>
@@ -189,8 +200,10 @@
     <string name="backup_passphrase_mismatch">两次输入的口令不一致。</string>
     <string name="backup_export_hint">接下来会要求你选择保存位置并验证身份。</string>
     <string name="backup_import_passphrase">备份口令</string>
+    <string name="backup_import_master_key">主密钥（可选）</string>
+    <string name="backup_import_master_key_placeholder">导出时使用的主密钥；没有则留空</string>
     <string name="backup_import_passphrase_placeholder">导出时使用的口令</string>
-    <string name="backup_import_hint">接下来会要求你选择备份文件并验证身份。</string>
+    <string name="backup_import_hint">如果备份受主密钥保护请输入主密钥，未加密备份可留空。接下来选择备份文件并验证身份。</string>
     <string name="backup_import_summary">导入摘要</string>
     <string name="backup_summary_nothing">没有可导入的内容</string>
     <plurals name="backup_summary_new_keys">
@@ -214,7 +227,10 @@
     <string name="backup_hosts_to_add">要添加的主机：</string>
     <string name="backup_renamed_hosts">重命名的主机：</string>
     <string name="backup_host_conflict_resolved">%1$s（已处理冲突）</string>
-    <string name="backup_summary_note">现有数据不会被覆盖，重名项会自动重命名。</string>
+    <string name="backup_summary_note">主机和密钥会合并导入，不会覆盖现有条目；重名项会自动重命名。设置、已信任主机指纹和剪贴板历史会按备份恢复。</string>
+    <plurals name="backup_summary_preferences">
+        <item quantity="other">%1$d 项配置待恢复</item>
+    </plurals>
 
     <!-- Identity verification prompts -->
     <string name="verification_export_title">导出 SSH 备份</string>
@@ -378,8 +394,10 @@
     <string name="backup_error_open_file">无法打开备份文件</string>
     <string name="backup_error_file_too_large">备份文件过大</string>
     <string name="backup_export_success">备份导出成功</string>
+    <string name="backup_export_success_unprotected">备份已导出（未使用主密钥保护）</string>
     <string name="backup_export_failed">导出失败。请换一个位置重试。</string>
-    <string name="backup_wrong_passphrase">口令错误，无法解密备份。</string>
+    <string name="backup_wrong_passphrase">主密钥错误，无法解密备份。</string>
+    <string name="backup_master_key_required">该备份受主密钥保护，请输入主密钥后再导入。</string>
     <string name="backup_invalid_file">导入失败。请选择有效的 Dudu 备份文件。</string>
     <string name="backup_read_failed">导入失败。无法读取所选的备份文件。</string>
     <string name="backup_import_failed_nothing_changed">导入失败，未做任何改动。</string>
@@ -398,6 +416,9 @@
     </plurals>
     <plurals name="backup_result_hosts_renamed">
         <item quantity="other">重命名 %1$d 台主机</item>
+    </plurals>
+    <plurals name="backup_result_preferences_restored">
+        <item quantity="other">已恢复 %1$d 项配置</item>
     </plurals>
 
     <!-- Settings -->
@@ -425,8 +446,8 @@
     <string name="settings_lock_app_on_open">打开时锁定应用</string>
     <string name="settings_verify_before_connect">连接主机前验证身份</string>
     <string name="settings_verify_before_connect_hint">使用生物识别或设备 PIN／图案。</string>
-    <string name="settings_backup_title">SSH 主机与密钥备份</string>
-    <string name="settings_backup_hint">加密导出／导入。</string>
+    <string name="settings_backup_title">完整数据备份</string>
+    <string name="settings_backup_hint">导出／导入主机、密钥、设置、已信任主机指纹和剪贴板历史；可选主密钥保护。</string>
     <string name="settings_tailnet_header">TAILNET</string>
     <string name="settings_tailnet_sign_in">登录</string>
     <string name="settings_tailnet_connect">连接</string>

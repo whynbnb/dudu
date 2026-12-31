@@ -66,6 +66,7 @@ object DuduBackupImportPlanner {
         return BackupImportPlan(
             keyActions = keyActions,
             hostActions = hostActions,
+            preferenceEntryCount = payload.preferences.sumOf { it.entries.size },
         )
     }
 
@@ -128,11 +129,14 @@ object DuduBackupImportPlanner {
 data class BackupImportPlan(
     val keyActions: List<KeyImportAction>,
     val hostActions: List<HostImportAction>,
+    val preferenceEntryCount: Int = 0,
 ) {
     val keyInsertCount: Int get() = keyActions.count { it is KeyImportAction.Insert }
     val keyReuseCount: Int get() = keyActions.count { it is KeyImportAction.Reuse }
     val renamedKeyCount: Int get() = keyActions.count { it is KeyImportAction.Insert && it.renamed }
     val renamedHostCount: Int get() = hostActions.count { it.renamed }
+    val hasChanges: Boolean
+        get() = keyInsertCount > 0 || hostActions.isNotEmpty() || preferenceEntryCount > 0
 }
 
 sealed interface KeyImportAction {

@@ -23,7 +23,7 @@
 
 ---
 
-Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、多会话标签以及本地加密备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
+Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、多会话标签以及带可选主密钥保护的完整本地备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
 
 ## 截图
 

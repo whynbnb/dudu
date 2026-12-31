@@ -3,15 +3,20 @@ package me.whynbnb.dudu.service.backup
 import me.whynbnb.dudu.data.backup.BackupFormatException
 import me.whynbnb.dudu.data.backup.BackupHostProfile
 import me.whynbnb.dudu.data.backup.BackupPayload
+import me.whynbnb.dudu.data.backup.BackupPreference
+import me.whynbnb.dudu.data.backup.BackupPreferenceFile
+import me.whynbnb.dudu.data.backup.BackupPreferenceType
 import me.whynbnb.dudu.data.backup.BackupSshKey
 import me.whynbnb.dudu.data.backup.InvalidBackupPassphraseException
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.MultiplexerType
+import me.whynbnb.dudu.model.PortForward
+import me.whynbnb.dudu.model.PortForwardType
 import me.whynbnb.dudu.model.Transport
 
 object DuduBackupCodec {
     const val FORMAT_VERSION: Int = 1
-    const val PAYLOAD_VERSION: Int = 4
+    const val PAYLOAD_VERSION: Int = 5
     const val KDF_ID_PBKDF2_HMAC_SHA1: Int = 1
     const val CIPHER_ID_AES_256_GCM: Int = 1
     const val KDF_ITERATIONS: Int = 210_000
@@ -26,6 +31,13 @@ object DuduBackupCodec {
     private const val MAX_STRING_BYTES: Int = 4 * 1024 * 1024
 
     private val nativeBridge = NativeBackupBridge()
+
+    fun isEncryptedContainer(bytes: ByteArray): Boolean =
+        bytes.size >= 4 &&
+            bytes[0] == 0x43.toByte() && // C
+            bytes[1] == 0x48.toByte() && // H
+            bytes[2] == 0x42.toByte() && // B
+            bytes[3] == 0x4b.toByte() // K
 
     fun encrypt(
         payload: BackupPayload,
@@ -58,10 +70,16 @@ object DuduBackupCodec {
     }
 
     @Throws(BackupFormatException::class)
-    fun encodePayload(payload: BackupPayload): ByteArray {
+    fun encodePayload(payload: BackupPayload): ByteArray =
+        encodePayload(payload, PAYLOAD_VERSION)
+
+    @Throws(BackupFormatException::class)
+    internal fun encodePayload(payload: BackupPayload, version: Int): ByteArray {
+        if (version !in 1..PAYLOAD_VERSION) throw BackupFormatException("Unsupported backup payload version")
         val backupHosts = payload.hosts.filterNot { it.transport == Transport.LocalShell }
         validateItemCount(payload.keys.size, "key count")
         validateItemCount(backupHosts.size, "host count")
+        validateItemCount(payload.preferences.size, "preference file count")
 
         val writer = ByteWriter()
         fun writeStringField(value: String, label: String) {
@@ -77,7 +95,7 @@ object DuduBackupCodec {
         }
 
         writer.writeInt(PAYLOAD_MAGIC)
-        writer.writeInt(PAYLOAD_VERSION)
+        writer.writeInt(version)
         writer.writeInt(payload.keys.size)
         payload.keys.forEach { key ->
             writer.writeLong(key.id)
@@ -102,9 +120,57 @@ object DuduBackupCodec {
             writeStringField(host.authMethod.name, "auth method")
             writer.writeBoolean(host.requireAuthOnConnect)
             writeNullableStringField(host.postConnectCommand, "post-connect command")
-            writeNullableStringField(host.multiplexer?.id, "multiplexer")
-            writer.writeNullableLong(host.jumpHostId)
-            writeNullableStringField(host.transportId, "transport id")
+            if (version >= 2) {
+                writeNullableStringField(host.multiplexer?.id, "multiplexer")
+            }
+            if (version >= 3) {
+                writer.writeNullableLong(host.jumpHostId)
+            }
+            if (version >= 4) {
+                writeNullableStringField(host.transportId, "transport id")
+            }
+            if (version >= 5) {
+                validateItemCount(host.portForwards.size, "port forward count")
+                writer.writeInt(host.portForwards.size)
+                host.portForwards.forEach { forward ->
+                    writeStringField(forward.type.name, "port forward type")
+                    writer.writeInt(forward.localPort)
+                    writeStringField(forward.destinationHost, "port forward destination")
+                    writer.writeInt(forward.remotePort)
+                }
+            }
+        }
+
+        if (version >= 5) {
+            writer.writeInt(payload.preferences.size)
+            payload.preferences.forEach { file ->
+                writeStringField(file.name, "preference file")
+                validateItemCount(file.entries.size, "preference entry count")
+                writer.writeInt(file.entries.size)
+                file.entries.forEach { entry ->
+                    writeStringField(entry.key, "preference key")
+                    writeStringField(entry.type.name, "preference type")
+                    when (entry.type) {
+                        BackupPreferenceType.String ->
+                            writeStringField(entry.stringValue ?: "", "preference value")
+                        BackupPreferenceType.Boolean ->
+                            writer.writeBoolean(entry.booleanValue ?: false)
+                        BackupPreferenceType.Int ->
+                            writer.writeInt(entry.intValue ?: 0)
+                        BackupPreferenceType.Long ->
+                            writer.writeLong(entry.longValue ?: 0L)
+                        BackupPreferenceType.Float ->
+                            writer.writeInt((entry.floatValue ?: 0f).toRawBits())
+                        BackupPreferenceType.StringSet -> {
+                            validateItemCount(entry.stringSetValue.size, "preference string set")
+                            writer.writeInt(entry.stringSetValue.size)
+                            entry.stringSetValue.forEach {
+                                writeStringField(it, "preference value")
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         val encoded = writer.toByteArray()
@@ -178,34 +244,123 @@ object DuduBackupCodec {
                 }
                 val jumpHostId = if (version >= 3) reader.readNullableLong() else null
                 val transportId = if (version >= 4) readNullableStringField("transport id") else null
+                val portForwards = if (version >= 5) {
+                    val forwardCount = reader.readPositiveInt("port forward count")
+                    validateItemCount(forwardCount, "port forward count")
+                    buildList(forwardCount) {
+                        repeat(forwardCount) {
+                            add(
+                                PortForward(
+                                    type = readEnumField("port forward type", enumValues<PortForwardType>()),
+                                    localPort = reader.readInt(),
+                                    destinationHost = readStringField("port forward destination"),
+                                    remotePort = reader.readInt(),
+                                ),
+                            )
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
                 if (transport != Transport.LocalShell) {
-                add(
-                    BackupHostProfile(
-                        id = id,
-                        name = name,
-                        host = host,
-                        port = port,
-                        username = username,
-                        password = password,
-                        keyId = keyId,
-                        keyPassphrase = keyPassphrase,
-                        transport = transport,
-                        authMethod = authMethod,
-                        requireAuthOnConnect = requireAuthOnConnect,
-                        postConnectCommand = postConnectCommand,
-                        multiplexer = multiplexer,
-                        jumpHostId = jumpHostId,
-                        transportId = transportId,
+                    add(
+                        BackupHostProfile(
+                            id = id,
+                            name = name,
+                            host = host,
+                            port = port,
+                            username = username,
+                            password = password,
+                            keyId = keyId,
+                            keyPassphrase = keyPassphrase,
+                            transport = transport,
+                            authMethod = authMethod,
+                            requireAuthOnConnect = requireAuthOnConnect,
+                            postConnectCommand = postConnectCommand,
+                            multiplexer = multiplexer,
+                            jumpHostId = jumpHostId,
+                            transportId = transportId,
+                            portForwards = portForwards,
                         ),
-                )
-            }
+                    )
+                }
             }
         }
 
+        val preferences = if (version >= 5) {
+            val fileCount = reader.readPositiveInt("preference file count")
+            validateItemCount(fileCount, "preference file count")
+            buildList(fileCount) {
+                repeat(fileCount) {
+                    val fileName = readStringField("preference file")
+                    val entryCount = reader.readPositiveInt("preference entry count")
+                    validateItemCount(entryCount, "preference entry count")
+                    val entries = buildList(entryCount) {
+                        repeat(entryCount) {
+                            val key = readStringField("preference key")
+                            val type = readEnumField("preference type", enumValues<BackupPreferenceType>())
+                            add(
+                                when (type) {
+                                    BackupPreferenceType.String ->
+                                        BackupPreference(
+                                            key = key,
+                                            type = type,
+                                            stringValue = readStringField("preference value"),
+                                        )
+                                    BackupPreferenceType.Boolean ->
+                                        BackupPreference(
+                                            key = key,
+                                            type = type,
+                                            booleanValue = reader.readBoolean(),
+                                        )
+                                    BackupPreferenceType.Int ->
+                                        BackupPreference(
+                                            key = key,
+                                            type = type,
+                                            intValue = reader.readInt(),
+                                        )
+                                    BackupPreferenceType.Long ->
+                                        BackupPreference(
+                                            key = key,
+                                            type = type,
+                                            longValue = reader.readLong(),
+                                        )
+                                    BackupPreferenceType.Float ->
+                                        BackupPreference(
+                                            key = key,
+                                            type = type,
+                                            floatValue = Float.fromBits(reader.readInt()),
+                                        )
+                                    BackupPreferenceType.StringSet -> {
+                                        val valueCount = reader.readPositiveInt("preference string set count")
+                                        validateItemCount(valueCount, "preference string set")
+                                        val values = buildList(valueCount) {
+                                            repeat(valueCount) { add(readStringField("preference value")) }
+                                        }
+                                        BackupPreference(
+                                            key = key,
+                                            type = type,
+                                            stringSetValue = values,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    add(BackupPreferenceFile(name = fileName, entries = entries))
+                }
+            }
+        } else {
+            emptyList()
+        }
+
         if (!reader.isEof()) throw BackupFormatException("Unexpected trailing payload data")
-        return BackupPayload(keys = keys, hosts = hosts)
+        return BackupPayload(keys = keys, hosts = hosts, preferences = preferences)
     }
 
+    private fun ByteWriter.writeFloat(value: Float) {
+        writeInt(value.toRawBits())
+    }
 
     private fun decodeNativeResult(result: ByteArray, allowInvalidPassphrase: Boolean): ByteArray {
         if (result.isEmpty()) throw BackupFormatException("Invalid native backup response")

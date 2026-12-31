@@ -16,7 +16,7 @@ A modern, native Android SSH client powered by libghostty.
 - Draggable floating key with consolidated terminal controls and floating overlay mode
 - Bounded clipboard history that can be recalled from the clipboard panel
 - SFTP file browser
-- Encrypted local backup import/export
+- Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption
 
 ## Stack
 

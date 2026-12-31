@@ -20,7 +20,7 @@ class SettingsRepository(context: Context) {
         context.getSharedPreferences(LEGACY_TERMINAL_PREFS, Context.MODE_PRIVATE)
 
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("dudu_settings", Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _themeName = MutableStateFlow(prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME)
     val themeName: StateFlow<String> = _themeName.asStateFlow()
@@ -136,6 +136,48 @@ class SettingsRepository(context: Context) {
         loadTerminalFontSize(),
     )
     val terminalFontSize: StateFlow<Float> = _terminalFontSize.asStateFlow()
+
+    /** Re-reads every setting from preferences, e.g. after importing a backup. */
+    fun reload() {
+        _themeName.value = prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
+        _fontName.value = DuduFontOption.fromId(prefs.getString(KEY_FONT, DEFAULT_FONT)).id
+        _accessoryLayoutIds.value = loadAccessoryLayoutIds()
+        _terminalCustomKeyGroups.value = loadTerminalCustomKeyGroups()
+        _showCustomActionsFab.value = prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true)
+        _floatingToolboxEnabled.value = prefs.getBoolean(KEY_FLOATING_TOOLBOX_ENABLED, true)
+        _floatingControlsMode.value = prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true)
+        _tabStripHidden.value = prefs.getBoolean(KEY_TAB_STRIP_HIDDEN, false)
+        _floatingToolboxX.value =
+            prefs.getFloat(KEY_FLOATING_TOOLBOX_X, DEFAULT_FLOATING_TOOLBOX_X).coerceIn(0f, 1f)
+        _floatingToolboxY.value =
+            prefs.getFloat(KEY_FLOATING_TOOLBOX_Y, DEFAULT_FLOATING_TOOLBOX_Y).coerceIn(0f, 1f)
+        _builtinShortcuts.value = loadBuiltinShortcuts()
+        _accessoryBarSingleRow.value = prefs.getBoolean(KEY_ACCESSORY_BAR_SINGLE_ROW, false)
+        _accessoryBarOnlyWithKeyboard.value =
+            prefs.getBoolean(KEY_ACCESSORY_BAR_ONLY_WITH_KEYBOARD, false)
+        _hideAccessoryBar.value = prefs.getBoolean(KEY_HIDE_ACCESSORY_BAR, false)
+        _accessoryOneShotModifiers.value =
+            prefs.getBoolean(KEY_ACCESSORY_ONE_SHOT_MODIFIERS, false)
+        _appLockEnabled.value = prefs.getBoolean(KEY_APP_LOCK_ENABLED, false)
+        _requireAuthOnConnect.value = prefs.getBoolean(KEY_REQUIRE_AUTH_ON_CONNECT, false)
+        _localShellEnabled.value = prefs.getBoolean(KEY_LOCAL_SHELL_ENABLED, true)
+        _keepScreenAwake.value = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
+        _hideStatusBar.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR, false)
+        _hideNavigationBar.value = prefs.getBoolean(KEY_HIDE_NAVIGATION_BAR, false)
+        _hideScreenContents.value = prefs.getBoolean(KEY_HIDE_SCREEN_CONTENTS, false)
+        _remoteClipboardWriteEnabled.value =
+            prefs.getBoolean(KEY_REMOTE_CLIPBOARD_WRITE_ENABLED, false)
+        _disableAutocorrect.value = prefs.getBoolean(KEY_DISABLE_AUTOCORRECT, false)
+        _clipboardHistoryEnabled.value = prefs.getBoolean(KEY_CLIPBOARD_HISTORY_ENABLED, true)
+        _autoReconnectEnabled.value = prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false)
+        _terminalTabMode.value = parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name))
+        _sessionPickerStyle.value =
+            parseSessionPickerStyle(prefs.getString(KEY_SESSION_PICKER_STYLE, null))
+        _themeMode.value = parseThemeMode(prefs.getString(KEY_THEME_MODE, DEFAULT_THEME_MODE.name))
+        _lightThemeName.value =
+            prefs.getString(KEY_LIGHT_THEME, DEFAULT_LIGHT_THEME) ?: DEFAULT_LIGHT_THEME
+        _terminalFontSize.value = loadTerminalFontSize()
+    }
 
     fun setTheme(name: String) {
         prefs.edit().putString(KEY_THEME, name).apply()
@@ -370,6 +412,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"
         private const val KEY_TERMINAL_FONT_SIZE_CUSTOMIZED = "terminal_font_size_customized"
         private const val LEGACY_TERMINAL_PREFS = "dudu_terminal"
+        const val PREFS_NAME = "dudu_settings"
         const val DEFAULT_THEME = "Catppuccin Mocha"
         const val DEFAULT_LIGHT_THEME = "Catppuccin Latte"
         val DEFAULT_THEME_MODE = ThemeMode.System

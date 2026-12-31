@@ -42,6 +42,10 @@ class ClipboardHistoryRepository(context: Context) {
         _entries.value = emptyList()
     }
 
+    fun reload() {
+        _entries.value = loadEntries()
+    }
+
     private fun loadEntries(): List<String> {
         val raw = prefs.getString(KEY_ENTRIES, null) ?: return emptyList()
         return try {
@@ -66,7 +70,7 @@ class ClipboardHistoryRepository(context: Context) {
     }
 
     companion object {
-        private const val PREFS_NAME = "dudu_clipboard_history"
+        const val PREFS_NAME = "dudu_clipboard_history"
         private const val KEY_ENTRIES = "entries"
         const val MAX_ENTRIES = 30
         const val MAX_ENTRY_CHARS = 16_384

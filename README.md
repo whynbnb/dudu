@@ -24,7 +24,7 @@
 ---
 
 Dudu supports SSH, Mosh, Tailscale SSH, SFTP file browsing, 400+ Ghostty themes,
-multi-session tabs, and encrypted local backups. It is a fork of
+multi-session tabs, and full local backups with optional master-key protection. It is a fork of
 [Chuchu](https://github.com/jossephus/chuchu) by
 [jossephus](https://github.com/jossephus) and retains the MIT license in
 [LICENSE](./LICENSE).

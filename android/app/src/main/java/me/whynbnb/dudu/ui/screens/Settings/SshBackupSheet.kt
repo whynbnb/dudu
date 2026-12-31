@@ -57,6 +57,7 @@ import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
 import me.whynbnb.dudu.ui.components.DuduText
+import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.security.VerificationResult
 import me.whynbnb.dudu.ui.security.requireUserVerification
@@ -97,6 +98,7 @@ internal fun SshBackupSheet(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val success by viewModel.success.collectAsStateWithLifecycle()
     val importPlan by viewModel.importPlan.collectAsStateWithLifecycle()
+    val exportUseMasterKey by viewModel.exportUseMasterKey.collectAsStateWithLifecycle()
     val exportPassphrase by viewModel.exportPassphrase.collectAsStateWithLifecycle()
     val exportPassphraseConfirm by viewModel.exportPassphraseConfirm.collectAsStateWithLifecycle()
     val importPassphrase by viewModel.importPassphrase.collectAsStateWithLifecycle()
@@ -120,9 +122,10 @@ internal fun SshBackupSheet(
         if (uri != null) {
             viewModel.performExport(uri)
         } else {
-            // User cancelled SAF picker – clear export passphrase
+            // User cancelled SAF picker – clear export options
             viewModel.updateExportPassphrase("")
             viewModel.updateExportPassphraseConfirm("")
+            viewModel.updateExportUseMasterKey(true)
         }
         localStep = SheetStep.Overview
     }
@@ -152,6 +155,7 @@ internal fun SshBackupSheet(
             SheetStep.ExportPassphrase -> {
                 viewModel.updateExportPassphrase("")
                 viewModel.updateExportPassphraseConfirm("")
+                viewModel.updateExportUseMasterKey(true)
                 localStep = SheetStep.Overview
             }
             SheetStep.ImportPassphrase -> {
@@ -257,6 +261,7 @@ internal fun SshBackupSheet(
                     when (effectiveStep) {
                         is SheetStep.Overview -> OverviewContent(
                             keys = keys,
+                            hosts = hosts,
                             busy = isBusy,
                             onExport = { localStep = SheetStep.ExportPassphrase },
                             onImport = { localStep = SheetStep.ImportPassphrase },
@@ -264,6 +269,8 @@ internal fun SshBackupSheet(
                         )
 
                         is SheetStep.ExportPassphrase -> ExportPassphraseContent(
+                            useMasterKey = exportUseMasterKey,
+                            onUseMasterKeyChange = viewModel::updateExportUseMasterKey,
                             passphrase = exportPassphrase,
                             passphraseConfirm = exportPassphraseConfirm,
                             onPassphraseChange = viewModel::updateExportPassphrase,
@@ -285,6 +292,7 @@ internal fun SshBackupSheet(
                             onCancel = {
                                 viewModel.updateExportPassphrase("")
                                 viewModel.updateExportPassphraseConfirm("")
+                                viewModel.updateExportUseMasterKey(true)
                                 localStep = SheetStep.Overview
                             },
                         )
@@ -445,6 +453,7 @@ internal fun SshBackupSheet(
 @Composable
 private fun OverviewContent(
     keys: List<SshKey>,
+    hosts: List<me.whynbnb.dudu.model.HostProfile>,
     busy: Boolean,
     onExport: () -> Unit,
     onImport: () -> Unit,
@@ -462,6 +471,16 @@ private fun OverviewContent(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            DuduText(
+                text = stringResource(R.string.backup_include_scope),
+                style = typography.bodySmall,
+                color = colors.textSecondary,
+            )
+            DuduText(
+                text = stringResource(R.string.backup_overview_counts, keys.size, hosts.size),
+                style = typography.labelSmall,
+                color = colors.textMuted,
+            )
             // Key list (safe metadata only)
             if (keys.isNotEmpty()) {
                 DuduText(
@@ -604,6 +623,8 @@ private fun publicKeyShortPrefix(key: SshKey): String {
 
 @Composable
 private fun ExportPassphraseContent(
+    useMasterKey: Boolean,
+    onUseMasterKeyChange: (Boolean) -> Unit,
     passphrase: String,
     passphraseConfirm: String,
     onPassphraseChange: (String) -> Unit,
@@ -621,45 +642,79 @@ private fun ExportPassphraseContent(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DuduTextField(
-                value = passphrase,
-                onValueChange = onPassphraseChange,
-                label = stringResource(R.string.backup_encryption_passphrase),
-                placeholder =
-                    stringResource(
-                        R.string.backup_passphrase_min_placeholder,
-                        BACKUP_MIN_PASSPHRASE_LENGTH,
-                    ),
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                autoFocus = true,
-            )
-            DuduTextField(
-                value = passphraseConfirm,
-                onValueChange = onPassphraseConfirmChange,
-                label = stringResource(R.string.backup_confirm_passphrase),
-                placeholder = stringResource(R.string.backup_reenter_passphrase),
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                autoFocus = false,
-            )
-            if (passphrase.length in 1 until BACKUP_MIN_PASSPHRASE_LENGTH) {
-                DuduText(
-                    text =
-                        stringResource(
-                            R.string.backup_passphrase_too_short,
-                            BACKUP_MIN_PASSPHRASE_LENGTH,
-                        ),
-                    style = typography.bodySmall,
-                    color = colors.textMuted,
-                )
-            } else if (passphrase.length >= BACKUP_MIN_PASSPHRASE_LENGTH && !valid) {
-                DuduText(
-                    text = stringResource(R.string.backup_passphrase_mismatch),
-                    style = typography.bodySmall,
-                    color = colors.error,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    DuduText(
+                        text = stringResource(R.string.backup_master_key_protection),
+                        style = typography.label,
+                    )
+                    DuduText(
+                        text = stringResource(R.string.backup_master_key_protection_hint),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+                DuduSwitch(
+                    checked = useMasterKey,
+                    onCheckedChange = onUseMasterKeyChange,
                 )
             }
+
+            if (useMasterKey) {
+                DuduTextField(
+                    value = passphrase,
+                    onValueChange = onPassphraseChange,
+                    label = stringResource(R.string.backup_master_key),
+                    placeholder =
+                        stringResource(
+                            R.string.backup_master_key_min_placeholder,
+                            BACKUP_MIN_PASSPHRASE_LENGTH,
+                        ),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    autoFocus = true,
+                )
+                DuduTextField(
+                    value = passphraseConfirm,
+                    onValueChange = onPassphraseConfirmChange,
+                    label = stringResource(R.string.backup_confirm_master_key),
+                    placeholder = stringResource(R.string.backup_reenter_master_key),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    autoFocus = false,
+                )
+                if (passphrase.length in 1 until BACKUP_MIN_PASSPHRASE_LENGTH) {
+                    DuduText(
+                        text =
+                            stringResource(
+                                R.string.backup_master_key_too_short,
+                                BACKUP_MIN_PASSPHRASE_LENGTH,
+                            ),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                } else if (passphrase.length >= BACKUP_MIN_PASSPHRASE_LENGTH && !valid) {
+                    DuduText(
+                        text = stringResource(R.string.backup_master_key_mismatch),
+                        style = typography.bodySmall,
+                        color = colors.error,
+                    )
+                }
+            } else {
+                DuduText(
+                    text = stringResource(R.string.backup_without_master_key_warning),
+                    style = typography.bodySmall,
+                    color = colors.warning,
+                )
+            }
+
             DuduText(
                 text = stringResource(R.string.backup_export_hint),
                 style = typography.bodySmall,
@@ -724,8 +779,8 @@ private fun ImportPassphraseContent(
             DuduTextField(
                 value = passphrase,
                 onValueChange = onPassphraseChange,
-                label = stringResource(R.string.backup_import_passphrase),
-                placeholder = stringResource(R.string.backup_import_passphrase_placeholder),
+                label = stringResource(R.string.backup_import_master_key),
+                placeholder = stringResource(R.string.backup_import_master_key_placeholder),
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 autoFocus = true,
@@ -797,6 +852,7 @@ private fun ImportPreviewContent(
             val keyRenamed = plan.renamedKeyCount
             val hostImported = plan.hostActions.size
             val hostRenamed = plan.renamedHostCount
+            val preferenceCount = plan.preferenceEntryCount
 
             if (keyInsert > 0) {
                 summaryParts +=
@@ -824,6 +880,14 @@ private fun ImportPreviewContent(
                         R.plurals.backup_summary_renamed_hosts,
                         hostRenamed,
                         hostRenamed,
+                    )
+            }
+            if (preferenceCount > 0) {
+                summaryParts +=
+                    pluralStringResource(
+                        R.plurals.backup_summary_preferences,
+                        preferenceCount,
+                        preferenceCount,
                     )
             }
 
@@ -943,7 +1007,7 @@ private fun ImportPreviewContent(
         }
         DuduButton(
             onClick = onConfirm,
-            enabled = !busy && (plan.keyInsertCount > 0 || plan.hostActions.isNotEmpty()),
+            enabled = !busy && plan.hasChanges,
             variant = DuduButtonVariant.Outlined,
             bracketed = true,
             borderColor = colors.accent,
@@ -956,5 +1020,5 @@ private fun ImportPreviewContent(
 
 private fun defaultBackupFileName(): String {
     val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-    return "dudu-ssh-hosts-backup-$date.dudu-backup"
+    return "dudu-full-backup-$date.dudu-backup"
 }

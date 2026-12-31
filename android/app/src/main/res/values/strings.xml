@@ -172,20 +172,31 @@
     <string name="files_error_list_directory">Failed to list directory</string>
 
     <!-- SSH backup -->
-    <string name="backup_subtitle_overview">Backup your SSH keys and server profiles.</string>
-    <string name="backup_subtitle_export">Create an encrypted backup file.</string>
-    <string name="backup_subtitle_import">Restore from an encrypted backup file.</string>
+    <string name="backup_subtitle_overview">Back up hosts, SSH keys, settings, known hosts and clipboard history.</string>
+    <string name="backup_subtitle_export">Create a full backup, optionally protected by a master key.</string>
+    <string name="backup_subtitle_import">Restore from an encrypted or unprotected backup file.</string>
     <string name="backup_subtitle_preview">Review what will be imported.</string>
     <string name="backup_working">Working…</string>
     <string name="backup_key_details_title">ssh key details</string>
     <string name="backup_configured_keys">configured keys:</string>
     <string name="backup_no_keys">No SSH keys configured yet. Add keys in a server profile.</string>
-    <string name="backup_include_warning">Backups include all private keys, passwords, and passphrases inside an encrypted file.</string>
+    <string name="backup_include_scope">Includes hosts, port forwards, SSH keys, all settings, known hosts and clipboard history.</string>
+    <string name="backup_overview_counts">SSH keys: %1$d · hosts: %2$d</string>
+    <string name="backup_include_warning">Backups include private keys, passwords, passphrases, settings and clipboard history.</string>
     <string name="backup_view">view</string>
     <string name="backup_key_name">name</string>
     <string name="backup_public_key">public key</string>
     <string name="backup_copy_public">copy public</string>
     <string name="backup_encryption_passphrase">encryption passphrase</string>
+    <string name="backup_master_key_protection">protect with master key</string>
+    <string name="backup_master_key_protection_hint">encrypt the backup file with a master key you choose; you can turn this off</string>
+    <string name="backup_master_key">master key</string>
+    <string name="backup_master_key_min_placeholder">at least %1$d characters</string>
+    <string name="backup_confirm_master_key">confirm master key</string>
+    <string name="backup_reenter_master_key">re-enter master key</string>
+    <string name="backup_master_key_too_short">Master key must be at least %1$d characters.</string>
+    <string name="backup_master_key_mismatch">Master keys do not match.</string>
+    <string name="backup_without_master_key_warning">Without a master key the backup is unencrypted; anyone who gets the file can read your keys, passwords, settings and clipboard history.</string>
     <string name="backup_passphrase_min_placeholder">at least %1$d characters</string>
     <string name="backup_confirm_passphrase">confirm passphrase</string>
     <string name="backup_reenter_passphrase">re-enter passphrase</string>
@@ -193,8 +204,10 @@
     <string name="backup_passphrase_mismatch">Passphrases do not match.</string>
     <string name="backup_export_hint">You will be prompted to choose a save location and verify your identity.</string>
     <string name="backup_import_passphrase">backup passphrase</string>
+    <string name="backup_import_master_key">master key (optional)</string>
+    <string name="backup_import_master_key_placeholder">master key used during export; leave empty if none</string>
     <string name="backup_import_passphrase_placeholder">passphrase used during export</string>
-    <string name="backup_import_hint">You will be prompted to select a backup file and verify your identity.</string>
+    <string name="backup_import_hint">Enter the master key if the backup is protected, or leave it empty for an unprotected backup. You will then choose the file and verify your identity.</string>
     <string name="backup_import_summary">import summary</string>
     <string name="backup_summary_nothing">Nothing to import</string>
     <plurals name="backup_summary_new_keys">
@@ -223,7 +236,11 @@
     <string name="backup_hosts_to_add">hosts to add:</string>
     <string name="backup_renamed_hosts">renamed hosts:</string>
     <string name="backup_host_conflict_resolved">%1$s (conflict resolved)</string>
-    <string name="backup_summary_note">Existing data will not be overwritten. Conflicting names will be auto-renamed.</string>
+    <string name="backup_summary_note">Hosts and keys are merged without overwriting existing entries; conflicting names are auto-renamed. Settings, known hosts and clipboard history are restored from the backup.</string>
+    <plurals name="backup_summary_preferences">
+        <item quantity="one">%1$d preference entry to restore</item>
+        <item quantity="other">%1$d preference entries to restore</item>
+    </plurals>
 
     <!-- Identity verification prompts -->
     <string name="verification_export_title">Export SSH backup</string>
@@ -389,8 +406,10 @@
     <string name="backup_error_open_file">Could not open backup file</string>
     <string name="backup_error_file_too_large">Backup file is too large</string>
     <string name="backup_export_success">Backup exported successfully</string>
+    <string name="backup_export_success_unprotected">Backup exported without master key protection</string>
     <string name="backup_export_failed">Export failed. Please choose another location and try again.</string>
-    <string name="backup_wrong_passphrase">Wrong passphrase. Could not decrypt backup.</string>
+    <string name="backup_wrong_passphrase">Wrong master key. Could not decrypt backup.</string>
+    <string name="backup_master_key_required">This backup is protected by a master key. Enter the master key to import it.</string>
     <string name="backup_invalid_file">Import failed. Choose a valid Dudu backup file.</string>
     <string name="backup_read_failed">Import failed. Could not read the selected backup file.</string>
     <string name="backup_import_failed_nothing_changed">Import failed. Nothing was changed.</string>
@@ -414,6 +433,10 @@
     <plurals name="backup_result_hosts_renamed">
         <item quantity="one">%1$d host renamed</item>
         <item quantity="other">%1$d hosts renamed</item>
+    </plurals>
+    <plurals name="backup_result_preferences_restored">
+        <item quantity="one">%1$d preference restored</item>
+        <item quantity="other">%1$d preferences restored</item>
     </plurals>
 
     <!-- Settings -->
@@ -441,8 +464,8 @@
     <string name="settings_lock_app_on_open">lock app on open</string>
     <string name="settings_verify_before_connect">verify before server connect</string>
     <string name="settings_verify_before_connect_hint">use biometrics or device PIN/pattern.</string>
-    <string name="settings_backup_title">ssh hosts &amp; keys backup</string>
-    <string name="settings_backup_hint">encrypted export/import.</string>
+    <string name="settings_backup_title">full data backup</string>
+    <string name="settings_backup_hint">export/import hosts, keys, settings, known hosts and clipboard history; optional master key protection.</string>
     <string name="settings_tailnet_header">TAILNET</string>
     <string name="settings_tailnet_sign_in">sign in</string>
     <string name="settings_tailnet_connect">connect</string>

@@ -3,6 +3,7 @@ package me.whynbnb.dudu.data.backup
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
+import me.whynbnb.dudu.model.PortForward
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
 
@@ -13,9 +14,37 @@ class BackupFormatException(message: String) : Exception(message)
 
 class InvalidBackupPassphraseException : Exception("Invalid backup passphrase")
 
+class BackupMasterKeyRequiredException : Exception("Backup master key is required")
+
+enum class BackupPreferenceType {
+    String,
+    Boolean,
+    Int,
+    Long,
+    Float,
+    StringSet,
+}
+
+data class BackupPreference(
+    val key: String,
+    val type: BackupPreferenceType,
+    val stringValue: String? = null,
+    val booleanValue: Boolean? = null,
+    val intValue: Int? = null,
+    val longValue: Long? = null,
+    val floatValue: Float? = null,
+    val stringSetValue: List<String> = emptyList(),
+)
+
+data class BackupPreferenceFile(
+    val name: String,
+    val entries: List<BackupPreference>,
+)
+
 data class BackupPayload(
     val keys: List<BackupSshKey>,
     val hosts: List<BackupHostProfile>,
+    val preferences: List<BackupPreferenceFile> = emptyList(),
 ) {
     fun toEntities(): Pair<List<SshKey>, List<HostProfile>> =
         keys.map { it.toEntity() } to hosts.map { it.toEntity() }
@@ -66,6 +95,7 @@ data class BackupHostProfile(
     val multiplexer: MultiplexerType?,
     val jumpHostId: Long? = null,
     val transportId: String? = null,
+    val portForwards: List<PortForward> = emptyList(),
 ) {
     fun toEntity(
         idOverride: Long = id,
@@ -84,6 +114,8 @@ data class BackupHostProfile(
         requireAuthOnConnect = requireAuthOnConnect,
         postConnectCommand = postConnectCommand,
         multiplexer = multiplexer,
+        jumpHostId = jumpHostId,
+        portForwards = portForwards,
         transportId = transportId,
     )
 
@@ -104,6 +136,7 @@ data class BackupHostProfile(
             multiplexer = host.multiplexer,
             jumpHostId = host.jumpHostId,
             transportId = host.transportId,
+            portForwards = host.portForwards,
         )
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.json.JSONArray
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +61,20 @@ class ClipboardHistoryRepositoryTest {
 
         repo.clear()
         assertEquals(emptyList<String>(), repo.entries.first())
+    }
+
+    @Test
+    fun `reload picks up imported clipboard history`() = runBlocking {
+        val repo = ClipboardHistoryRepository(context)
+        repo.record("old")
+
+        context.getSharedPreferences(ClipboardHistoryRepository.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("entries", JSONArray(listOf("imported")).toString())
+            .commit()
+        repo.reload()
+
+        assertEquals(listOf("imported"), repo.entries.first())
     }
 
     @Test

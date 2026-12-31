@@ -3,6 +3,8 @@ package me.whynbnb.dudu.data.backup
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
+import me.whynbnb.dudu.model.PortForward
+import me.whynbnb.dudu.model.PortForwardType
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.service.backup.DuduBackupCodec
@@ -193,16 +195,14 @@ class DuduBackupCoreTest {
     @Test
     fun payloadV3DefaultsTransportIdToNull() {
         val host = sampleHost(id = 3L, transport = Transport.SSH).copy(jumpHostId = 2L)
-        val v4 = DuduBackupCodec.encodePayload(
-            samplePayload().copy(hosts = listOf(BackupHostProfile.fromEntity(host))),
-        )
-        writeIntAt(v4, offset = Int.SIZE_BYTES, value = 3)
-        val v3 = v4.copyOf(v4.size - NULL_FIELD_SIZE)
+        val payload = samplePayload().copy(hosts = listOf(BackupHostProfile.fromEntity(host)))
+        val v3 = DuduBackupCodec.encodePayload(payload, version = 3)
 
         val decoded = DuduBackupCodec.decodePayload(v3)
 
         assertNull(decoded.hosts.single().transportId)
         assertEquals(2L, decoded.hosts.single().jumpHostId)
+        assertTrue(decoded.preferences.isEmpty())
     }
 
     @Test(expected = BackupFormatException::class)
@@ -239,11 +239,7 @@ class DuduBackupCoreTest {
 
     @Test
     fun payloadV1DefaultsMultiplexerToNull() {
-        val v3 = DuduBackupCodec.encodePayload(samplePayload())
-        writeIntAt(v3, offset = Int.SIZE_BYTES, value = 1)
-        val v1 = v3.copyOf(
-            v3.size - ENCODED_NULL_LONG_SIZE - encodedNullableStringSize(MultiplexerType.Tmux.id) - NULL_FIELD_SIZE,
-        )
+        val v1 = DuduBackupCodec.encodePayload(samplePayload(), version = 1)
 
         val decoded = DuduBackupCodec.decodePayload(v1)
 
@@ -263,9 +259,7 @@ class DuduBackupCoreTest {
 
     @Test
     fun payloadV2DefaultsJumpHostToNull() {
-        val v4 = DuduBackupCodec.encodePayload(samplePayload())
-        writeIntAt(v4, offset = Int.SIZE_BYTES, value = 2)
-        val v2 = v4.copyOf(v4.size - ENCODED_NULL_LONG_SIZE - NULL_FIELD_SIZE)
+        val v2 = DuduBackupCodec.encodePayload(samplePayload(), version = 2)
 
         val decoded = DuduBackupCodec.decodePayload(v2)
 
@@ -314,6 +308,90 @@ class DuduBackupCoreTest {
         )
 
         DuduBackupImportPlanner.planImport(payload, emptyList(), emptyList())
+    }
+
+    @Test
+    fun payloadV5PreservesPortForwardsAndPreferenceFiles() {
+        val forwards = listOf(
+            PortForward(
+                type = PortForwardType.Local,
+                localPort = 8080,
+                destinationHost = "127.0.0.1",
+                remotePort = 80,
+            ),
+            PortForward(
+                type = PortForwardType.Remote,
+                localPort = 9000,
+                destinationHost = "localhost",
+                remotePort = 3000,
+            ),
+        )
+        val host = sampleHost().copy(portForwards = forwards)
+        val preferences = listOf(
+            BackupPreferenceFile(
+                name = "dudu_settings",
+                entries = listOf(
+                    BackupPreference(
+                        key = "theme_name",
+                        type = BackupPreferenceType.String,
+                        stringValue = "Dracula",
+                    ),
+                    BackupPreference(
+                        key = "auto_reconnect_enabled",
+                        type = BackupPreferenceType.Boolean,
+                        booleanValue = true,
+                    ),
+                    BackupPreference(
+                        key = "terminal_font_size_sp",
+                        type = BackupPreferenceType.Float,
+                        floatValue = 16.5f,
+                    ),
+                    BackupPreference(
+                        key = "counter",
+                        type = BackupPreferenceType.Long,
+                        longValue = 42L,
+                    ),
+                    BackupPreference(
+                        key = "level",
+                        type = BackupPreferenceType.Int,
+                        intValue = 7,
+                    ),
+                    BackupPreference(
+                        key = "tags",
+                        type = BackupPreferenceType.StringSet,
+                        stringSetValue = listOf("a", "b"),
+                    ),
+                ),
+            ),
+        )
+        val payload = samplePayload().copy(
+            keys = emptyList(),
+            hosts = listOf(BackupHostProfile.fromEntity(host)),
+            preferences = preferences,
+        )
+
+        val decoded = DuduBackupCodec.decodePayload(DuduBackupCodec.encodePayload(payload))
+
+        assertEquals(forwards, decoded.hosts.single().portForwards)
+        assertEquals(preferences, decoded.preferences)
+    }
+
+    @Test
+    fun payloadV4DefaultsPortForwardsAndPreferencesToEmpty() {
+        val v4 = DuduBackupCodec.encodePayload(samplePayload(), version = 4)
+
+        val decoded = DuduBackupCodec.decodePayload(v4)
+
+        assertTrue(decoded.hosts.single().portForwards.isEmpty())
+        assertTrue(decoded.preferences.isEmpty())
+    }
+
+    @Test
+    fun containerMagicDetectionDistinguishesProtectedAndPlainBackups() {
+        val plain = DuduBackupCodec.encodePayload(samplePayload())
+        assertFalse(DuduBackupCodec.isEncryptedContainer(plain))
+        assertTrue(DuduBackupCodec.isEncryptedContainer(byteArrayOf(0x43, 0x48, 0x42, 0x4b, 1, 2)))
+        assertFalse(DuduBackupCodec.isEncryptedContainer(byteArrayOf(0x43, 0x48)))
     }
 
     @Test(expected = BackupFormatException::class)

@@ -15,7 +15,7 @@ To provide its core features, Dudu stores the following information on your devi
 - Known host fingerprints used to warn you about SSH host key changes.
 - App settings such as theme, accessory key layout, custom terminal actions, and lock preferences.
 - Recent clipboard history entries when clipboard history is enabled (stored locally, capped in size, and cleared when the feature is disabled).
-- Encrypted backup files only when you explicitly export them.
+- Full backup files only when you explicitly export them; encrypted with a master key unless you choose to export without one.
 
 ## 2. How Dudu Uses Network Access
 
