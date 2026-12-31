@@ -292,6 +292,12 @@
     <string name="terminal_hostkey_old">旧：%1$s</string>
     <string name="terminal_hostkey_new">新：%1$s</string>
     <string name="terminal_restore_accessory_bar">键栏 ▾</string>
+    <string name="terminal_toolbox_title">控制</string>
+    <string name="terminal_toolbox_open">打开终端控制</string>
+    <string name="terminal_toolbox_files">文件</string>
+    <string name="terminal_toolbox_terminal">终端</string>
+    <string name="terminal_toolbox_accessory">键栏</string>
+    <string name="terminal_toolbox_float">悬浮</string>
     <string name="terminal_clipboard_selection_label">终端选中内容</string>
     <string name="terminal_clipboard_path_label">路径</string>
     <string name="terminal_copied_selection">已复制选中内容</string>
@@ -437,6 +443,10 @@
     <string name="settings_bar_only_with_keyboard_hint">屏幕键盘收起时隐藏辅助键栏</string>
     <string name="settings_hide_accessory_bar">隐藏辅助键栏</string>
     <string name="settings_hide_accessory_bar_hint">隐藏终端底部的辅助键栏；点底部小按钮可恢复</string>
+    <string name="settings_floating_toolbox">悬浮功能键</string>
+    <string name="settings_floating_toolbox_hint">可拖动的小型终端控制键，可停在任意位置</string>
+    <string name="settings_floating_controls_mode">悬浮展示模式</string>
+    <string name="settings_floating_controls_mode_hint">将标签栏和辅助键栏叠加显示在终端上，不占用终端空间</string>
     <string name="settings_one_shot_modifiers">单次修饰键</string>
     <string name="settings_one_shot_modifiers_hint">点按的修饰键只作用于下一个按键；长按可保持开启</string>
     <string name="settings_choose_keys_hint">选择要显示在终端辅助键栏里的按键。</string>
@@ -447,8 +457,8 @@
         <item quantity="other">%1$d 个操作</item>
     </plurals>
     <string name="settings_create_quick_keys">创建快捷按键。</string>
-    <string name="settings_show_actions_button">显示操作按钮</string>
-    <string name="settings_show_actions_button_hint">切换终端里浮动按钮的显示状态</string>
+    <string name="settings_show_actions_button">在悬浮键中显示自定义操作</string>
+    <string name="settings_show_actions_button_hint">在悬浮功能键面板中显示自定义操作分组</string>
     <string name="settings_dudu_commands">dudu 命令</string>
     <string name="settings_no_shortcuts">没有快捷键</string>
     <plurals name="settings_shortcuts_count">

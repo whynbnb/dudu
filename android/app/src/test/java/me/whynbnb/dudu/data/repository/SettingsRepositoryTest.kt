@@ -55,6 +55,10 @@ class SettingsRepositoryTest {
         assertEquals(false, repo.appLockEnabled.first())
         assertEquals(true, repo.localShellEnabled.first())
         assertEquals(true, repo.showCustomActionsFab.first())
+        assertEquals(true, repo.floatingToolboxEnabled.first())
+        assertEquals(true, repo.floatingControlsMode.first())
+        assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_X, repo.floatingToolboxX.first())
+        assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_Y, repo.floatingToolboxY.first())
     }
 
     @Test
@@ -68,6 +72,9 @@ class SettingsRepositoryTest {
         repo.setSessionPickerStyle(SessionPickerStyle.Browser)
         repo.setAppLockEnabled(true)
         repo.setLocalShellEnabled(false)
+        repo.setFloatingToolboxEnabled(false)
+        repo.setFloatingControlsMode(false)
+        repo.setFloatingToolboxPosition(0.25f, 0.75f)
 
         // Simulate a process restart: a brand-new instance over the same pref files.
         val reloaded = newRepository()
@@ -78,6 +85,10 @@ class SettingsRepositoryTest {
         assertEquals(SessionPickerStyle.Browser, reloaded.sessionPickerStyle.first())
         assertEquals(true, reloaded.appLockEnabled.first())
         assertEquals(false, reloaded.localShellEnabled.first())
+        assertEquals(false, reloaded.floatingToolboxEnabled.first())
+        assertEquals(false, reloaded.floatingControlsMode.first())
+        assertEquals(0.25f, reloaded.floatingToolboxX.first())
+        assertEquals(0.75f, reloaded.floatingToolboxY.first())
     }
 
     @Test
@@ -123,5 +134,15 @@ class SettingsRepositoryTest {
         assertEquals(TerminalTabMode.Classic, repo.terminalTabMode.first())
         assertEquals(SettingsRepository.DEFAULT_THEME_MODE, repo.themeMode.first())
         assertEquals(SessionPickerStyle.Panel, repo.sessionPickerStyle.first())
+    }
+
+    @Test
+    fun `floating toolbox position is clamped`() = runBlocking {
+        clearPrefs()
+        val repo = newRepository()
+
+        repo.setFloatingToolboxPosition(2f, -1f)
+        assertEquals(1f, repo.floatingToolboxX.first())
+        assertEquals(0f, repo.floatingToolboxY.first())
     }
 }

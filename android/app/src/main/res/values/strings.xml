@@ -302,6 +302,12 @@
     <string name="terminal_hostkey_old">Old: %1$s</string>
     <string name="terminal_hostkey_new">New: %1$s</string>
     <string name="terminal_restore_accessory_bar">keys ▾</string>
+    <string name="terminal_toolbox_title">controls</string>
+    <string name="terminal_toolbox_open">open terminal controls</string>
+    <string name="terminal_toolbox_files">files</string>
+    <string name="terminal_toolbox_terminal">terminal</string>
+    <string name="terminal_toolbox_accessory">keys</string>
+    <string name="terminal_toolbox_float">float</string>
     <string name="terminal_clipboard_selection_label">terminal selection</string>
     <string name="terminal_clipboard_path_label">path</string>
     <string name="terminal_copied_selection">Copied selection</string>
@@ -454,6 +460,10 @@
     <string name="settings_bar_only_with_keyboard_hint">hide the accessory bar while the on-screen keyboard is closed</string>
     <string name="settings_hide_accessory_bar">hide accessory bar</string>
     <string name="settings_hide_accessory_bar_hint">hide the bottom key bar in the terminal; a small handle brings it back</string>
+    <string name="settings_floating_toolbox">floating key</string>
+    <string name="settings_floating_toolbox_hint">small draggable key that opens terminal controls; drag it anywhere and it stays there</string>
+    <string name="settings_floating_controls_mode">floating display mode</string>
+    <string name="settings_floating_controls_mode_hint">overlay the tab strip and accessory bar on the terminal without taking up terminal space</string>
     <string name="settings_one_shot_modifiers">one-shot modifiers</string>
     <string name="settings_one_shot_modifiers_hint">a tapped modifier applies to the next key only; long-press to keep it on</string>
     <string name="settings_choose_keys_hint">choose the accessory keys you want in the terminal bar.</string>
@@ -465,8 +475,8 @@
         <item quantity="other">%1$d actions</item>
     </plurals>
     <string name="settings_create_quick_keys">create quick keys.</string>
-    <string name="settings_show_actions_button">show actions button</string>
-    <string name="settings_show_actions_button_hint">toggle visibility of the floating button in terminal</string>
+    <string name="settings_show_actions_button">show custom actions in floating key</string>
+    <string name="settings_show_actions_button_hint">list custom action groups inside the floating key panel</string>
     <string name="settings_dudu_commands">dudu commands</string>
     <string name="settings_no_shortcuts">no shortcuts</string>
     <plurals name="settings_shortcuts_count">

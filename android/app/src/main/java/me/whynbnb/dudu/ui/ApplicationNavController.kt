@@ -166,6 +166,10 @@ fun ApplicationNavController() {
             val accessoryBarOnlyWithKeyboard by
                 settingsRepo.accessoryBarOnlyWithKeyboard.collectAsStateWithLifecycle()
             val hideAccessoryBar by settingsRepo.hideAccessoryBar.collectAsStateWithLifecycle()
+            val floatingToolboxEnabled by
+                settingsRepo.floatingToolboxEnabled.collectAsStateWithLifecycle()
+            val floatingControlsMode by
+                settingsRepo.floatingControlsMode.collectAsStateWithLifecycle()
             val accessoryOneShotModifiers by
                 settingsRepo.accessoryOneShotModifiers.collectAsStateWithLifecycle()
             val customKeyGroups by
@@ -202,6 +206,8 @@ fun ApplicationNavController() {
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,
                 hideAccessoryBar = hideAccessoryBar,
+                floatingToolboxEnabled = floatingToolboxEnabled,
+                floatingControlsMode = floatingControlsMode,
                 accessoryOneShotModifiers = accessoryOneShotModifiers,
                 currentTerminalCustomKeyGroups = customKeyGroups,
                 showCustomActionsFab = showCustomActionsFab,
@@ -231,6 +237,8 @@ fun ApplicationNavController() {
                 onAccessoryBarSingleRowChanged = settingsRepo::setAccessoryBarSingleRow,
                 onAccessoryBarOnlyWithKeyboardChanged = settingsRepo::setAccessoryBarOnlyWithKeyboard,
                 onHideAccessoryBarChanged = settingsRepo::setHideAccessoryBar,
+                onFloatingToolboxEnabledChanged = settingsRepo::setFloatingToolboxEnabled,
+                onFloatingControlsModeChanged = settingsRepo::setFloatingControlsMode,
                 onAccessoryOneShotModifiersChanged = settingsRepo::setAccessoryOneShotModifiers,
                 currentTerminalFontSize = terminalFontSize,
                 onTerminalFontSizeChanged = settingsRepo::setTerminalFontSize,

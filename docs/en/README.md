@@ -11,6 +11,7 @@ A modern, native Android SSH client powered by libghostty.
 - Kitty image protocol for inline images
 - 400+ Ghostty themes
 - Multi-session tabs, command palette, and configurable accessory keys
+- Draggable floating key with consolidated terminal controls and floating overlay mode
 - SFTP file browser
 - Encrypted local backup import/export
 

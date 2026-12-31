@@ -44,149 +44,14 @@ import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.terminal.DuduKeyBindings
-import me.whynbnb.dudu.ui.terminal.CustomActionModifier
 import me.whynbnb.dudu.ui.terminal.GhosttyKeyAction
 import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.TerminalCanvas
-import me.whynbnb.dudu.ui.terminal.TerminalCustomAction
-import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.terminal.TerminalInputView
-import me.whynbnb.dudu.ui.terminal.decodeCustomActionValue
-import me.whynbnb.dudu.ui.terminal.modifierStateForCustomAction
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import me.whynbnb.dudu.ui.theme.GhosttyTheme
-
-@Composable
-private fun TerminalCustomActionsFab(
-    groups: List<TerminalCustomKeyGroup>,
-    onActionClick: (TerminalCustomAction) -> Unit,
-    modifier: Modifier = Modifier,
-    filteredActions: List<TerminalCustomAction>? = null,
-    onClearFilter: () -> Unit = {},
-) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-    var expanded by remember { mutableStateOf(filteredActions != null) }
-    var selectedGroupKey by remember { mutableStateOf<String?>(null) }
-    val selectedGroup =
-        remember(selectedGroupKey, groups) {
-            groups.firstOrNull { it.keyLabel == selectedGroupKey }
-        }
-
-    LaunchedEffect(filteredActions) {
-        if (filteredActions != null) {
-            expanded = true
-            selectedGroupKey = null
-        }
-    }
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AnimatedVisibility(visible = expanded, enter = fadeIn(), exit = fadeOut()) {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (filteredActions != null) {
-                    filteredActions.forEach { action ->
-                        DuduButton(
-                            onClick = {
-                                onActionClick(action)
-                                expanded = false
-                                onClearFilter()
-                            },
-                            variant = DuduButtonVariant.Outlined,
-                            bracketed = true,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            DuduText(action.label, style = typography.label)
-                        }
-                    }
-                    DuduButton(
-                        onClick = {
-                            expanded = false
-                            onClearFilter()
-                        },
-                        variant = DuduButtonVariant.Ghost,
-                        bracketed = true,
-                        borderColor = colors.textMuted,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        DuduText("<", style = typography.label, color = colors.textMuted)
-                    }
-                } else if (selectedGroup == null) {
-                    groups.forEach { group ->
-                        DuduButton(
-                            onClick = {
-                                if (group.actions.size == 1) {
-                                    onActionClick(group.actions.first())
-                                    expanded = false
-                                    selectedGroupKey = null
-                                } else {
-                                    selectedGroupKey = group.keyLabel
-                                }
-                            },
-                            variant = DuduButtonVariant.Outlined,
-                            bracketed = true,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            DuduText(group.keyLabel, style = typography.label)
-                        }
-                    }
-                } else {
-                    selectedGroup.actions.forEach { action ->
-                        DuduButton(
-                            onClick = {
-                                onActionClick(action)
-                                expanded = false
-                                selectedGroupKey = null
-                            },
-                            variant = DuduButtonVariant.Outlined,
-                            bracketed = true,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            DuduText(action.label, style = typography.label)
-                        }
-                    }
-                    DuduButton(
-                        onClick = { selectedGroupKey = null },
-                        variant = DuduButtonVariant.Ghost,
-                        bracketed = true,
-                        borderColor = colors.textMuted,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        DuduText("<", style = typography.label, color = colors.textMuted)
-                    }
-                }
-            }
-        }
-
-        DuduButton(
-            onClick = {
-                expanded = !expanded
-                if (!expanded) {
-                    selectedGroupKey = null
-                    onClearFilter()
-                }
-            },
-            variant = if (expanded) DuduButtonVariant.Ghost else DuduButtonVariant.Filled,
-            bracketed = true,
-            borderColor = if (expanded) colors.textMuted else null,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            DuduText(
-                if (expanded) "x" else "+",
-                style = typography.label,
-                color = if (expanded) colors.textMuted else colors.onAccent,
-            )
-        }
-    }
-}
 
 @Composable
 internal fun TerminalViewport(
@@ -212,8 +77,6 @@ internal fun TerminalViewport(
     onCopySelection: () -> Unit,
     onPaste: () -> Unit,
     requestInputFocus: () -> Unit,
-    customKeyGroups: List<TerminalCustomKeyGroup>,
-    showCustomActionsFab: Boolean,
     showAccessoryBarHandle: Boolean = false,
     onShowAccessoryBar: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -313,37 +176,6 @@ internal fun TerminalViewport(
             onFocusChanged = vm::onFocusChanged,
             modifier = Modifier.align(Alignment.BottomStart).size(1.dp).alpha(0f),
         )
-
-        if (customKeyGroups.isNotEmpty() &&
-            (showCustomActionsFab || ui.fabFilteredActions != null)
-        ) {
-            TerminalCustomActionsFab(
-                groups = customKeyGroups,
-                onActionClick = { action ->
-                    val decoded = decodeCustomActionValue(action.payload)
-                    val rawText =
-                        decoded.text +
-                            if (
-                                CustomActionModifier.Enter in
-                                    decoded.modifiers
-                            )
-                                "\n"
-                            else ""
-                    val actionModifierState =
-                        modifierStateForCustomAction(decoded.modifiers)
-                    vm.dispatchTextWithModifierState(
-                        rawText,
-                        actionModifierState,
-                    )
-                    requestInputFocus()
-                },
-                modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .padding(end = 14.dp, bottom = 12.dp),
-                filteredActions = ui.fabFilteredActions,
-                onClearFilter = { ui.fabFilteredActions = null },
-            )
-        }
 
         DuduPrefixHints(
             duduKeys = duduKeys,

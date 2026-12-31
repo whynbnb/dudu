@@ -92,6 +92,10 @@ internal fun TerminalSettings(
     onAccessoryBarOnlyWithKeyboardChanged: (Boolean) -> Unit = {},
     hideAccessoryBar: Boolean = false,
     onHideAccessoryBarChanged: (Boolean) -> Unit = {},
+    floatingToolboxEnabled: Boolean = true,
+    onFloatingToolboxEnabledChanged: (Boolean) -> Unit = {},
+    floatingControlsMode: Boolean = true,
+    onFloatingControlsModeChanged: (Boolean) -> Unit = {},
     accessoryOneShotModifiers: Boolean = false,
     onAccessoryOneShotModifiersChanged: (Boolean) -> Unit = {},
     currentTerminalFontSize: Float = 14f,
@@ -433,6 +437,50 @@ internal fun TerminalSettings(
                     DuduSwitch(
                         checked = hideAccessoryBar,
                         onCheckedChange = onHideAccessoryBarChanged,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        DuduText(stringResource(R.string.settings_floating_toolbox), style = typography.label)
+                        DuduText(
+                            stringResource(R.string.settings_floating_toolbox_hint),
+                            style = typography.bodySmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                    DuduSwitch(
+                        checked = floatingToolboxEnabled,
+                        onCheckedChange = onFloatingToolboxEnabledChanged,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        DuduText(stringResource(R.string.settings_floating_controls_mode), style = typography.label)
+                        DuduText(
+                            stringResource(R.string.settings_floating_controls_mode_hint),
+                            style = typography.bodySmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                    DuduSwitch(
+                        checked = floatingControlsMode,
+                        onCheckedChange = onFloatingControlsModeChanged,
                     )
                 }
 

@@ -39,6 +39,26 @@ class SettingsRepository(context: Context) {
     private val _showCustomActionsFab = MutableStateFlow(prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true))
     val showCustomActionsFab: StateFlow<Boolean> = _showCustomActionsFab.asStateFlow()
 
+    private val _floatingToolboxEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_FLOATING_TOOLBOX_ENABLED, true))
+    val floatingToolboxEnabled: StateFlow<Boolean> = _floatingToolboxEnabled.asStateFlow()
+
+    private val _floatingControlsMode =
+        MutableStateFlow(prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true))
+    val floatingControlsMode: StateFlow<Boolean> = _floatingControlsMode.asStateFlow()
+
+    private val _floatingToolboxX =
+        MutableStateFlow(
+            prefs.getFloat(KEY_FLOATING_TOOLBOX_X, DEFAULT_FLOATING_TOOLBOX_X).coerceIn(0f, 1f),
+        )
+    val floatingToolboxX: StateFlow<Float> = _floatingToolboxX.asStateFlow()
+
+    private val _floatingToolboxY =
+        MutableStateFlow(
+            prefs.getFloat(KEY_FLOATING_TOOLBOX_Y, DEFAULT_FLOATING_TOOLBOX_Y).coerceIn(0f, 1f),
+        )
+    val floatingToolboxY: StateFlow<Float> = _floatingToolboxY.asStateFlow()
+
     private val _builtinShortcuts = MutableStateFlow(loadBuiltinShortcuts())
     val builtinShortcuts: StateFlow<Map<String, String>> = _builtinShortcuts.asStateFlow()
 
@@ -133,6 +153,27 @@ class SettingsRepository(context: Context) {
     fun setShowCustomActionsFab(visible: Boolean) {
         prefs.edit().putBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, visible).apply()
         _showCustomActionsFab.value = visible
+    }
+
+    fun setFloatingToolboxEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_FLOATING_TOOLBOX_ENABLED, enabled).apply()
+        _floatingToolboxEnabled.value = enabled
+    }
+
+    fun setFloatingControlsMode(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_FLOATING_CONTROLS_MODE, enabled).apply()
+        _floatingControlsMode.value = enabled
+    }
+
+    fun setFloatingToolboxPosition(x: Float, y: Float) {
+        val clampedX = x.coerceIn(0f, 1f)
+        val clampedY = y.coerceIn(0f, 1f)
+        prefs.edit()
+            .putFloat(KEY_FLOATING_TOOLBOX_X, clampedX)
+            .putFloat(KEY_FLOATING_TOOLBOX_Y, clampedY)
+            .apply()
+        _floatingToolboxX.value = clampedX
+        _floatingToolboxY.value = clampedY
     }
 
     fun setBuiltinShortcuts(shortcuts: Map<String, String>) {
@@ -272,6 +313,12 @@ class SettingsRepository(context: Context) {
         private const val KEY_ACCESSORY_LAYOUT = "terminal_accessory_layout"
         private const val KEY_TERMINAL_CUSTOM_ACTIONS = "terminal_custom_actions"
         private const val KEY_SHOW_CUSTOM_ACTIONS_FAB = "show_custom_actions_fab"
+        private const val KEY_FLOATING_TOOLBOX_ENABLED = "floating_toolbox_enabled"
+        private const val KEY_FLOATING_CONTROLS_MODE = "floating_controls_mode"
+        private const val KEY_FLOATING_TOOLBOX_X = "floating_toolbox_x"
+        private const val KEY_FLOATING_TOOLBOX_Y = "floating_toolbox_y"
+        const val DEFAULT_FLOATING_TOOLBOX_X = 0.94f
+        const val DEFAULT_FLOATING_TOOLBOX_Y = 0.62f
         private const val KEY_BUILTIN_SHORTCUTS = "builtin_shortcuts"
         private const val KEY_ACCESSORY_BAR_SINGLE_ROW = "terminal_accessory_bar_single_row"
         private const val KEY_ACCESSORY_BAR_ONLY_WITH_KEYBOARD = "terminal_accessory_bar_only_with_keyboard"

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,12 +33,16 @@ import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserUiState
 import me.whynbnb.dudu.ui.terminal.AccessoryAction
+import me.whynbnb.dudu.ui.terminal.CustomActionModifier
 import me.whynbnb.dudu.ui.terminal.DuduKeyBindings
 import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.ResolvedAccessoryEntry
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryDispatcher
+import me.whynbnb.dudu.ui.terminal.TerminalCustomAction
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.terminal.TerminalInputView
+import me.whynbnb.dudu.ui.terminal.decodeCustomActionValue
+import me.whynbnb.dudu.ui.terminal.modifierStateForCustomAction
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.GhosttyTheme
 import me.whynbnb.dudu.ui.theme.toRgbIntArray
@@ -76,6 +81,12 @@ internal fun TerminalConnectedContent(
     onNewConnection: () -> Unit,
     onShowLocalShellFilesUnsupported: () -> Unit,
     onOpenSettings: () -> Unit,
+    floatingToolboxEnabled: Boolean,
+    floatingControlsMode: Boolean,
+    floatingToolboxX: Float,
+    floatingToolboxY: Float,
+    onFloatingToolboxPositionChange: (Float, Float) -> Unit,
+    onSetFloatingControlsMode: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -187,6 +198,16 @@ internal fun TerminalConnectedContent(
             }
         }
 
+        fun dispatchCustomAction(action: TerminalCustomAction) {
+            val decoded = decodeCustomActionValue(action.payload)
+            val rawText =
+                decoded.text +
+                    if (CustomActionModifier.Enter in decoded.modifiers) "\n" else ""
+            val actionModifierState = modifierStateForCustomAction(decoded.modifiers)
+            vm.dispatchTextWithModifierState(rawText, actionModifierState)
+            requestInputFocus()
+        }
+
         fun copySelection() {
             val text = ui.selectionState?.text ?: return
             clipboard?.setPrimaryClip(
@@ -210,21 +231,36 @@ internal fun TerminalConnectedContent(
             requestInputFocus()
             vm.onFocusChanged(true)
         }
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    // Only when a sheet is open: even a 0dp blur keeps the whole screen in
-                    // its own graphics layer, re-recorded on every frame.
-                    .then(if (ui.showTabSheet || ui.showGlobalTabManager) Modifier.blur(10.dp) else Modifier)
-                    .imePadding(),
-        ) {
-            if (tabMode == TerminalTabMode.Strip) {
-                tabStrip()
-            }
-
+        val bottomBarContent: @Composable () -> Unit = {
+            TerminalBottomBar(
+                hostName = currentHostName,
+                showHostName = activeHostCount > 1,
+                localShellFilesMessage = ui.localShellFilesMessage,
+                accessoryLayout = accessoryLayout,
+                modifierState = modifierState,
+                onAccessoryAction = ::dispatchAccessoryAction,
+                onOpenSettings = onOpenSettings,
+                onDuduKey = {
+                    duduKeys.togglePrefix()
+                    requestInputFocus()
+                },
+                duduKeyActive = duduKeys.isPrefixActive,
+                onOpenFiles = {
+                    if (filesSupported) {
+                        vm.selectConnectionTab(ConnectionTab.Files)
+                    } else {
+                        onShowLocalShellFilesUnsupported()
+                    }
+                },
+                useSingleRow = useSingleRowAccessoryBar,
+                onlyWithKeyboard = accessoryBarOnlyWithKeyboard,
+                onCollapseAccessoryBar = { onSetAccessoryBarHidden(true) },
+            )
+        }
+        val content: @Composable (Modifier) -> Unit = { contentModifier ->
             if (tabMode == TerminalTabMode.Strip && tabs.isEmpty()) {
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = contentModifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
                     TerminalEmptyTabsMessage(onNewConnection)
@@ -236,7 +272,7 @@ internal fun TerminalConnectedContent(
                     transfers = transfers,
                     activeTabId = activeTabId,
                     clipboard = clipboard,
-                    modifier = Modifier.weight(1f),
+                    modifier = contentModifier,
                 )
             } else {
                 TerminalViewport(
@@ -261,42 +297,99 @@ internal fun TerminalConnectedContent(
                     onCopySelection = ::copySelection,
                     onPaste = { pasteClipboard() },
                     requestInputFocus = requestInputFocus,
-                    customKeyGroups = customKeyGroups,
-                    showCustomActionsFab = showCustomActionsFab,
                     showAccessoryBarHandle =
                         accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
                     onShowAccessoryBar = { onSetAccessoryBarHidden(false) },
-                    modifier = Modifier.weight(1f),
+                    modifier = contentModifier,
                 )
             }
-
-            if (!accessoryBarHidden) {
-                Spacer(modifier = Modifier.height(6.dp))
-                if (selectedTab == ConnectionTab.Terminal) {
-                    TerminalBottomBar(
-                        hostName = currentHostName,
-                        showHostName = activeHostCount > 1,
-                        localShellFilesMessage = ui.localShellFilesMessage,
-                        accessoryLayout = accessoryLayout,
-                        modifierState = modifierState,
-                        onAccessoryAction = ::dispatchAccessoryAction,
-                        onOpenSettings = onOpenSettings,
-                        onDuduKey = {
-                            duduKeys.togglePrefix()
-                            requestInputFocus()
-                        },
-                        duduKeyActive = duduKeys.isPrefixActive,
-                        onOpenFiles = {
-                            if (filesSupported) {
+        }
+        val toolbox: @Composable () -> Unit = {
+            if (floatingToolboxEnabled) {
+                TerminalFloatingToolbox(
+                    savedX = floatingToolboxX,
+                    savedY = floatingToolboxY,
+                    onPositionChange = onFloatingToolboxPositionChange,
+                    tabCount = tabs.size,
+                    selectedTab = selectedTab,
+                    accessoryBarHidden = accessoryBarHidden,
+                    floatingControlsMode = floatingControlsMode,
+                    onOpenTabs = {
+                        if (tabMode == TerminalTabMode.Strip) {
+                            ui.showGlobalTabManager = true
+                        } else {
+                            ui.showTabSheet = true
+                        }
+                    },
+                    onNewSession = onNewConnection,
+                    onToggleFiles = {
+                        when {
+                            selectedTab == ConnectionTab.Files ->
+                                vm.selectConnectionTab(ConnectionTab.Terminal)
+                            filesSupported ->
                                 vm.selectConnectionTab(ConnectionTab.Files)
-                            } else {
-                                onShowLocalShellFilesUnsupported()
-                            }
-                        },
-                        useSingleRow = useSingleRowAccessoryBar,
-                        onlyWithKeyboard = accessoryBarOnlyWithKeyboard,
-                        onCollapseAccessoryBar = { onSetAccessoryBarHidden(true) },
-                    )
+                            else -> onShowLocalShellFilesUnsupported()
+                        }
+                    },
+                    onSetAccessoryBarHidden = onSetAccessoryBarHidden,
+                    onSetFloatingControlsMode = onSetFloatingControlsMode,
+                    onOpenSettings = onOpenSettings,
+                    customKeyGroups = customKeyGroups,
+                    showCustomActions = showCustomActionsFab,
+                    onActionClick = ::dispatchCustomAction,
+                    filteredActions = ui.fabFilteredActions,
+                    onClearFilter = { ui.fabFilteredActions = null },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        val blurModifier =
+            if (ui.showTabSheet || ui.showGlobalTabManager) {
+                Modifier.blur(10.dp)
+            } else {
+                Modifier
+            }
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    // Only when a sheet is open: even a 0dp blur keeps the whole screen in
+                    // its own graphics layer, re-recorded on every frame.
+                    .then(blurModifier)
+                    .imePadding(),
+        ) {
+            if (floatingControlsMode) {
+                content(Modifier.fillMaxSize())
+                if (tabMode == TerminalTabMode.Strip) {
+                    Box(
+                        modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                    ) {
+                        tabStrip()
+                    }
+                }
+                if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(colors.background.copy(alpha = 0.88f)),
+                    ) {
+                        bottomBarContent()
+                    }
+                }
+                toolbox()
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (tabMode == TerminalTabMode.Strip) {
+                        tabStrip()
+                    }
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        content(Modifier.fillMaxSize())
+                        toolbox()
+                    }
+                    if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        bottomBarContent()
+                    }
                 }
             }
         }

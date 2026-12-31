@@ -251,6 +251,10 @@ fun TerminalScreen(
     val accessoryBarOnlyWithKeyboard by
         settingsRepo.accessoryBarOnlyWithKeyboard.collectAsStateWithLifecycle()
     val hideAccessoryBar by settingsRepo.hideAccessoryBar.collectAsStateWithLifecycle()
+    val floatingToolboxEnabled by settingsRepo.floatingToolboxEnabled.collectAsStateWithLifecycle()
+    val floatingControlsMode by settingsRepo.floatingControlsMode.collectAsStateWithLifecycle()
+    val floatingToolboxX by settingsRepo.floatingToolboxX.collectAsStateWithLifecycle()
+    val floatingToolboxY by settingsRepo.floatingToolboxY.collectAsStateWithLifecycle()
     val accessoryOneShotModifiers by
         settingsRepo.accessoryOneShotModifiers.collectAsStateWithLifecycle()
     val currentTerminalCustomKeyGroups by
@@ -741,6 +745,12 @@ fun TerminalScreen(
                     onNewConnection = openAnotherSessionForCurrentHost,
                     onShowLocalShellFilesUnsupported = { showLocalShellFilesUnsupported() },
                     onOpenSettings = onOpenSettings,
+                    floatingToolboxEnabled = floatingToolboxEnabled,
+                    floatingControlsMode = floatingControlsMode,
+                    floatingToolboxX = floatingToolboxX,
+                    floatingToolboxY = floatingToolboxY,
+                    onFloatingToolboxPositionChange = settingsRepo::setFloatingToolboxPosition,
+                    onSetFloatingControlsMode = settingsRepo::setFloatingControlsMode,
                     modifier = screenInsetsModifier,
                 )
             } else {
