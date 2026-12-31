@@ -402,9 +402,25 @@
 
     <!-- Settings -->
     <string name="settings_title">设置</string>
-    <string name="settings_category_general">通用</string>
+    <string name="settings_category_appearance">外观</string>
     <string name="settings_category_terminal">终端</string>
-    <string name="settings_category_keys">密钥</string>
+    <string name="settings_category_keys">SSH 密钥</string>
+    <string name="settings_category_network">网络</string>
+    <string name="settings_category_security">安全</string>
+    <string name="settings_terminal_page_display">显示与输入</string>
+    <string name="settings_terminal_page_tabs">标签与会话</string>
+    <string name="settings_terminal_page_keys">按键与操作</string>
+    <string name="settings_terminal_page_floating">悬浮控件</string>
+    <string name="settings_terminal_page_clipboard">剪贴板</string>
+    <string name="settings_display_header">显示与输入</string>
+    <string name="settings_shortcuts_header">快捷操作</string>
+    <string name="settings_shortcut_bindings">快捷键绑定</string>
+    <string name="settings_tabs_header">标签页</string>
+    <string name="settings_sessions_header">会话</string>
+    <string name="settings_accessory_header">辅助键栏</string>
+    <string name="settings_floating_header">悬浮控件</string>
+    <string name="settings_clipboard_header">剪贴板</string>
+    <string name="settings_backup_header">备份</string>
     <string name="settings_security_header">安全</string>
     <string name="settings_lock_app_on_open">打开时锁定应用</string>
     <string name="settings_verify_before_connect">连接主机前验证身份</string>

@@ -219,7 +219,9 @@ fun TerminalTabManager(
                 if (entries.isNotEmpty()) {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         itemsIndexed(entries, key = { _, tab -> tab.id }) { idx, tab ->
                             val isActive = tab.id == activeTabId
@@ -243,129 +245,152 @@ fun TerminalTabManager(
                                 } else {
                                     stringResource(R.string.tabs_state_inactive)
                                 }
+                            val displayLabel = title ?: label
 
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    .clip(DuduShapes.small)
+                                    .clip(DuduShapes.medium)
                                     .background(
-                                        if (isFocused) colors.surface
-                                        else Color.Transparent
+                                        if (isActive) colors.accent.copy(alpha = 0.10f)
+                                        else colors.surfaceVariant.copy(alpha = 0.55f)
                                     )
                                     .border(
                                         1.dp,
-                                        if (isFocused) colors.accent.copy(alpha = 0.7f)
-                                        else colors.border.copy(alpha = 0.35f),
-                                        DuduShapes.small,
+                                        if (isFocused) colors.accent.copy(alpha = 0.75f)
+                                        else colors.border.copy(alpha = 0.28f),
+                                        DuduShapes.medium,
                                     )
                                     .semantics {
                                         contentDescription = "$statusText — $label, $stateText"
                                     }
                                     .clickable { onSelectTab(tab.id) }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                // Status dot
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(statusDotColor(status, colors)),
-                                )
-
-                                // Tab info column
-                                Column(modifier = Modifier.weight(1f)) {
-                                    val displayLabel = title ?: label
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 5.dp)
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(statusDotColor(status, colors)),
+                                    )
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
                                     ) {
-                                        DuduText(
-                                            displayLabel,
-                                            style = typography.body,
-                                            color = if (isFocused) colors.accent
-                                            else colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (isActive) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                             DuduText(
-                                                "\u25C9",
-                                                style = typography.labelSmall,
-                                                color = colors.success,
+                                                text = displayLabel,
+                                                style = typography.label,
+                                                color =
+                                                    if (isActive) colors.accent
+                                                    else colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (isActive) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(DuduShapes.pill)
+                                                        .background(colors.success.copy(alpha = 0.16f))
+                                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                ) {
+                                                    DuduText(
+                                                        text = stateText,
+                                                        style = typography.labelSmall,
+                                                        color = colors.success,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (title != null) {
+                                            DuduText(
+                                                text = label,
+                                                style = typography.bodySmall,
+                                                color = colors.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
-                                    }
-                                    // Show alias as secondary when title is primary
-                                    if (title != null) {
-                                        DuduText(
-                                            label,
-                                            style = typography.bodySmall,
-                                            color = colors.textSecondary,
-                                        )
-                                    }
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        DuduText(
-                                            userHost,
-                                            style = typography.labelSmall,
-                                            color = colors.textMuted,
-                                        )
-                                        if (workingDirectory != null) {
+                                        val detail =
+                                            listOfNotNull(
+                                                    userHost.takeIf { it.isNotBlank() },
+                                                    workingDirectory,
+                                                )
+                                                .joinToString(" · ")
+                                        if (detail.isNotBlank()) {
                                             DuduText(
-                                                workingDirectory,
+                                                text = detail,
                                                 style = typography.labelSmall,
                                                 color = colors.textMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
                                 }
 
-                                // Actions
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    DuduButton(
-                                        onClick = {
-                                            onDuplicateTab(tab.id)
-                                            onDismiss()
-                                        },
-                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp, minWidth = 48.dp),
-                                        variant = DuduButtonVariant.Ghost,
-                                        bracketed = true,
-                                        contentPadding = PaddingValues(
-                                            horizontal = 8.dp,
-                                            vertical = 4.dp,
-                                        ),
-                                        contentDescription =
-                                            stringResource(R.string.tabs_cd_duplicate, label),
-                                    ) {
-                                        DuduText(
-                                            stringResource(R.string.tabs_duplicate),
-                                            style = typography.labelSmall,
-                                            color = colors.textSecondary,
-                                        )
-                                    }
-                                    DuduButton(
-                                        onClick = { onCloseTab(tab.id) },
-                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp, minWidth = 48.dp),
-                                        variant = DuduButtonVariant.Ghost,
-                                        bracketed = true,
-                                        contentPadding = PaddingValues(
-                                            horizontal = 8.dp,
-                                            vertical = 4.dp,
-                                        ),
-                                        contentDescription =
-                                            stringResource(R.string.tabs_cd_close, label),
-                                    ) {
-                                        DuduText(
-                                            stringResource(R.string.action_close),
-                                            style = typography.labelSmall,
-                                            color = colors.textMuted,
-                                        )
+                                    DuduText(
+                                        text = statusText,
+                                        style = typography.labelSmall,
+                                        color = statusDotColor(status, colors),
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        DuduButton(
+                                            onClick = {
+                                                onDuplicateTab(tab.id)
+                                                onDismiss()
+                                            },
+                                            modifier = Modifier.defaultMinSize(minHeight = 40.dp, minWidth = 48.dp),
+                                            variant = DuduButtonVariant.Ghost,
+                                            bracketed = true,
+                                            contentPadding = PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 4.dp,
+                                            ),
+                                            contentDescription =
+                                                stringResource(R.string.tabs_cd_duplicate, label),
+                                        ) {
+                                            DuduText(
+                                                stringResource(R.string.tabs_duplicate),
+                                                style = typography.labelSmall,
+                                                color = colors.textSecondary,
+                                            )
+                                        }
+                                        DuduButton(
+                                            onClick = { onCloseTab(tab.id) },
+                                            modifier = Modifier.defaultMinSize(minHeight = 40.dp, minWidth = 48.dp),
+                                            variant = DuduButtonVariant.Ghost,
+                                            bracketed = true,
+                                            contentPadding = PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 4.dp,
+                                            ),
+                                            contentDescription =
+                                                stringResource(R.string.tabs_cd_close, label),
+                                        ) {
+                                            DuduText(
+                                                stringResource(R.string.action_close),
+                                                style = typography.labelSmall,
+                                                color = colors.textMuted,
+                                            )
+                                        }
                                     }
                                 }
                             }

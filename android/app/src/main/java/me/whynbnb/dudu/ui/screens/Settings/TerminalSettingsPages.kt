@@ -1,0 +1,420 @@
+package me.whynbnb.dudu.ui.screens.Settings
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.SettingsRepository
+import me.whynbnb.dudu.ui.components.DuduButton
+import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSegmentedControl
+import me.whynbnb.dudu.ui.components.DuduText
+import me.whynbnb.dudu.ui.components.DuduTextField
+import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.terminal.KeyboardAccessoryBar
+import me.whynbnb.dudu.ui.terminal.ModifierState
+import me.whynbnb.dudu.ui.terminal.ResolvedAccessoryEntry
+import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
+import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
+import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
+import me.whynbnb.dudu.ui.theme.DuduTypography
+
+enum class TerminalSettingsPage(@StringRes val labelRes: Int) {
+    Display(R.string.settings_terminal_page_display),
+    Tabs(R.string.settings_terminal_page_tabs),
+    Keys(R.string.settings_terminal_page_keys),
+    Floating(R.string.settings_terminal_page_floating),
+    Clipboard(R.string.settings_terminal_page_clipboard),
+}
+
+@Composable
+internal fun TerminalDisplaySettingsPage(
+    currentTerminalFontSize: Float,
+    onTerminalFontSizeChanged: (Float) -> Unit,
+    keepScreenAwake: Boolean,
+    onKeepScreenAwakeChanged: (Boolean) -> Unit,
+    hideStatusBar: Boolean,
+    onHideStatusBarChanged: (Boolean) -> Unit,
+    hideNavigationBar: Boolean,
+    onHideNavigationBarChanged: (Boolean) -> Unit,
+    disableAutocorrect: Boolean,
+    onDisableAutocorrectChanged: (Boolean) -> Unit,
+) {
+    val typography = DuduTypography.current
+
+    SettingsGroup(title = stringResource(R.string.settings_display_header)) {
+        SettingsCustomRow(title = stringResource(R.string.settings_font_size)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuduButton(
+                        onClick = {
+                            onTerminalFontSizeChanged(
+                                (currentTerminalFontSize.roundToInt() - 1)
+                                    .coerceAtLeast(SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt())
+                                    .toFloat(),
+                            )
+                        },
+                        variant = DuduButtonVariant.Outlined,
+                        bracketed = true,
+                        enabled =
+                            currentTerminalFontSize.roundToInt() >
+                                SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        DuduText("-", style = typography.label)
+                    }
+                    DuduTextField(
+                        value = "${currentTerminalFontSize.toInt()}",
+                        onValueChange = { value ->
+                            val digits = value.filter { it.isDigit() }
+                            if (digits.isNotEmpty()) {
+                                val parsed =
+                                    digits.toIntOrNull()
+                                        ?: SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt()
+                                onTerminalFontSizeChanged(
+                                    parsed
+                                        .coerceIn(
+                                            SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt(),
+                                            SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt(),
+                                        )
+                                        .toFloat(),
+                                )
+                            }
+                        },
+                        label = "",
+                        showLabel = false,
+                        singleLine = true,
+                        modifier = Modifier.width(64.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        autoFocus = false,
+                        textAlign = TextAlign.Center,
+                    )
+                    DuduButton(
+                        onClick = {
+                            onTerminalFontSizeChanged(
+                                (currentTerminalFontSize.roundToInt() + 1)
+                                    .coerceAtMost(SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt())
+                                    .toFloat(),
+                            )
+                        },
+                        variant = DuduButtonVariant.Outlined,
+                        bracketed = true,
+                        enabled =
+                            currentTerminalFontSize.roundToInt() <
+                                SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        DuduText("+", style = typography.label)
+                    }
+                }
+            }
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_keep_screen_awake),
+            description = stringResource(R.string.settings_keep_screen_awake_hint),
+            checked = keepScreenAwake,
+            onCheckedChange = onKeepScreenAwakeChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_hide_status_bar),
+            description = stringResource(R.string.settings_hide_status_bar_hint),
+            checked = hideStatusBar,
+            onCheckedChange = onHideStatusBarChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_hide_navigation_bar),
+            description = stringResource(R.string.settings_hide_navigation_bar_hint),
+            checked = hideNavigationBar,
+            onCheckedChange = onHideNavigationBarChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_disable_autocorrect),
+            description = stringResource(R.string.settings_disable_autocorrect_hint),
+            checked = disableAutocorrect,
+            onCheckedChange = onDisableAutocorrectChanged,
+        )
+    }
+}
+
+@Composable
+internal fun TerminalTabsSettingsPage(
+    currentTabMode: TerminalTabMode,
+    onTabModeChanged: (TerminalTabMode) -> Unit,
+    tabStripHidden: Boolean,
+    onTabStripHiddenChanged: (Boolean) -> Unit,
+    currentSessionPickerStyle: SessionPickerStyle,
+    onSessionPickerStyleChanged: (SessionPickerStyle) -> Unit,
+    localShellEnabled: Boolean,
+    onLocalShellEnabledChanged: (Boolean) -> Unit,
+    autoReconnect: Boolean,
+    onAutoReconnectChanged: (Boolean) -> Unit,
+) {
+    val typography = DuduTypography.current
+
+    SettingsGroup(title = stringResource(R.string.settings_tabs_header)) {
+        SettingsCustomRow(title = stringResource(R.string.settings_tab_interface)) {
+            DuduSegmentedControl(
+                options = TerminalTabMode.entries,
+                labels =
+                    mapOf(
+                        TerminalTabMode.Classic to
+                            stringResource(R.string.settings_tab_mode_palette),
+                        TerminalTabMode.Strip to
+                            stringResource(R.string.settings_tab_mode_strip),
+                    ),
+                selected = currentTabMode,
+                onSelect = onTabModeChanged,
+            )
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_hide_tab_strip),
+            description = stringResource(R.string.settings_hide_tab_strip_hint),
+            checked = tabStripHidden,
+            onCheckedChange = onTabStripHiddenChanged,
+            enabled = currentTabMode == TerminalTabMode.Strip,
+        )
+    }
+
+    SettingsGroup(title = stringResource(R.string.settings_sessions_header)) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_auto_reconnect),
+            description = stringResource(R.string.settings_auto_reconnect_hint),
+            checked = autoReconnect,
+            onCheckedChange = onAutoReconnectChanged,
+        )
+        SettingsCustomRow(
+            title = stringResource(R.string.settings_session_picker),
+            description = stringResource(R.string.settings_session_picker_hint),
+        ) {
+            DuduSegmentedControl(
+                options = SessionPickerStyle.entries,
+                labels =
+                    mapOf(
+                        SessionPickerStyle.Panel to
+                            stringResource(R.string.settings_session_picker_panel),
+                        SessionPickerStyle.Browser to
+                            stringResource(R.string.settings_session_picker_browser),
+                    ),
+                selected = currentSessionPickerStyle,
+                onSelect = onSessionPickerStyleChanged,
+            )
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_enable_local_shell),
+            description = stringResource(R.string.settings_enable_local_shell_hint),
+            checked = localShellEnabled,
+            onCheckedChange = onLocalShellEnabledChanged,
+        )
+    }
+}
+
+@Composable
+internal fun TerminalKeysSettingsPage(
+    currentAccessoryLayoutIds: List<String>,
+    onEditAccessoryLayout: () -> Unit,
+    accessoryBarSingleRow: Boolean,
+    onAccessoryBarSingleRowChanged: (Boolean) -> Unit,
+    accessoryBarOnlyWithKeyboard: Boolean,
+    onAccessoryBarOnlyWithKeyboardChanged: (Boolean) -> Unit,
+    hideAccessoryBar: Boolean,
+    onHideAccessoryBarChanged: (Boolean) -> Unit,
+    accessoryOneShotModifiers: Boolean,
+    onAccessoryOneShotModifiersChanged: (Boolean) -> Unit,
+    currentTerminalCustomKeyGroups: List<TerminalCustomKeyGroup>,
+    onEditCustomActions: () -> Unit,
+    showCustomActionsFab: Boolean,
+    onShowCustomActionsFabChanged: (Boolean) -> Unit,
+    builtinShortcuts: Map<String, String>,
+    onEditDuduCommands: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val selectedEntries: List<ResolvedAccessoryEntry> =
+        remember(currentAccessoryLayoutIds) {
+            TerminalAccessoryLayoutStore.resolveSelectedLayout(currentAccessoryLayoutIds)
+        }
+
+    SettingsGroup(title = stringResource(R.string.settings_accessory_header)) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_accessory_keys),
+            description =
+                if (selectedEntries.isEmpty()) {
+                    stringResource(R.string.settings_no_keys_enabled)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_keys_enabled,
+                        selectedEntries.size,
+                        selectedEntries.size,
+                    )
+                },
+            actionLabel = stringResource(R.string.action_customize),
+            onAction = onEditAccessoryLayout,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_single_row_bar),
+            description = stringResource(R.string.settings_single_row_bar_hint),
+            checked = accessoryBarSingleRow,
+            onCheckedChange = onAccessoryBarSingleRowChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_bar_only_with_keyboard),
+            description = stringResource(R.string.settings_bar_only_with_keyboard_hint),
+            checked = accessoryBarOnlyWithKeyboard,
+            onCheckedChange = onAccessoryBarOnlyWithKeyboardChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_hide_accessory_bar),
+            description = stringResource(R.string.settings_hide_accessory_bar_hint),
+            checked = hideAccessoryBar,
+            onCheckedChange = onHideAccessoryBarChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_one_shot_modifiers),
+            description = stringResource(R.string.settings_one_shot_modifiers_hint),
+            checked = accessoryOneShotModifiers,
+            onCheckedChange = onAccessoryOneShotModifiersChanged,
+        )
+        if (selectedEntries.isEmpty()) {
+            SettingsNote(stringResource(R.string.settings_choose_keys_hint))
+        } else {
+            SettingsPreviewContainer {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surfaceVariant, DuduShapes.small)
+                        .padding(vertical = 4.dp),
+                ) {
+                    KeyboardAccessoryBar(
+                        entries = selectedEntries,
+                        modifierState = ModifierState(),
+                        onAction = {},
+                        useSingleRow = accessoryBarSingleRow,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+
+    SettingsGroup(
+        title = stringResource(R.string.settings_shortcuts_header),
+        description = stringResource(R.string.settings_create_quick_keys),
+    ) {
+        val actionCount = currentTerminalCustomKeyGroups.sumOf { it.actions.size }
+        SettingsActionRow(
+            title = stringResource(R.string.settings_custom_actions),
+            description =
+                if (actionCount == 0) {
+                    stringResource(R.string.settings_no_custom_actions)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_actions_count,
+                        actionCount,
+                        actionCount,
+                    )
+                },
+            actionLabel = stringResource(R.string.action_customize),
+            onAction = onEditCustomActions,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_show_actions_button),
+            description = stringResource(R.string.settings_show_actions_button_hint),
+            checked = showCustomActionsFab,
+            onCheckedChange = onShowCustomActionsFabChanged,
+        )
+    }
+
+    SettingsGroup(
+        title = stringResource(R.string.settings_dudu_commands),
+        description = stringResource(R.string.settings_assign_shortcuts_hint),
+    ) {
+        val boundCount = builtinShortcuts.count { it.value.isNotEmpty() }
+        SettingsActionRow(
+            title = stringResource(R.string.settings_shortcut_bindings),
+            description =
+                if (boundCount == 0) {
+                    stringResource(R.string.settings_no_shortcuts)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_shortcuts_count,
+                        boundCount,
+                        boundCount,
+                    )
+                },
+            actionLabel = stringResource(R.string.action_customize),
+            onAction = onEditDuduCommands,
+        )
+    }
+}
+
+@Composable
+internal fun TerminalFloatingSettingsPage(
+    floatingToolboxEnabled: Boolean,
+    onFloatingToolboxEnabledChanged: (Boolean) -> Unit,
+    floatingControlsMode: Boolean,
+    onFloatingControlsModeChanged: (Boolean) -> Unit,
+) {
+    SettingsGroup(title = stringResource(R.string.settings_floating_header)) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_floating_toolbox),
+            description = stringResource(R.string.settings_floating_toolbox_hint),
+            checked = floatingToolboxEnabled,
+            onCheckedChange = onFloatingToolboxEnabledChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_floating_controls_mode),
+            description = stringResource(R.string.settings_floating_controls_mode_hint),
+            checked = floatingControlsMode,
+            onCheckedChange = onFloatingControlsModeChanged,
+        )
+    }
+}
+
+@Composable
+internal fun TerminalClipboardSettingsPage(
+    remoteClipboardWriteEnabled: Boolean,
+    onRemoteClipboardWriteEnabledChanged: (Boolean) -> Unit,
+    clipboardHistoryEnabled: Boolean,
+    onClipboardHistoryEnabledChanged: (Boolean) -> Unit,
+) {
+    SettingsGroup(title = stringResource(R.string.settings_clipboard_header)) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_clipboard_history),
+            description = stringResource(R.string.settings_clipboard_history_hint),
+            checked = clipboardHistoryEnabled,
+            onCheckedChange = onClipboardHistoryEnabledChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_allow_remote_clipboard),
+            description = stringResource(R.string.settings_allow_remote_clipboard_hint),
+            checked = remoteClipboardWriteEnabled,
+            onCheckedChange = onRemoteClipboardWriteEnabledChanged,
+        )
+    }
+}

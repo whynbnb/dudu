@@ -418,9 +418,25 @@
 
     <!-- Settings -->
     <string name="settings_title">settings</string>
-    <string name="settings_category_general">general</string>
+    <string name="settings_category_appearance">appearance</string>
     <string name="settings_category_terminal">terminal</string>
-    <string name="settings_category_keys">keys</string>
+    <string name="settings_category_keys">ssh keys</string>
+    <string name="settings_category_network">network</string>
+    <string name="settings_category_security">security</string>
+    <string name="settings_terminal_page_display">display &amp; input</string>
+    <string name="settings_terminal_page_tabs">tabs &amp; sessions</string>
+    <string name="settings_terminal_page_keys">keys &amp; actions</string>
+    <string name="settings_terminal_page_floating">floating controls</string>
+    <string name="settings_terminal_page_clipboard">clipboard</string>
+    <string name="settings_display_header">DISPLAY &amp; INPUT</string>
+    <string name="settings_shortcuts_header">QUICK ACTIONS</string>
+    <string name="settings_shortcut_bindings">shortcut bindings</string>
+    <string name="settings_tabs_header">TABS</string>
+    <string name="settings_sessions_header">SESSIONS</string>
+    <string name="settings_accessory_header">ACCESSORY BAR</string>
+    <string name="settings_floating_header">FLOATING CONTROLS</string>
+    <string name="settings_clipboard_header">CLIPBOARD</string>
+    <string name="settings_backup_header">BACKUP</string>
     <string name="settings_security_header">SECURITY</string>
     <string name="settings_lock_app_on_open">lock app on open</string>
     <string name="settings_verify_before_connect">verify before server connect</string>

@@ -6,11 +6,11 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +31,6 @@ import me.whynbnb.dudu.service.tailnet.TailnetPhase
 import me.whynbnb.dudu.service.tailnet.TailnetState
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
-import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduTypography
@@ -55,17 +54,21 @@ fun TailnetSettingsSection() {
         }
     }
 
-    TailnetHeader()
-    Spacer(modifier = Modifier.height(12.dp))
-    DuduText(statusText(state), style = typography.label, color = statusColor(state))
-    Spacer(modifier = Modifier.height(8.dp))
-    TailnetActions(
-        state = state,
-        onStart = { scope.launch(Dispatchers.IO) { manager.start() } },
-        onOpenLogin = { state.authUrl?.let { openUrl(context, it) } },
-        onStop = { scope.launch(Dispatchers.IO) { manager.stop() } },
-        onSignOut = { scope.launch(Dispatchers.IO) { manager.signOut() } },
-    )
+    SettingsGroup(title = stringResource(R.string.settings_tailnet_header)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DuduText(statusText(state), style = typography.label, color = statusColor(state))
+            TailnetActions(
+                state = state,
+                onStart = { scope.launch(Dispatchers.IO) { manager.start() } },
+                onOpenLogin = { state.authUrl?.let { openUrl(context, it) } },
+                onStop = { scope.launch(Dispatchers.IO) { manager.stop() } },
+                onSignOut = { scope.launch(Dispatchers.IO) { manager.signOut() } },
+            )
+        }
+    }
 }
 
 /**
@@ -123,11 +126,6 @@ fun TailnetSignInPrompt(enabled: Boolean) {
             TailnetPhase.Starting, TailnetPhase.Running -> Unit
         }
     }
-}
-
-@Composable
-private fun TailnetHeader() {
-    DuduSectionHeader(stringResource(R.string.settings_tailnet_header))
 }
 
 @Composable
