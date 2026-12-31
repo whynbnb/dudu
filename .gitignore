@@ -7,7 +7,6 @@ local.properties
 .idea/
 .kotlin/
 .npm/
-.plans/
 .zig-cache/
 references/
 scripts/
