@@ -1,12 +1,18 @@
 package me.whynbnb.dudu.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -21,8 +27,12 @@ fun <T> DuduSegmentedControl(
     val colors = DuduColors.current
     val typography = DuduTypography.current
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(DuduShapes.small)
+            .background(colors.surfaceVariant)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { option ->
             val isSelected = option == selected
@@ -31,9 +41,9 @@ fun <T> DuduSegmentedControl(
             DuduButton(
                 onClick = { onSelect(option) },
                 enabled = !isDisabled,
-                variant = DuduButtonVariant.Outlined,
-                borderColor = if (isSelected) colors.accent else colors.border,
-                backgroundColor = if (isSelected) colors.accent.copy(alpha = 0.12f) else null,
+                variant = DuduButtonVariant.Ghost,
+                backgroundColor = if (isSelected) colors.accent.copy(alpha = 0.18f) else null,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
                 modifier = Modifier.weight(1f),
             ) {
                 DuduText(
@@ -44,6 +54,8 @@ fun <T> DuduSegmentedControl(
                         isSelected -> colors.accent
                         else -> colors.textSecondary
                     },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

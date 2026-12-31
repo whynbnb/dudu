@@ -212,17 +212,13 @@ private fun GroupHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.border))
             DuduText(
                 group.label,
                 style = typography.labelSmall,
-                color = colors.textSecondary,
+                color = colors.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clip(DuduShapes.small)
-                    .background(colors.background)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
             )
         }
         if (onNewItem != null) {

@@ -56,6 +56,7 @@ fun DuduButtonSurface(
         !enabled -> colors.disabledSurface
         variant == DuduButtonVariant.Filled -> colors.accent
         backgroundColor != null -> backgroundColor
+        variant == DuduButtonVariant.Outlined -> colors.surface.copy(alpha = 0.45f)
         else -> Color.Transparent
     }
 
@@ -63,7 +64,8 @@ fun DuduButtonSurface(
 
     val border: BorderStroke? = when {
         !enabled && variant != DuduButtonVariant.Ghost -> BorderStroke(1.dp, colors.border)
-        variant == DuduButtonVariant.Outlined -> BorderStroke(1.dp, effectiveBorderColor)
+        variant == DuduButtonVariant.Outlined ->
+            BorderStroke(1.dp, effectiveBorderColor.copy(alpha = 0.72f))
         else -> null
     }
 

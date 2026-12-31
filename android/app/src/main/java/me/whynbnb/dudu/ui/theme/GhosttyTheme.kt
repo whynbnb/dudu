@@ -90,9 +90,9 @@ fun GhosttyTheme.toDuduColorPalette(): DuduColorPalette {
     // don't get muddied; keep the existing weight on dark themes.
     val surface = background.mix(contrast, if (isDark) 0.15f else 0.06f)
     val surfaceVariant = background.mix(contrast, if (isDark) 0.04f else 0.02f)
-    // Borders need more punch on light themes — the eye is less forgiving
-    // of low-contrast outlines on bright backgrounds.
-    val border = background.mix(contrast, if (isDark) 0.22f else 0.28f)
+    // Keep outlines soft; shape and spacing should carry the layout instead of
+    // high-contrast strokes.
+    val border = background.mix(contrast, if (isDark) 0.13f else 0.16f)
 
     val textPrimary = foreground
     val textSecondary = foreground.mix(background, 0.28f)

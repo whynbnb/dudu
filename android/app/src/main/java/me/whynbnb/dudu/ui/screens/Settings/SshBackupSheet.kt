@@ -468,11 +468,8 @@ private fun OverviewContent(
                     style = typography.labelSmall,
                     color = colors.textSecondary,
                 )
-                keys.forEachIndexed { index, key ->
+                keys.forEach { key ->
                     KeyInfoRow(key = key, onClick = { onOpenKey(key) })
-                    if (index < keys.lastIndex) {
-                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.border))
-                    }
                 }
             } else {
                 DuduText(

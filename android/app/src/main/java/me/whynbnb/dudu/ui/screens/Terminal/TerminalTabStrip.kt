@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -169,16 +168,6 @@ fun TerminalTabStrip(
                             color = if (isActive) colors.accent else colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (isActive) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(start = 2.dp, end = 2.dp, bottom = 1.dp)
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(colors.accent),
                         )
                     }
                 }

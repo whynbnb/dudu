@@ -196,7 +196,7 @@ fun CommandPalette(
           }.collectAsStateWithLifecycle(initialValue = null)
           val snapshot = focusedSnapshot
           if (snapshot != null) {
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+            Spacer(modifier = Modifier.height(4.dp))
             Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
               Box(
                   modifier =
@@ -226,7 +226,7 @@ fun CommandPalette(
             }
           }
         }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+        Spacer(modifier = Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

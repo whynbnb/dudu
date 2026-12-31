@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -53,6 +52,7 @@ fun DuduTextField(
     val focused by interactionSource.collectIsFocusedAsState()
     val shape = DuduShapes.field
     val focusRequester = remember { FocusRequester() }
+    val fieldBackground = if (focused) colors.surface else colors.surfaceVariant
 
     // Only request focus if autoFocus is true
     if (autoFocus) {
@@ -77,10 +77,13 @@ fun DuduTextField(
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .clip(shape)
-                .background(if (focused) colors.surface else Color.Transparent, shape)
-                .border(
-                    BorderStroke(1.dp, if (focused) colors.accent else colors.border),
-                    shape,
+                .background(fieldBackground, shape)
+                .then(
+                    if (focused) {
+                        Modifier.border(BorderStroke(1.dp, colors.accent), shape)
+                    } else {
+                        Modifier
+                    },
                 )
                 .padding(horizontal = 10.dp, vertical = 9.dp),
             singleLine = singleLine,

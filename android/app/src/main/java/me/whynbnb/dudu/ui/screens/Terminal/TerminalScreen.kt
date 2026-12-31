@@ -155,12 +155,7 @@ private fun NewTabHostPicker(
             }
 
             if (otherHosts.isNotEmpty()) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(1.dp)
-                            .background(colors.border),
-                )
+                Box(modifier = Modifier.height(4.dp))
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(2.dp),

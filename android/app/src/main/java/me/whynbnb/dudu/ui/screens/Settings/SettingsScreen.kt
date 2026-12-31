@@ -162,10 +162,9 @@ fun SettingsScreen(
                         val isSelected = category == selectedCategory
                         DuduButton(
                             onClick = { selectedCategory = category },
-                            variant = DuduButtonVariant.Outlined,
-                            borderColor = if (isSelected) colors.accent else colors.border,
+                            variant = DuduButtonVariant.Ghost,
                             backgroundColor =
-                                if (isSelected) colors.accent.copy(alpha = 0.12f) else null,
+                                if (isSelected) colors.accent.copy(alpha = 0.16f) else null,
                             modifier = Modifier.weight(1f),
                         ) {
                             DuduText(
