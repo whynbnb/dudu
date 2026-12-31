@@ -39,9 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -69,6 +69,7 @@ import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColorPalette
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 private data class TabRowState(
@@ -182,8 +183,9 @@ fun TerminalTabManager(
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(top = 56.dp, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
+                    .clip(DuduShapes.dialog)
                     .background(colors.surface)
-                    .border(1.dp, colors.border.copy(alpha = 0.65f))
+                    .border(1.dp, colors.border.copy(alpha = 0.65f), DuduShapes.dialog)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -245,6 +247,8 @@ fun TerminalTabManager(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    .clip(DuduShapes.small)
                                     .background(
                                         if (isFocused) colors.surface
                                         else Color.Transparent
@@ -253,6 +257,7 @@ fun TerminalTabManager(
                                         1.dp,
                                         if (isFocused) colors.accent.copy(alpha = 0.7f)
                                         else colors.border.copy(alpha = 0.35f),
+                                        DuduShapes.small,
                                     )
                                     .semantics {
                                         contentDescription = "$statusText — $label, $stateText"
@@ -262,17 +267,6 @@ fun TerminalTabManager(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                // Focus indicator
-                                Box(modifier = Modifier.width(10.dp)) {
-                                    if (isFocused) {
-                                        DuduText(
-                                            "\u258c",
-                                            style = typography.body,
-                                            color = colors.accent,
-                                        )
-                                    }
-                                }
-
                                 // Status dot
                                 Box(
                                     modifier = Modifier

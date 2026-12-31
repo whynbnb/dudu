@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import me.whynbnb.dudu.ui.screens.Files.FileBrowserUiState
 import me.whynbnb.dudu.ui.screens.Files.UploadProgress
 import me.whynbnb.dudu.ui.screens.Files.formatFileSize
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -460,8 +462,10 @@ internal fun UploadProgressDialog(progress: UploadProgress) {
     ) {
         Column(
             modifier =
-                Modifier.background(colors.surfaceVariant)
-                    .border(1.dp, colors.border)
+                Modifier
+                    .clip(DuduShapes.dialog)
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.border, DuduShapes.dialog)
                     .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -53,6 +54,7 @@ import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.ResolvedAccessoryEntry
 import me.whynbnb.dudu.ui.terminal.TerminalCanvas
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -115,8 +117,9 @@ fun CommandPalette(
                   .windowInsetsPadding(WindowInsets.safeDrawing)
                   .padding(top = 56.dp, start = 16.dp, end = 16.dp)
                   .fillMaxWidth()
+                  .clip(DuduShapes.dialog)
                   .background(colors.surface)
-                  .border(1.dp, colors.border.copy(alpha = 0.65f)),
+                  .border(1.dp, colors.border.copy(alpha = 0.65f), DuduShapes.dialog),
       ) {
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
           DuduText(
@@ -145,20 +148,20 @@ fun CommandPalette(
               Row(
                   modifier =
                       Modifier.fillMaxWidth()
+                          .padding(horizontal = 8.dp, vertical = 2.dp)
+                          .clip(DuduShapes.small)
                           .background(if (isFocused) colors.surface else Color.Transparent)
                           .border(
                               1.dp,
                               if (isFocused) colors.accent.copy(alpha = 0.7f)
                               else colors.border.copy(alpha = 0.35f),
+                              DuduShapes.small,
                           )
                           .clickable { onSelectTab(tab.id) }
                           .padding(horizontal = 12.dp, vertical = 8.dp),
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(10.dp),
               ) {
-                Box(modifier = Modifier.width(10.dp)) {
-                  if (isFocused) DuduText("▌", style = typography.body, color = colors.accent)
-                }
                 Box(
                     modifier =
                         Modifier.size(8.dp)
@@ -199,8 +202,9 @@ fun CommandPalette(
                   modifier =
                       Modifier.fillMaxWidth(0.68f)
                           .height(104.dp)
+                          .clip(DuduShapes.medium)
                           .background(colors.background.copy(alpha = 0.86f))
-                          .border(1.dp, colors.border.copy(alpha = 0.8f))
+                          .border(1.dp, colors.border.copy(alpha = 0.8f), DuduShapes.medium)
                           .align(Alignment.Center)
               ) {
                 TerminalCanvas(

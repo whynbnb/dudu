@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -65,6 +63,7 @@ import me.whynbnb.dudu.ui.terminal.decodeCustomActionValue
 import me.whynbnb.dudu.ui.terminal.encodeCustomActionValue
 import me.whynbnb.dudu.ui.terminal.modifierStateForCustomAction
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -201,6 +200,7 @@ internal fun TerminalCustomActionsEditorSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.88f)
+                    .clip(DuduShapes.sheet)
                     .background(colors.surfaceVariant)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -485,12 +485,13 @@ private fun CustomActionSwipeRow(
     val maxSwipePx = with(density) { 120.dp.toPx() }
     val deleteThresholdPx = with(density) { 72.dp.toPx() }
     val offsetX = remember(keyText, valueText) { Animatable(0f) }
-    val cardShape = RectangleShape
+    val cardShape = DuduShapes.medium
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(56.dp)
+            .clip(cardShape),
     ) {
         Box(
             modifier = Modifier

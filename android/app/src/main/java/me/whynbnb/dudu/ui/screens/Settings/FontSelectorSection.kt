@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduFontOption
@@ -40,12 +41,7 @@ internal fun FontSelectorSection(
     val current = remember(currentFont) { DuduFontOption.fromId(currentFont) }
     var expanded by remember { mutableStateOf(false) }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
-        DuduText(stringResource(R.string.settings_font_header), style = typography.labelSmall, color = colors.textMuted)
-        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
-        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
-    }
+    DuduSectionHeader(stringResource(R.string.settings_font_header))
     Spacer(modifier = Modifier.height(12.dp))
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -50,7 +51,7 @@ fun DuduTextField(
     val typography = DuduTypography.current
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val shape = RectangleShape
+    val shape = DuduShapes.field
     val focusRequester = remember { FocusRequester() }
 
     // Only request focus if autoFocus is true
@@ -63,7 +64,7 @@ fun DuduTextField(
     Column(modifier = modifier) {
         if (showLabel) {
             DuduText(
-                text = "> $label",
+                text = label,
                 style = typography.labelSmall,
                 color = if (focused) colors.accent else colors.textSecondary,
                 modifier = Modifier.padding(bottom = 4.dp),
@@ -75,6 +76,7 @@ fun DuduTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
+                .clip(shape)
                 .background(if (focused) colors.surface else Color.Transparent, shape)
                 .border(
                     BorderStroke(1.dp, if (focused) colors.accent else colors.border),

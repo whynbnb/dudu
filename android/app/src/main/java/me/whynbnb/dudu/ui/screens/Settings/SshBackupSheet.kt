@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +60,7 @@ import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.security.VerificationResult
 import me.whynbnb.dudu.ui.security.requireUserVerification
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 /** Internal step tracking for the backup sheet flow. */
@@ -201,6 +203,7 @@ internal fun SshBackupSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.82f)
+                    .clip(DuduShapes.sheet)
                     .background(colors.surfaceVariant)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -398,6 +401,7 @@ internal fun SshBackupSheet(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .fillMaxHeight(0.55f)
+                        .clip(DuduShapes.sheet)
                         .background(colors.surfaceVariant)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },

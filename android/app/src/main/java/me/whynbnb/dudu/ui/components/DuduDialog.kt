@@ -8,16 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -33,7 +34,7 @@ fun DuduDialog(
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    val shape = RectangleShape
+    val shape = DuduShapes.dialog
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -42,10 +43,11 @@ fun DuduDialog(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .background(colors.surfaceVariant, shape)
+                .clip(shape)
+                .background(colors.surface, shape)
                 .border(BorderStroke(1.dp, colors.border), shape)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             DuduText(text = title, style = typography.title)
             content()

@@ -29,7 +29,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
@@ -56,6 +58,7 @@ import me.whynbnb.dudu.service.terminal.ProgramIcons
 import me.whynbnb.dudu.ui.components.ProgramStatusMarker
 import me.whynbnb.dudu.ui.components.HostKeyPromptDialog
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 private val HEADER_ACTION_SIZE = 28.dp
@@ -106,7 +109,6 @@ fun SessionBrowserScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            DuduText("$ ", style = typography.headline, color = colors.textMuted)
             DuduText(
                 state.hostName,
                 style = typography.headline,
@@ -212,12 +214,15 @@ private fun GroupHeader(
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.border))
             DuduText(
-                "── ${group.label} ",
+                group.label,
                 style = typography.labelSmall,
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.background(colors.background),
+                modifier = Modifier
+                    .clip(DuduShapes.small)
+                    .background(colors.background)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
         if (onNewItem != null) {
@@ -328,12 +333,14 @@ private fun NewSessionRow(enabled: Boolean, onClick: () -> Unit, modifier: Modif
         modifier =
             modifier
                 .fillMaxWidth()
+                .clip(DuduShapes.medium)
                 .drawBehind {
                     val stroke = 1.dp.toPx()
-                    drawRect(
+                    drawRoundRect(
                         color = borderColor,
                         topLeft = Offset(stroke / 2, stroke / 2),
                         size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = CornerRadius(12.dp.toPx()),
                         style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
                     )
                 }

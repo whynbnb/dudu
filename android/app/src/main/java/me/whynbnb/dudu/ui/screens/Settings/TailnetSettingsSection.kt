@@ -31,6 +31,7 @@ import me.whynbnb.dudu.service.tailnet.TailnetPhase
 import me.whynbnb.dudu.service.tailnet.TailnetState
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduTypography
@@ -126,18 +127,7 @@ fun TailnetSignInPrompt(enabled: Boolean) {
 
 @Composable
 private fun TailnetHeader() {
-    val typography = DuduTypography.current
-    val colors = DuduColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
-        DuduText(
-            stringResource(R.string.settings_tailnet_header),
-            style = typography.labelSmall,
-            color = colors.textMuted,
-        )
-        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
-        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
-    }
+    DuduSectionHeader(stringResource(R.string.settings_tailnet_header))
 }
 
 @Composable

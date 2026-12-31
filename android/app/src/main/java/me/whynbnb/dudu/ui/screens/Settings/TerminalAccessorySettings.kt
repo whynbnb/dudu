@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import me.whynbnb.dudu.R
@@ -47,9 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,6 +63,7 @@ import androidx.compose.ui.window.PopupProperties
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduCard
 import me.whynbnb.dudu.ui.components.DuduSegmentedControl
 import me.whynbnb.dudu.ui.components.DuduText
@@ -78,6 +78,7 @@ import me.whynbnb.dudu.ui.terminal.ResolvedAccessoryEntry
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import kotlin.math.roundToInt
 
@@ -130,12 +131,7 @@ internal fun TerminalSettings(
     }
     val density = LocalDensity.current
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
-        DuduText(stringResource(R.string.settings_terminal_header), style = typography.labelSmall, color = colors.textMuted)
-        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
-        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
-    }
+    DuduSectionHeader(stringResource(R.string.settings_terminal_header))
     Spacer(modifier = Modifier.height(12.dp))
 
     Column(
@@ -302,9 +298,9 @@ internal fun TerminalSettings(
                     Column(
                         modifier = Modifier
                             .widthIn(min = with(density) { anchorBounds.width.toDp() })
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(DuduShapes.large)
                             .background(colors.surface)
-                            .border(1.dp, colors.border.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                            .border(1.dp, colors.border.copy(alpha = 0.7f), DuduShapes.large)
                             .padding(vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
@@ -860,6 +856,7 @@ internal fun DuduCommandsEditorSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(DuduShapes.sheet)
                     .background(colors.surfaceVariant)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -1046,6 +1043,7 @@ internal fun AccessoryLayoutEditorSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.82f)
+                    .clip(DuduShapes.sheet)
                     .background(colors.surfaceVariant)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

@@ -21,8 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -41,6 +41,7 @@ import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.ProgramStatusMarker
 import me.whynbnb.dudu.ui.components.programStatusDescription
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 // Approximates the visible title width before the fixed-size tab ellipsizes it.
@@ -148,7 +149,7 @@ fun TerminalTabStrip(
                         .semantics { contentDescription = description }
                         .defaultMinSize(minHeight = 32.dp)
                         .widthIn(min = 44.dp, max = 160.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                        .clip(DuduShapes.small)
                         .background(
                             if (isActive) colors.accent.copy(alpha = 0.16f)
                             else Color.Transparent

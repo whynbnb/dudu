@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ import me.whynbnb.dudu.ui.terminal.TerminalInputView
 import me.whynbnb.dudu.ui.terminal.decodeCustomActionValue
 import me.whynbnb.dudu.ui.terminal.modifierStateForCustomAction
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import me.whynbnb.dudu.ui.theme.GhosttyTheme
 
@@ -437,8 +439,9 @@ internal fun DuduPrefixHints(
             modifier =
                 Modifier.fillMaxWidth()
                     .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .clip(DuduShapes.medium)
                     .background(colors.surface)
-                    .border(1.dp, colors.border)
+                    .border(1.dp, colors.border, DuduShapes.medium)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

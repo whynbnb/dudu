@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,8 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -45,10 +44,12 @@ import androidx.compose.ui.unit.sp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import me.whynbnb.dudu.ui.theme.GhosttyTheme
 import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
@@ -71,12 +72,7 @@ internal fun ThemeSelectorSection(
         availableThemes.associateWith { themeName -> GhosttyThemeRegistry.getTheme(context, themeName) }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
-        DuduText(stringResource(R.string.settings_theme_header), style = typography.labelSmall, color = colors.textMuted)
-        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
-        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
-    }
+    DuduSectionHeader(stringResource(R.string.settings_theme_header))
     Spacer(modifier = Modifier.height(12.dp))
 
     ThemeModePills(themeMode = themeMode, onThemeModeChanged = onThemeModeChanged)
@@ -122,7 +118,7 @@ private fun ThemeModePills(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(DuduShapes.small)
             .background(colors.surface),
     ) {
         ThemeMode.entries.forEach { mode ->

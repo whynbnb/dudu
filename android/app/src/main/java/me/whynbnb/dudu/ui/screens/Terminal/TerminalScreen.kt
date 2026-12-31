@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -73,6 +74,7 @@ import me.whynbnb.dudu.ui.terminal.decodeCustomActionValue
 import me.whynbnb.dudu.ui.terminal.modifierStateForCustomAction
 import me.whynbnb.dudu.ui.terminal.toGhosttyKey
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
 import me.whynbnb.dudu.ui.theme.resolveActiveThemeName
@@ -132,8 +134,9 @@ private fun NewTabHostPicker(
         Column(
             modifier =
                 Modifier.width(320.dp)
+                    .clip(DuduShapes.dialog)
                     .background(colors.background)
-                    .border(1.dp, colors.border)
+                    .border(1.dp, colors.border, DuduShapes.dialog)
                     .padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {

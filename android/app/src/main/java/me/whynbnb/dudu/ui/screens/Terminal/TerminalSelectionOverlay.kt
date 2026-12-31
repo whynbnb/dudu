@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ import me.whynbnb.dudu.ui.terminal.TerminalSelection
 import me.whynbnb.dudu.ui.terminal.TerminalSelectionHandle
 import me.whynbnb.dudu.ui.terminal.TerminalSelectionState
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -94,9 +96,10 @@ internal fun TerminalSelectionOverlay(
         modifier =
             Modifier.offset { IntOffset(menuX, menuY) }
                 .onGloballyPositioned { onMenuSizeChange(it.size) }
+                .clip(DuduShapes.medium)
                 .background(colors.background)
-                .border(1.dp, colors.border)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .border(1.dp, colors.border, DuduShapes.medium)
+                .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

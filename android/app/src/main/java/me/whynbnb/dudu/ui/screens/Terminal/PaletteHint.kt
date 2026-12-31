@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 /**
@@ -26,8 +28,9 @@ fun PaletteHint(key: String, label: String) {
     ) {
         Box(
             modifier = Modifier
-                .border(1.dp, colors.border)
-                .padding(horizontal = 5.dp, vertical = 1.dp),
+                .clip(DuduShapes.small)
+                .border(1.dp, colors.border, DuduShapes.small)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         ) {
             DuduText(key, style = typography.labelSmall, color = colors.textSecondary)
         }

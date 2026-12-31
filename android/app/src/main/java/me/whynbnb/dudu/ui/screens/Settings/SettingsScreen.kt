@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.screens.Keys.KeysContent
@@ -141,10 +142,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DuduText("$ ", style = typography.headline, color = colors.textMuted)
-                        DuduText(stringResource(R.string.settings_title), style = typography.headline)
-                    }
+                    DuduText(stringResource(R.string.settings_title), style = typography.headline)
                     DuduButton(
                         onClick = onBack,
                         variant = DuduButtonVariant.Ghost,
@@ -318,16 +316,7 @@ private fun GeneralSettings(
     Spacer(modifier = Modifier.height(16.dp))
     FontSelectorSection(currentFont = currentFont, onFontSelected = onFontSelected)
     Spacer(modifier = Modifier.height(16.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
-        DuduText(
-            stringResource(R.string.settings_security_header),
-            style = typography.labelSmall,
-            color = colors.textMuted,
-        )
-        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
-        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
-    }
+    DuduSectionHeader(stringResource(R.string.settings_security_header))
     Spacer(modifier = Modifier.height(12.dp))
     Row(
         modifier = Modifier.fillMaxWidth(),

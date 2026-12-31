@@ -7,27 +7,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.ui.theme.DuduColors
-import me.whynbnb.dudu.ui.theme.DuduTypography
+import me.whynbnb.dudu.ui.theme.DuduShapes
 
 enum class DuduButtonVariant {
     Filled,
@@ -53,7 +50,7 @@ fun DuduButtonSurface(
     content: @Composable () -> Unit,
 ) {
     val colors = DuduColors.current
-    val shape = RectangleShape
+    val shape = DuduShapes.button
 
     val background: Color = when {
         !enabled -> colors.disabledSurface
@@ -100,17 +97,8 @@ fun DuduButton(
     onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-
-    val bracketColor: Color = when {
-        !enabled -> colors.disabledText
-        variant == DuduButtonVariant.Filled -> colors.onAccent
-        borderColor != null -> borderColor
-        else -> colors.accent
-    }
 
     val semanticsModifier = Modifier.semantics {
         if (testTag != null) {
@@ -138,17 +126,8 @@ fun DuduButton(
         borderColor = borderColor,
         contentPadding = contentPadding,
     ) {
-        if (bracketed) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                DuduText("[", style = typography.label, color = bracketColor)
-                content()
-                DuduText("]", style = typography.label, color = bracketColor)
-            }
-        } else {
-            content()
-        }
+        // Keep the parameter for API compatibility, but render plain labels instead
+        // of wrapping every action in literal ASCII brackets.
+        content()
     }
 }

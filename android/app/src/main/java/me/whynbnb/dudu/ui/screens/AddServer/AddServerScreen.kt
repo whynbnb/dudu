@@ -48,6 +48,7 @@ import me.whynbnb.dudu.service.tailnet.looksLikeTailnetHost
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduSegmentedControl
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
@@ -116,7 +117,6 @@ fun AddServerScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            DuduText("$ ", style = typography.headline, color = colors.textMuted)
             DuduText(
                 when {
                     form.id != null -> stringResource(R.string.add_server_title_edit)
@@ -489,14 +489,7 @@ private fun SectionDivider() {
 
 @Composable
 internal fun SectionHeader(label: String) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        DuduText("── ", style = typography.labelSmall, color = colors.textMuted)
-        DuduText(label, style = typography.labelSmall, color = colors.textMuted)
-        DuduText(" ", style = typography.labelSmall, color = colors.textMuted)
-        Box(modifier = Modifier.height(1.dp).background(colors.textMuted).fillMaxWidth())
-    }
+    DuduSectionHeader(label)
 }
 
 @Composable

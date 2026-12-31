@@ -30,7 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -41,6 +41,7 @@ import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -205,11 +206,13 @@ fun FileBrowserScreen(
                                         ) {
                                             Column(
                                                 modifier =
-                                                    Modifier.background(
+                                                    Modifier
+                                                        .clip(DuduShapes.medium)
+                                                        .background(
                                                             colors.background,
-                                                            RectangleShape,
+                                                            DuduShapes.medium,
                                                         )
-                                                        .border(1.dp, colors.border, RectangleShape)
+                                                        .border(1.dp, colors.border, DuduShapes.medium)
                                                         .padding(4.dp),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
@@ -325,8 +328,10 @@ fun FileBrowserScreen(
                         ) {
                             Column(
                                 modifier =
-                                    Modifier.background(colors.background, RectangleShape)
-                                        .border(1.dp, colors.border, RectangleShape)
+                                    Modifier
+                                        .clip(DuduShapes.medium)
+                                        .background(colors.background, DuduShapes.medium)
+                                        .border(1.dp, colors.border, DuduShapes.medium)
                                         .padding(4.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {

@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,10 +64,12 @@ import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
 import me.whynbnb.dudu.ui.components.DuduDialog
+import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.components.TuiBadge
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -151,10 +154,7 @@ fun ServerListScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DuduText("$ ", style = typography.headline, color = colors.textMuted)
-                    DuduText("dudu", style = typography.headline)
-                }
+                DuduText("dudu", style = typography.headline)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!isSearchVisible && hosts.isNotEmpty()) {
@@ -322,25 +322,7 @@ fun ServerListScreen(
 
 @Composable
 private fun SectionHeader(label: String) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.border),
-        )
-        DuduText(
-            "── $label",
-            style = typography.labelSmall,
-            color = colors.textSecondary,
-            modifier = Modifier.background(colors.background),
-        )
-    }
+    DuduSectionHeader(label)
 }
 
 @Composable
@@ -377,6 +359,7 @@ private fun LocalShellCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(114.dp)
+            .clip(DuduShapes.card)
             .combinedClickable(onClick = onOpen),
         background = colors.surfaceVariant,
         border = if (isOpen) colors.success else colors.border,
@@ -449,7 +432,7 @@ private fun HostCard(
     val maxSwipePx = with(density) { 132.dp.toPx() }
     val disconnectThresholdPx = with(density) { 72.dp.toPx() }
     val swipeOffsetX = remember(host.id) { Animatable(0f) }
-    val hostLabel = "> ${host.transport.endpoint(host.username, host.host, host.port)}"
+    val hostLabel = host.transport.endpoint(host.username, host.host, host.port)
 
     LaunchedEffect(isConnected) {
         if (!isConnected) {
@@ -512,7 +495,8 @@ private fun HostCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 114.dp)
-                .height(IntrinsicSize.Min),
+                .height(IntrinsicSize.Min)
+                .clip(DuduShapes.card),
         ) {
             if (isConnected) {
                 Box(
@@ -562,6 +546,7 @@ private fun HostCard(
                 DuduCard(
                     modifier = Modifier
                         .fillMaxSize()
+                        .clip(DuduShapes.card)
                         .combinedClickable(
                             onClick = onConnect,
                             onLongClick = onLongPress,
