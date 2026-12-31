@@ -29,6 +29,19 @@ multi-session tabs, and encrypted local backups. It is a fork of
 [jossephus](https://github.com/jossephus) and retains the MIT license in
 [LICENSE](./LICENSE).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><a href="./docs/images/server-list.png"><img src="./docs/images/server-list.png" alt="Server list dark" width="260" /></a><br/>Server list (dark)</td>
+    <td align="center"><a href="./docs/images/server-list-light.png"><img src="./docs/images/server-list-light.png" alt="Server list light" width="260" /></a><br/>Server list (light)</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="./docs/images/add-server.png"><img src="./docs/images/add-server.png" alt="Add server" width="260" /></a><br/>Add server</td>
+    <td align="center"><a href="./docs/images/settings.png"><img src="./docs/images/settings.png" alt="Settings" width="260" /></a><br/>Settings</td>
+  </tr>
+</table>
+
 ## Development
 
 Dudu uses [mise](https://mise.jdx.dev/) for tooling and tasks. You also need an

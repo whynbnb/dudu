@@ -25,6 +25,19 @@
 
 Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、多会话标签以及本地加密备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
 
+## 截图
+
+<table>
+  <tr>
+    <td align="center"><a href="./docs/images/server-list.png"><img src="./docs/images/server-list.png" alt="服务器列表深色" width="260" /></a><br/>服务器列表（深色）</td>
+    <td align="center"><a href="./docs/images/server-list-light.png"><img src="./docs/images/server-list-light.png" alt="服务器列表浅色" width="260" /></a><br/>服务器列表（浅色）</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="./docs/images/add-server.png"><img src="./docs/images/add-server.png" alt="添加服务器" width="260" /></a><br/>添加服务器</td>
+    <td align="center"><a href="./docs/images/settings.png"><img src="./docs/images/settings.png" alt="设置" width="260" /></a><br/>设置</td>
+  </tr>
+</table>
+
 ## 开发
 
 Dudu 使用 [mise](https://mise.jdx.dev/) 管理工具链和任务。你还需要在本机安装 Android SDK 和 NDK（使用 Android Studio 即可）；完整配置说明见 [中文开发指南](./docs/zh/development.md) 或 [English development guide](./docs/en/development.md)。
