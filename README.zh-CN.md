@@ -1,0 +1,47 @@
+<p align="center">
+  <a href="./README.md">English</a>
+</p>
+
+<p align="center">
+  <img src="./assets/logo.png" alt="Dudu logo" width="48" height="48" />
+</p>
+
+<h1 align="center">Dudu</h1>
+
+> Vibe Coding维护（DeepSeek Flash V4.1 1214 / OpenCode / HITL）
+
+<p align="center">
+  一个现代化的原生 Android SSH 客户端，由 libghostty 驱动。
+</p>
+
+<p align="center">
+  <a href="https://github.com/whynbnb/dudu/releases/latest">下载</a> ·
+  <a href="https://github.com/whynbnb/dudu/releases">发布版本</a> ·
+  <a href="./docs/en/README.md">English Docs</a> ·
+  <a href="./docs/zh/README.md">中文文档</a>
+</p>
+
+---
+
+Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、多会话标签以及本地加密备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
+
+## 开发
+
+Dudu 使用 [mise](https://mise.jdx.dev/) 管理工具链和任务。你还需要在本机安装 Android SDK 和 NDK（使用 Android Studio 即可）；完整配置说明见 [中文开发指南](./docs/zh/development.md) 或 [English development guide](./docs/en/development.md)。
+
+```sh
+mise install
+mise run check
+mise run build   # 原生 JNI 库
+mise run apk     # debug APK
+```
+
+其他任务：`mise run app`、`mise run test`、`mise run fmt`、`mise run lint`。
+
+Debug APK 输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。
+
+## 文档
+
+- [文档索引](./docs/README.md)
+- [English](./docs/en/README.md)
+- [中文](./docs/zh/README.md)

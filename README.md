@@ -1,8 +1,14 @@
 <p align="center">
+  <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <img src="./assets/logo.png" alt="Dudu logo" width="48" height="48" />
 </p>
 
 <h1 align="center">Dudu</h1>
+
+> Vibe Coding maintained (DeepSeek Flash V4.1 1214 / OpenCode / HITL)
 
 <p align="center">
   A modern, native Android SSH client powered by libghostty.
