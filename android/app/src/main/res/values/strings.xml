@@ -308,6 +308,7 @@
     <string name="terminal_toolbox_accessory">keys</string>
     <string name="terminal_toolbox_float">float</string>
     <string name="terminal_toolbox_clipboard">clipboard</string>
+    <string name="terminal_toolbox_tab_strip">tab bar</string>
     <string name="terminal_clipboard_history_label">clipboard history</string>
     <string name="clipboard_history_title">clipboard</string>
     <string name="clipboard_history_current">current clipboard</string>
@@ -450,6 +451,8 @@
     <string name="settings_tab_interface">tab interface</string>
     <string name="settings_tab_mode_palette">palette</string>
     <string name="settings_tab_mode_strip">tab strip</string>
+    <string name="settings_hide_tab_strip">fold tab strip into floating key</string>
+    <string name="settings_hide_tab_strip_hint">hide the top tab strip and switch tabs from the floating key panel</string>
     <string name="settings_session_picker">session picker</string>
     <string name="settings_session_picker_hint">how tmux and zmx sessions are chosen when you open a host</string>
     <string name="settings_session_picker_panel">panel</string>

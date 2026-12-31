@@ -72,6 +72,45 @@ internal fun statusLabel(status: SessionStatus): String = when (status) {
 }
 
 /**
+ * Shared display labels for terminal tabs, accounting for terminal titles and
+ * duplicate-title disambiguation.
+ */
+@Composable
+internal fun rememberTerminalTabLabels(tabs: List<TabSession>): List<String> {
+    val terminalTitles = tabs.map { tab ->
+        val title by remember(tab) {
+            tab.sessionState.map { it.title?.takeIf(String::isNotBlank) }
+        }.collectAsStateWithLifecycle(initialValue = null)
+        title
+    }
+    val overrides = tabs.map { tab ->
+        val override by tab.titleOverride.collectAsStateWithLifecycle()
+        override?.takeIf(String::isNotBlank)
+    }
+    val titles = tabs.indices.map { overrides[it] ?: terminalTitles[it] }
+    val titlePrefixCounts = titles
+        .filterNotNull()
+        .groupingBy { it.take(TAB_TITLE_COLLISION_PREFIX_LENGTH) }
+        .eachCount()
+    return tabs.indices.map { index ->
+        val alias = terminalTabDisplayLabel(tabs[index])
+        val title = titles[index]
+        when {
+            title == null -> alias
+            titlePrefixCounts.getValue(title.take(TAB_TITLE_COLLISION_PREFIX_LENGTH)) == 1 -> title
+            // A browser-named tab's alias is that same name (e.g. two panes of one Rex
+            // window). Number them: the terminal's own title can be stale, left behind
+            // by a program that has since exited.
+            overrides[index] != null -> {
+                val position = overrides.take(index + 1).count { it == title }
+                if (position > 1) "$title · $position" else title
+            }
+            else -> "$alias · $title"
+        }
+    }
+}
+
+/**
  * Always-visible global top tab strip for strip mode.
  *
  * On regular widths it renders a scrollable row of tabs. On narrow phone
@@ -89,40 +128,10 @@ fun TerminalTabStrip(
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
-    val terminalTitles = tabs.map { tab ->
-        val title by remember(tab) {
-            tab.sessionState.map { it.title?.takeIf(String::isNotBlank) }
-        }.collectAsStateWithLifecycle(initialValue = null)
-        title
-    }
-    val overrides = tabs.map { tab ->
-        val override by tab.titleOverride.collectAsStateWithLifecycle()
-        override?.takeIf(String::isNotBlank)
-    }
-    val titles = tabs.indices.map { overrides[it] ?: terminalTitles[it] }
+    val labels = rememberTerminalTabLabels(tabs)
     val programStatuses = tabs.map { tab ->
         val status by tab.programStatus.collectAsStateWithLifecycle(initialValue = null)
         status
-    }
-    val titlePrefixCounts = titles
-        .filterNotNull()
-        .groupingBy { it.take(TAB_TITLE_COLLISION_PREFIX_LENGTH) }
-        .eachCount()
-    val labels = tabs.indices.map { index ->
-        val alias = terminalTabDisplayLabel(tabs[index])
-        val title = titles[index]
-        when {
-            title == null -> alias
-            titlePrefixCounts.getValue(title.take(TAB_TITLE_COLLISION_PREFIX_LENGTH)) == 1 -> title
-            // A browser-named tab's alias is that same name (e.g. two panes of one Rex
-            // window). Number them: the terminal's own title can be stale, left behind
-            // by a program that has since exited.
-            overrides[index] != null -> {
-                val position = overrides.take(index + 1).count { it == title }
-                if (position > 1) "$title · $position" else title
-            }
-            else -> "$alias · $title"
-        }
     }
 
     BoxWithConstraints(

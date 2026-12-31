@@ -97,6 +97,8 @@ internal fun TerminalConnectedContent(
     floatingToolboxY: Float,
     onFloatingToolboxPositionChange: (Float, Float) -> Unit,
     onSetFloatingControlsMode: (Boolean) -> Unit,
+    tabStripHidden: Boolean,
+    onTabStripHiddenChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -113,6 +115,12 @@ internal fun TerminalConnectedContent(
     val clipboardHistoryEnabled by settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
     val clipboardHistory by clipboardHistoryRepo.entries.collectAsStateWithLifecycle()
     var currentClipboardText by remember { mutableStateOf<String?>(null) }
+    val tabLabels = rememberTerminalTabLabels(tabs)
+    val tabItems =
+        remember(tabs, tabLabels) {
+            tabs.mapIndexed { index, tab -> FloatingTabItem(tab.id, tabLabels[index]) }
+        }
+    val effectiveTabStripHidden = tabStripHidden && floatingToolboxEnabled
     LaunchedEffect(sessionState.handle, activeTabId) {
         ui.clearSelection()
         menuSize = IntSize.Zero
@@ -352,7 +360,12 @@ internal fun TerminalConnectedContent(
                     savedX = floatingToolboxX,
                     savedY = floatingToolboxY,
                     onPositionChange = onFloatingToolboxPositionChange,
-                    tabCount = tabs.size,
+                    tabItems = tabItems,
+                    activeTabId = activeTabId,
+                    tabStripVisible = tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden,
+                    showTabStripToggle = tabMode == TerminalTabMode.Strip,
+                    onSetTabStripHidden = onTabStripHiddenChanged,
+                    onSelectTab = { id -> vm.selectTab(id) },
                     selectedTab = selectedTab,
                     accessoryBarHidden = accessoryBarHidden,
                     floatingControlsMode = floatingControlsMode,
@@ -402,7 +415,7 @@ internal fun TerminalConnectedContent(
         ) {
             if (floatingControlsMode) {
                 content(Modifier.fillMaxSize())
-                if (tabMode == TerminalTabMode.Strip) {
+                if (tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden) {
                     Box(
                         modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
                     ) {
@@ -430,7 +443,7 @@ internal fun TerminalConnectedContent(
                 toolbox()
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    if (tabMode == TerminalTabMode.Strip) {
+                    if (tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden) {
                         tabStrip()
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

@@ -47,6 +47,9 @@ class SettingsRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true))
     val floatingControlsMode: StateFlow<Boolean> = _floatingControlsMode.asStateFlow()
 
+    private val _tabStripHidden = MutableStateFlow(prefs.getBoolean(KEY_TAB_STRIP_HIDDEN, false))
+    val tabStripHidden: StateFlow<Boolean> = _tabStripHidden.asStateFlow()
+
     private val _floatingToolboxX =
         MutableStateFlow(
             prefs.getFloat(KEY_FLOATING_TOOLBOX_X, DEFAULT_FLOATING_TOOLBOX_X).coerceIn(0f, 1f),
@@ -167,6 +170,11 @@ class SettingsRepository(context: Context) {
     fun setFloatingControlsMode(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_FLOATING_CONTROLS_MODE, enabled).apply()
         _floatingControlsMode.value = enabled
+    }
+
+    fun setTabStripHidden(hidden: Boolean) {
+        prefs.edit().putBoolean(KEY_TAB_STRIP_HIDDEN, hidden).apply()
+        _tabStripHidden.value = hidden
     }
 
     fun setFloatingToolboxPosition(x: Float, y: Float) {
@@ -324,6 +332,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_SHOW_CUSTOM_ACTIONS_FAB = "show_custom_actions_fab"
         private const val KEY_FLOATING_TOOLBOX_ENABLED = "floating_toolbox_enabled"
         private const val KEY_FLOATING_CONTROLS_MODE = "floating_controls_mode"
+        private const val KEY_TAB_STRIP_HIDDEN = "tab_strip_hidden"
         private const val KEY_FLOATING_TOOLBOX_X = "floating_toolbox_x"
         private const val KEY_FLOATING_TOOLBOX_Y = "floating_toolbox_y"
         const val DEFAULT_FLOATING_TOOLBOX_X = 0.94f

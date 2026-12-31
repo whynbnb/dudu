@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -80,6 +81,8 @@ import kotlin.math.roundToInt
 
 private val FloatingKeySize = 38.dp
 
+internal data class FloatingTabItem(val id: String, val label: String)
+
 /**
  * Small draggable key that opens a floating panel of terminal controls.
  *
@@ -95,7 +98,12 @@ internal fun TerminalFloatingToolbox(
     savedY: Float,
     onPositionChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
-    tabCount: Int,
+    tabItems: List<FloatingTabItem>,
+    activeTabId: String?,
+    tabStripVisible: Boolean,
+    showTabStripToggle: Boolean,
+    onSetTabStripHidden: (Boolean) -> Unit,
+    onSelectTab: (String) -> Unit,
     selectedTab: ConnectionTab,
     accessoryBarHidden: Boolean,
     floatingControlsMode: Boolean,
@@ -124,6 +132,7 @@ internal fun TerminalFloatingToolbox(
     var positionY by remember { mutableFloatStateOf(savedY.coerceIn(0f, 1f)) }
     var expanded by remember { mutableStateOf(filteredActions != null) }
     var selectedGroupKey by remember { mutableStateOf<String?>(null) }
+    var tabListExpanded by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
 
@@ -138,6 +147,13 @@ internal fun TerminalFloatingToolbox(
         if (filteredActions != null) {
             expanded = true
             selectedGroupKey = null
+            tabListExpanded = false
+        }
+    }
+
+    LaunchedEffect(expanded) {
+        if (!expanded) {
+            tabListExpanded = false
         }
     }
 
@@ -277,14 +293,91 @@ internal fun TerminalFloatingToolbox(
                         )
                     }
 
+                    if (tabItems.isNotEmpty()) {
+                        val activeTab =
+                            tabItems.firstOrNull { it.id == activeTabId } ?: tabItems.first()
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(DuduShapes.small)
+                                    .background(colors.surfaceVariant)
+                                    .clickable { tabListExpanded = !tabListExpanded }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                DuduText(
+                                    text = activeTab.label,
+                                    style = typography.labelSmall,
+                                    color = colors.accent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                DuduText(
+                                    text = "${tabItems.size}",
+                                    style = typography.labelSmall,
+                                    color = colors.textMuted,
+                                )
+                                DuduText(
+                                    text = if (tabListExpanded) "▴" else "▾",
+                                    style = typography.labelSmall,
+                                    color = colors.textMuted,
+                                )
+                            }
+                            if (tabListExpanded) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    tabItems.forEach { tab ->
+                                        val isActive = tab.id == activeTabId
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(DuduShapes.small)
+                                                .background(
+                                                    if (isActive) colors.accent.copy(alpha = 0.16f)
+                                                    else Color.Transparent,
+                                                )
+                                                .clickable {
+                                                    tabListExpanded = false
+                                                    expanded = false
+                                                    selectedGroupKey = null
+                                                    onSelectTab(tab.id)
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            DuduText(
+                                                text = tab.label,
+                                                style = typography.labelSmall,
+                                                color = if (isActive) colors.accent else colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (isActive) {
+                                                DuduText(
+                                                    text = "✓",
+                                                    style = typography.labelSmall,
+                                                    color = colors.accent,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         ToolboxChip(
                             label =
-                                if (tabCount > 0) {
-                                    "${stringResource(R.string.tabs_header)} $tabCount"
+                                if (tabItems.isNotEmpty()) {
+                                    "${stringResource(R.string.tabs_header)} ${tabItems.size}"
                                 } else {
                                     stringResource(R.string.tabs_header)
                                 },
@@ -302,6 +395,13 @@ internal fun TerminalFloatingToolbox(
                                 onNewSession()
                             },
                         )
+                        if (showTabStripToggle) {
+                            ToolboxChip(
+                                label = stringResource(R.string.terminal_toolbox_tab_strip),
+                                active = tabStripVisible,
+                                onClick = { onSetTabStripHidden(tabStripVisible) },
+                            )
+                        }
                         ToolboxChip(
                             label =
                                 stringResource(

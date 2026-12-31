@@ -171,6 +171,7 @@ fun ApplicationNavController() {
                 settingsRepo.floatingToolboxEnabled.collectAsStateWithLifecycle()
             val floatingControlsMode by
                 settingsRepo.floatingControlsMode.collectAsStateWithLifecycle()
+            val tabStripHidden by settingsRepo.tabStripHidden.collectAsStateWithLifecycle()
             val accessoryOneShotModifiers by
                 settingsRepo.accessoryOneShotModifiers.collectAsStateWithLifecycle()
             val customKeyGroups by
@@ -212,6 +213,7 @@ fun ApplicationNavController() {
                 hideAccessoryBar = hideAccessoryBar,
                 floatingToolboxEnabled = floatingToolboxEnabled,
                 floatingControlsMode = floatingControlsMode,
+                tabStripHidden = tabStripHidden,
                 accessoryOneShotModifiers = accessoryOneShotModifiers,
                 currentTerminalCustomKeyGroups = customKeyGroups,
                 showCustomActionsFab = showCustomActionsFab,
@@ -249,6 +251,7 @@ fun ApplicationNavController() {
                 onHideAccessoryBarChanged = settingsRepo::setHideAccessoryBar,
                 onFloatingToolboxEnabledChanged = settingsRepo::setFloatingToolboxEnabled,
                 onFloatingControlsModeChanged = settingsRepo::setFloatingControlsMode,
+                onTabStripHiddenChanged = settingsRepo::setTabStripHidden,
                 onAccessoryOneShotModifiersChanged = settingsRepo::setAccessoryOneShotModifiers,
                 currentTerminalFontSize = terminalFontSize,
                 onTerminalFontSizeChanged = settingsRepo::setTerminalFontSize,

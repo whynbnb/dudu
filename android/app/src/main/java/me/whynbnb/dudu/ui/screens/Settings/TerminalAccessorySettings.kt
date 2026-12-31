@@ -108,6 +108,8 @@ internal fun TerminalSettings(
     onEditDuduCommands: () -> Unit = {},
     currentTabMode: TerminalTabMode = TerminalTabMode.Strip,
     onTabModeChanged: (TerminalTabMode) -> Unit = {},
+    tabStripHidden: Boolean = false,
+    onTabStripHiddenChanged: (Boolean) -> Unit = {},
     currentSessionPickerStyle: SessionPickerStyle = SessionPickerStyle.Panel,
     onSessionPickerStyleChanged: (SessionPickerStyle) -> Unit = {},
     localShellEnabled: Boolean = false,
@@ -258,6 +260,27 @@ internal fun TerminalSettings(
                             }
                         }
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        DuduText(stringResource(R.string.settings_hide_tab_strip), style = typography.label)
+                        DuduText(
+                            stringResource(R.string.settings_hide_tab_strip_hint),
+                            style = typography.bodySmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                    DuduSwitch(
+                        checked = tabStripHidden,
+                        onCheckedChange = onTabStripHiddenChanged,
+                    )
                 }
             }
         }

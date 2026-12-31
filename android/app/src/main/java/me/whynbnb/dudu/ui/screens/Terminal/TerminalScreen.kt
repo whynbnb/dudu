@@ -255,6 +255,7 @@ fun TerminalScreen(
     val floatingControlsMode by settingsRepo.floatingControlsMode.collectAsStateWithLifecycle()
     val floatingToolboxX by settingsRepo.floatingToolboxX.collectAsStateWithLifecycle()
     val floatingToolboxY by settingsRepo.floatingToolboxY.collectAsStateWithLifecycle()
+    val tabStripHidden by settingsRepo.tabStripHidden.collectAsStateWithLifecycle()
     val accessoryOneShotModifiers by
         settingsRepo.accessoryOneShotModifiers.collectAsStateWithLifecycle()
     val currentTerminalCustomKeyGroups by
@@ -751,6 +752,8 @@ fun TerminalScreen(
                     floatingToolboxY = floatingToolboxY,
                     onFloatingToolboxPositionChange = settingsRepo::setFloatingToolboxPosition,
                     onSetFloatingControlsMode = settingsRepo::setFloatingControlsMode,
+                    tabStripHidden = tabStripHidden,
+                    onTabStripHiddenChanged = settingsRepo::setTabStripHidden,
                     modifier = screenInsetsModifier,
                 )
             } else {
