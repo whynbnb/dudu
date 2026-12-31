@@ -4,6 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -297,9 +303,6 @@ internal fun TerminalConnectedContent(
                     onCopySelection = ::copySelection,
                     onPaste = { pasteClipboard() },
                     requestInputFocus = requestInputFocus,
-                    showAccessoryBarHandle =
-                        accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
-                    onShowAccessoryBar = { onSetAccessoryBarHidden(false) },
                     modifier = contentModifier,
                 )
             }
@@ -366,10 +369,18 @@ internal fun TerminalConnectedContent(
                         tabStrip()
                     }
                 }
-                if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
+                AnimatedVisibility(
+                    visible = !accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
+                    enter =
+                        fadeIn(tween(160)) +
+                            slideInVertically(tween(220)) { height -> height / 3 },
+                    exit =
+                        fadeOut(tween(120)) +
+                            slideOutVertically(tween(180)) { height -> height / 3 },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                ) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .background(colors.background.copy(alpha = 0.88f)),
                     ) {

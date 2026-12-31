@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,8 +39,6 @@ import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.service.terminal.SessionState
 import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.service.terminal.TerminalSnapshot
-import me.whynbnb.dudu.ui.components.DuduButton
-import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.terminal.DuduKeyBindings
 import me.whynbnb.dudu.ui.terminal.GhosttyKeyAction
@@ -77,8 +74,6 @@ internal fun TerminalViewport(
     onCopySelection: () -> Unit,
     onPaste: () -> Unit,
     requestInputFocus: () -> Unit,
-    showAccessoryBarHandle: Boolean = false,
-    onShowAccessoryBar: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -182,25 +177,6 @@ internal fun TerminalViewport(
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(),
         )
 
-        if (showAccessoryBarHandle) {
-            DuduButton(
-                onClick = onShowAccessoryBar,
-                variant = DuduButtonVariant.Ghost,
-                bracketed = true,
-                borderColor = DuduColors.current.textMuted,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                modifier =
-                    Modifier.align(Alignment.TopStart)
-                        .padding(start = 8.dp, top = 6.dp)
-                        .alpha(0.7f),
-            ) {
-                DuduText(
-                    stringResource(R.string.terminal_restore_accessory_bar),
-                    style = DuduTypography.current.labelSmall,
-                    color = DuduColors.current.textMuted,
-                )
-            }
-        }
     }
 }
 

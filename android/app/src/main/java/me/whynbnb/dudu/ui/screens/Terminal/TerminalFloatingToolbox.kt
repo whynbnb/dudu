@@ -1,5 +1,17 @@
 package me.whynbnb.dudu.ui.screens.Terminal
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -109,6 +123,8 @@ internal fun TerminalFloatingToolbox(
     var positionY by remember { mutableFloatStateOf(savedY.coerceIn(0f, 1f)) }
     var expanded by remember { mutableStateOf(filteredActions != null) }
     var selectedGroupKey by remember { mutableStateOf<String?>(null) }
+    var pressed by remember { mutableStateOf(false) }
+    var isDragging by remember { mutableStateOf(false) }
 
     val currentOnPositionChange by rememberUpdatedState(onPositionChange)
     val currentOnClearFilter by rememberUpdatedState(onClearFilter)
@@ -146,6 +162,44 @@ internal fun TerminalFloatingToolbox(
         )
     val maxPanelHeight =
         with(density) { ((containerSize.height - marginPx * 2).coerceAtLeast(160f)).toDp() }
+    val panelTransformOrigin = TransformOrigin(if (preferLeft) 1f else 0f, 0.5f)
+    val keyScale by animateFloatAsState(
+        targetValue =
+            when {
+                pressed -> 0.88f
+                isDragging -> 1.12f
+                expanded -> 1.05f
+                else -> 1f
+            },
+        animationSpec =
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+        label = "floatingKeyScale",
+    )
+    val keyAlpha by animateFloatAsState(
+        targetValue = if (pressed || isDragging || expanded) 1f else 0.86f,
+        animationSpec = tween(220),
+        label = "floatingKeyAlpha",
+    )
+    val keyBackground by animateColorAsState(
+        targetValue = if (expanded) colors.surface else colors.surface.copy(alpha = 0.80f),
+        animationSpec = tween(180),
+        label = "floatingKeyBackground",
+    )
+    val keyBorder by animateColorAsState(
+        targetValue =
+            if (expanded) colors.accent.copy(alpha = 0.65f)
+            else colors.border.copy(alpha = 0.55f),
+        animationSpec = tween(180),
+        label = "floatingKeyBorder",
+    )
+    val keyIconColor by animateColorAsState(
+        targetValue = if (expanded) colors.accent else colors.textSecondary,
+        animationSpec = tween(180),
+        label = "floatingKeyIcon",
+    )
 
     Box(modifier = modifier.onSizeChanged { containerSize = it }) {
         if (expanded) {
@@ -162,14 +216,39 @@ internal fun TerminalFloatingToolbox(
             )
         }
 
-        if (expanded) {
-            Box(
-                modifier = Modifier
+        AnimatedVisibility(
+            visible = expanded,
+            enter =
+                fadeIn(tween(160)) +
+                    scaleIn(
+                        initialScale = 0.9f,
+                        transformOrigin = panelTransformOrigin,
+                        animationSpec = tween(190),
+                    ),
+            exit =
+                fadeOut(tween(120)) +
+                    scaleOut(
+                        targetScale = 0.9f,
+                        transformOrigin = panelTransformOrigin,
+                        animationSpec = tween(140),
+                    ),
+            modifier =
+                Modifier
                     .offset { IntOffset(panelX.roundToInt(), panelY.roundToInt()) }
                     .onSizeChanged { panelSize = it }
-                    .alpha(if (panelSize.width > 0) 1f else 0f)
+                    .alpha(if (panelSize.width > 0) 1f else 0f),
+        ) {
+            Box(
+                modifier = Modifier
                     .widthIn(min = 200.dp, max = 256.dp)
                     .heightIn(max = maxPanelHeight)
+                    .animateContentSize(
+                        animationSpec =
+                            spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                    )
                     .clip(DuduShapes.large)
                     .background(colors.surface.copy(alpha = 0.97f))
                     .border(1.dp, colors.border.copy(alpha = 0.65f), DuduShapes.large)
@@ -340,16 +419,14 @@ internal fun TerminalFloatingToolbox(
             modifier = Modifier
                 .offset { IntOffset(keyX.roundToInt(), keyY.roundToInt()) }
                 .size(FloatingKeySize)
+                .graphicsLayer {
+                    scaleX = keyScale
+                    scaleY = keyScale
+                    alpha = keyAlpha
+                }
                 .clip(CircleShape)
-                .background(
-                    if (expanded) colors.surface else colors.surface.copy(alpha = 0.78f),
-                    CircleShape,
-                )
-                .border(
-                    1.dp,
-                    colors.border.copy(alpha = if (expanded) 0.7f else 0.55f),
-                    CircleShape,
-                )
+                .background(keyBackground, CircleShape)
+                .border(1.dp, keyBorder, CircleShape)
                 .semantics {
                     contentDescription = keyDescription
                     role = Role.Button
@@ -365,53 +442,68 @@ internal fun TerminalFloatingToolbox(
                 .pointerInput(maxX, maxY) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        var dragging = false
+                        pressed = true
+                        var didDrag = false
                         var total = Offset.Zero
                         val slop = viewConfiguration.touchSlop
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                if (!dragging) {
-                                    expanded = !expanded
-                                    if (!expanded) {
-                                        selectedGroupKey = null
-                                        currentOnClearFilter()
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change =
+                                    event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    if (!didDrag) {
+                                        expanded = !expanded
+                                        if (!expanded) {
+                                            selectedGroupKey = null
+                                            currentOnClearFilter()
+                                        }
+                                    } else {
+                                        currentOnPositionChange(positionX, positionY)
                                     }
-                                } else {
-                                    currentOnPositionChange(positionX, positionY)
+                                    break
                                 }
-                                break
-                            }
-                            val delta = change.positionChange()
-                            total += delta
-                            if (!dragging && total.getDistance() > slop) {
-                                dragging = true
-                                expanded = false
-                                selectedGroupKey = null
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                            if (dragging) {
-                                change.consume()
-                                if (maxX > 0f) {
-                                    positionX =
-                                        ((positionX * maxX + delta.x) / maxX).coerceIn(0f, 1f)
+                                val delta = change.positionChange()
+                                total += delta
+                                if (!didDrag && total.getDistance() > slop) {
+                                    didDrag = true
+                                    isDragging = true
+                                    pressed = false
+                                    expanded = false
+                                    selectedGroupKey = null
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
-                                if (maxY > 0f) {
-                                    positionY =
-                                        ((positionY * maxY + delta.y) / maxY).coerceIn(0f, 1f)
+                                if (didDrag) {
+                                    change.consume()
+                                    if (maxX > 0f) {
+                                        positionX =
+                                            ((positionX * maxX + delta.x) / maxX).coerceIn(0f, 1f)
+                                    }
+                                    if (maxY > 0f) {
+                                        positionY =
+                                            ((positionY * maxY + delta.y) / maxY).coerceIn(0f, 1f)
+                                    }
                                 }
                             }
+                        } finally {
+                            pressed = false
+                            isDragging = false
                         }
                     }
                 },
             contentAlignment = Alignment.Center,
         ) {
-            DuduText(
-                text = if (expanded) "×" else "⋯",
-                style = typography.label,
-                color = if (expanded) colors.textPrimary else colors.textSecondary,
-            )
+            Crossfade(
+                targetState = expanded,
+                animationSpec = tween(180),
+                label = "floatingKeyIcon",
+            ) { isExpanded ->
+                DuduText(
+                    text = if (isExpanded) "×" else "⋯",
+                    style = typography.label,
+                    color = keyIconColor,
+                )
+            }
         }
     }
 }
@@ -424,17 +516,26 @@ private fun ToolboxChip(
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    val backgroundColor by animateColorAsState(
+        targetValue = if (active) colors.accent.copy(alpha = 0.20f) else colors.surfaceVariant,
+        animationSpec = tween(160),
+        label = "toolboxChipBackground",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (active) colors.accent else colors.textPrimary,
+        animationSpec = tween(160),
+        label = "toolboxChipText",
+    )
     DuduButton(
         onClick = onClick,
         variant = DuduButtonVariant.Ghost,
-        backgroundColor =
-            if (active) colors.accent.copy(alpha = 0.18f) else colors.surfaceVariant,
+        backgroundColor = backgroundColor,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
     ) {
         DuduText(
             text = label,
             style = typography.labelSmall,
-            color = if (active) colors.accent else colors.textPrimary,
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

@@ -301,7 +301,6 @@
     <string name="terminal_hostkey_changed_warning">WARNING: host key changed!</string>
     <string name="terminal_hostkey_old">Old: %1$s</string>
     <string name="terminal_hostkey_new">New: %1$s</string>
-    <string name="terminal_restore_accessory_bar">keys ▾</string>
     <string name="terminal_toolbox_title">controls</string>
     <string name="terminal_toolbox_open">open terminal controls</string>
     <string name="terminal_toolbox_files">files</string>
@@ -459,7 +458,7 @@
     <string name="settings_bar_only_with_keyboard">show only with keyboard</string>
     <string name="settings_bar_only_with_keyboard_hint">hide the accessory bar while the on-screen keyboard is closed</string>
     <string name="settings_hide_accessory_bar">hide accessory bar</string>
-    <string name="settings_hide_accessory_bar_hint">hide the bottom key bar in the terminal; a small handle brings it back</string>
+    <string name="settings_hide_accessory_bar_hint">hide the bottom key bar in the terminal; bring it back from the floating key</string>
     <string name="settings_floating_toolbox">floating key</string>
     <string name="settings_floating_toolbox_hint">small draggable key that opens terminal controls; drag it anywhere and it stays there</string>
     <string name="settings_floating_controls_mode">floating display mode</string>
