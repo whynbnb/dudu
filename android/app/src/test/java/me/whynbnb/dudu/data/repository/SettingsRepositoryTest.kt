@@ -50,7 +50,7 @@ class SettingsRepositoryTest {
         assertEquals(SettingsRepository.DEFAULT_LIGHT_THEME, repo.lightThemeName.first())
         assertEquals(SettingsRepository.DEFAULT_THEME_MODE, repo.themeMode.first())
         assertEquals(SettingsRepository.DEFAULT_TERMINAL_FONT_SIZE, repo.terminalFontSize.first())
-        assertEquals(TerminalTabMode.Classic, repo.terminalTabMode.first())
+        assertEquals(TerminalTabMode.Strip, repo.terminalTabMode.first())
         assertEquals(SessionPickerStyle.Panel, repo.sessionPickerStyle.first())
         assertEquals(false, repo.appLockEnabled.first())
         assertEquals(true, repo.localShellEnabled.first())
@@ -69,7 +69,7 @@ class SettingsRepositoryTest {
 
         repo.setTheme("Dracula")
         repo.setLightTheme("Nord Light")
-        repo.setTerminalTabMode(TerminalTabMode.Strip)
+        repo.setTerminalTabMode(TerminalTabMode.Classic)
         repo.setSessionPickerStyle(SessionPickerStyle.Browser)
         repo.setAppLockEnabled(true)
         repo.setLocalShellEnabled(false)
@@ -83,7 +83,7 @@ class SettingsRepositoryTest {
 
         assertEquals("Dracula", reloaded.themeName.first())
         assertEquals("Nord Light", reloaded.lightThemeName.first())
-        assertEquals(TerminalTabMode.Strip, reloaded.terminalTabMode.first())
+        assertEquals(TerminalTabMode.Classic, reloaded.terminalTabMode.first())
         assertEquals(SessionPickerStyle.Browser, reloaded.sessionPickerStyle.first())
         assertEquals(true, reloaded.appLockEnabled.first())
         assertEquals(false, reloaded.localShellEnabled.first())
@@ -134,7 +134,7 @@ class SettingsRepositoryTest {
             .commit()
 
         val repo = newRepository()
-        assertEquals(TerminalTabMode.Classic, repo.terminalTabMode.first())
+        assertEquals(TerminalTabMode.Strip, repo.terminalTabMode.first())
         assertEquals(SettingsRepository.DEFAULT_THEME_MODE, repo.themeMode.first())
         assertEquals(SessionPickerStyle.Panel, repo.sessionPickerStyle.first())
     }

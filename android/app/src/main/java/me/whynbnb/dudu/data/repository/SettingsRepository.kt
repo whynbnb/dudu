@@ -108,7 +108,7 @@ class SettingsRepository(context: Context) {
     val clipboardHistoryEnabled: StateFlow<Boolean> = _clipboardHistoryEnabled.asStateFlow()
 
     private val _terminalTabMode = MutableStateFlow(
-        parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Classic.name)),
+        parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name)),
     )
     val terminalTabMode: StateFlow<TerminalTabMode> = _terminalTabMode.asStateFlow()
 
@@ -376,9 +376,9 @@ class SettingsRepository(context: Context) {
 
         private fun parseTabMode(value: String?): TerminalTabMode =
             try {
-                TerminalTabMode.valueOf(value ?: TerminalTabMode.Classic.name)
+                TerminalTabMode.valueOf(value ?: TerminalTabMode.Strip.name)
             } catch (_: IllegalArgumentException) {
-                TerminalTabMode.Classic
+                TerminalTabMode.Strip
             }
 
     }

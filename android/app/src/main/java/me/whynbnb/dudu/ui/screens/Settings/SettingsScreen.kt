@@ -76,7 +76,7 @@ fun SettingsScreen(
     onShowCustomActionsFabChanged: (Boolean) -> Unit,
     builtinShortcuts: Map<String, String> = emptyMap(),
     onBuiltinShortcutsChanged: (Map<String, String>) -> Unit = {},
-    currentTabMode: TerminalTabMode = TerminalTabMode.Classic,
+    currentTabMode: TerminalTabMode = TerminalTabMode.Strip,
     onTabModeChanged: (TerminalTabMode) -> Unit = {},
     currentSessionPickerStyle: SessionPickerStyle = SessionPickerStyle.Panel,
     onSessionPickerStyleChanged: (SessionPickerStyle) -> Unit = {},

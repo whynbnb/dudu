@@ -106,7 +106,7 @@ internal fun TerminalSettings(
     onShowCustomActionsFabChanged: (Boolean) -> Unit,
     builtinShortcuts: Map<String, String> = emptyMap(),
     onEditDuduCommands: () -> Unit = {},
-    currentTabMode: TerminalTabMode = TerminalTabMode.Classic,
+    currentTabMode: TerminalTabMode = TerminalTabMode.Strip,
     onTabModeChanged: (TerminalTabMode) -> Unit = {},
     currentSessionPickerStyle: SessionPickerStyle = SessionPickerStyle.Panel,
     onSessionPickerStyleChanged: (SessionPickerStyle) -> Unit = {},

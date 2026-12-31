@@ -1,38 +1,50 @@
 package me.whynbnb.dudu.ui.screens.Terminal
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import me.whynbnb.dudu.R
-import me.whynbnb.dudu.service.terminal.SessionStatus
-import kotlinx.coroutines.flow.map
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.map
+import me.whynbnb.dudu.R
+import me.whynbnb.dudu.plugin.api.ProgramStatus
+import me.whynbnb.dudu.service.terminal.SessionStatus
 import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
@@ -45,6 +57,7 @@ import me.whynbnb.dudu.ui.theme.DuduTypography
 
 // Approximates the visible title width before the fixed-size tab ellipsizes it.
 private const val TAB_TITLE_COLLISION_PREFIX_LENGTH = 14
+private val CompactTabStripBreakpoint = 360.dp
 
 /**
  * Human-readable status text for accessibility.
@@ -57,11 +70,13 @@ internal fun statusLabel(status: SessionStatus): String = when (status) {
     SessionStatus.Disconnected -> stringResource(R.string.session_status_disconnected)
     SessionStatus.Error -> stringResource(R.string.session_status_error)
 }
+
 /**
  * Always-visible global top tab strip for strip mode.
  *
- * Shows all active terminal sessions in a compact top strip.
- * The tab list scrolls; primary actions stay pinned on the right.
+ * On regular widths it renders a scrollable row of tabs. On narrow phone
+ * widths it collapses into a dropdown selector so the active tab, manager and
+ * new-tab action always fit without competing for horizontal space.
  */
 @Composable
 fun TerminalTabStrip(
@@ -74,10 +89,6 @@ fun TerminalTabStrip(
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
-    val typography = DuduTypography.current
-    val scrollState = rememberScrollState()
-    val trailingActionWidth = if (tabs.isNotEmpty()) 72.dp else 40.dp
-    val tabBounds = remember { mutableStateMapOf<String, IntRange>() }
     val terminalTitles = tabs.map { tab ->
         val title by remember(tab) {
             tab.sessionState.map { it.title?.takeIf(String::isNotBlank) }
@@ -97,7 +108,71 @@ fun TerminalTabStrip(
         .filterNotNull()
         .groupingBy { it.take(TAB_TITLE_COLLISION_PREFIX_LENGTH) }
         .eachCount()
+    val labels = tabs.indices.map { index ->
+        val alias = terminalTabDisplayLabel(tabs[index])
+        val title = titles[index]
+        when {
+            title == null -> alias
+            titlePrefixCounts.getValue(title.take(TAB_TITLE_COLLISION_PREFIX_LENGTH)) == 1 -> title
+            // A browser-named tab's alias is that same name (e.g. two panes of one Rex
+            // window). Number them: the terminal's own title can be stale, left behind
+            // by a program that has since exited.
+            overrides[index] != null -> {
+                val position = overrides.take(index + 1).count { it == title }
+                if (position > 1) "$title · $position" else title
+            }
+            else -> "$alias · $title"
+        }
+    }
 
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.surfaceVariant)
+            .padding(start = 4.dp, end = 6.dp, top = 3.dp, bottom = 5.dp),
+    ) {
+        if (maxWidth < CompactTabStripBreakpoint) {
+            CompactTabStrip(
+                tabs = tabs,
+                labels = labels,
+                programStatuses = programStatuses,
+                activeTabId = activeTabId,
+                onTabSelected = onTabSelected,
+                onAddTab = onAddTab,
+                onOpenManager = onOpenManager,
+                newTabPicker = newTabPicker,
+            )
+        } else {
+            WideTabStrip(
+                tabs = tabs,
+                labels = labels,
+                programStatuses = programStatuses,
+                activeTabId = activeTabId,
+                onTabSelected = onTabSelected,
+                onAddTab = onAddTab,
+                onOpenManager = onOpenManager,
+                newTabPicker = newTabPicker,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WideTabStrip(
+    tabs: List<TabSession>,
+    labels: List<String>,
+    programStatuses: List<ProgramStatus?>,
+    activeTabId: String?,
+    onTabSelected: (String) -> Unit,
+    onAddTab: () -> Unit,
+    onOpenManager: () -> Unit,
+    newTabPicker: @Composable () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val scrollState = rememberScrollState()
+    val trailingActionWidth = if (tabs.isNotEmpty()) 72.dp else 40.dp
+    val tabBounds = remember { mutableStateMapOf<String, IntRange>() }
     val activeTabBounds = activeTabId?.let { tabBounds[it] }
 
     LaunchedEffect(activeTabId, activeTabBounds) {
@@ -106,12 +181,7 @@ fun TerminalTabStrip(
         scrollState.animateScrollTo(target)
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(colors.surfaceVariant)
-            .padding(start = 4.dp, end = 6.dp, top = 3.dp, bottom = 5.dp),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -122,20 +192,7 @@ fun TerminalTabStrip(
         ) {
             tabs.forEachIndexed { index, tab ->
                 val isActive = tab.id == activeTabId
-                val alias = terminalTabDisplayLabel(tab)
-                val title = titles[index]
-                val label = when {
-                    title == null -> alias
-                    titlePrefixCounts.getValue(title.take(TAB_TITLE_COLLISION_PREFIX_LENGTH)) == 1 -> title
-                    // A browser-named tab's alias is that same name (e.g. two panes of one Rex
-                    // window). Number them: the terminal's own title can be stale, left behind
-                    // by a program that has since exited.
-                    overrides[index] != null -> {
-                        val position = overrides.take(index + 1).count { it == title }
-                        if (position > 1) "$title · $position" else title
-                    }
-                    else -> "$alias · $title"
-                }
+                val label = labels[index]
                 val programStatus = programStatuses[index]
                 val description = programStatusDescription(programStatus)?.let { "$label, $it" } ?: label
 
@@ -179,35 +236,186 @@ fun TerminalTabStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (tabs.isNotEmpty()) {
-                DuduButton(
-                    onClick = onOpenManager,
-                    modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
-                    variant = DuduButtonVariant.Ghost,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                    contentDescription = stringResource(R.string.tabs_all),
-                ) {
+            TabStripTrailingActions(
+                tabs = tabs,
+                onOpenManager = onOpenManager,
+                onAddTab = onAddTab,
+                newTabPicker = newTabPicker,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactTabStrip(
+    tabs: List<TabSession>,
+    labels: List<String>,
+    programStatuses: List<ProgramStatus?>,
+    activeTabId: String?,
+    onTabSelected: (String) -> Unit,
+    onAddTab: () -> Unit,
+    onOpenManager: () -> Unit,
+    newTabPicker: @Composable () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val density = LocalDensity.current
+    var expanded by remember { mutableStateOf(false) }
+    val activeIndex = tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
+    val activeLabel = labels.getOrNull(activeIndex)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 32.dp)
+                    .clip(DuduShapes.small)
+                    .background(colors.surface)
+                    .clickable(enabled = tabs.isNotEmpty()) { expanded = !expanded }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (activeLabel != null) {
+                    ProgramStatusMarker(programStatuses.getOrNull(activeIndex))
+                }
+                DuduText(
+                    text = activeLabel ?: stringResource(R.string.tabs_header),
+                    style = typography.labelSmall,
+                    color = if (activeLabel != null) colors.accent else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (tabs.isNotEmpty()) {
                     DuduText(
-                        if (tabs.size > 99) "≡" else "${tabs.size}",
+                        text = if (expanded) "▴" else "▾",
                         style = typography.labelSmall,
                         color = colors.textMuted,
                     )
                 }
             }
 
-            Box {
-                DuduButton(
-                    onClick = onAddTab,
-                    modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
-                    variant = DuduButtonVariant.Ghost,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    contentDescription = stringResource(R.string.tabs_new_connection),
+            if (expanded) {
+                Popup(
+                    alignment = Alignment.TopStart,
+                    offset = with(density) { IntOffset(0, 36.dp.roundToPx()) },
+                    onDismissRequest = { expanded = false },
+                    properties = PopupProperties(focusable = true),
                 ) {
-                    DuduText("+", style = typography.label, color = colors.accent)
+                    Column(
+                        modifier = Modifier
+                            .widthIn(min = 200.dp, max = 300.dp)
+                            .clip(DuduShapes.large)
+                            .background(colors.surface)
+                            .border(1.dp, colors.border.copy(alpha = 0.65f), DuduShapes.large)
+                            .padding(4.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 320.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            tabs.forEachIndexed { index, tab ->
+                                val isActive = tab.id == activeTabId
+                                val label = labels[index]
+                                val description =
+                                    programStatusDescription(programStatuses[index])
+                                        ?.let { "$label, $it" }
+                                        ?: label
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(DuduShapes.small)
+                                        .background(
+                                            if (isActive) colors.accent.copy(alpha = 0.16f)
+                                            else Color.Transparent,
+                                        )
+                                        .semantics { contentDescription = description }
+                                        .clickable {
+                                            onTabSelected(tab.id)
+                                            expanded = false
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    ProgramStatusMarker(programStatuses[index])
+                                    DuduText(
+                                        text = label,
+                                        style = typography.label,
+                                        color = if (isActive) colors.accent else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (isActive) {
+                                        DuduText(
+                                            text = "✓",
+                                            style = typography.labelSmall,
+                                            color = colors.accent,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                newTabPicker()
             }
         }
+
+        TabStripTrailingActions(
+            tabs = tabs,
+            onOpenManager = onOpenManager,
+            onAddTab = onAddTab,
+            newTabPicker = newTabPicker,
+        )
+    }
+}
+
+@Composable
+private fun TabStripTrailingActions(
+    tabs: List<TabSession>,
+    onOpenManager: () -> Unit,
+    onAddTab: () -> Unit,
+    newTabPicker: @Composable () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    if (tabs.isNotEmpty()) {
+        DuduButton(
+            onClick = onOpenManager,
+            modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
+            variant = DuduButtonVariant.Ghost,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+            contentDescription = stringResource(R.string.tabs_all),
+        ) {
+            DuduText(
+                if (tabs.size > 99) "≡" else "${tabs.size}",
+                style = typography.labelSmall,
+                color = colors.textMuted,
+            )
+        }
+    }
+
+    Box {
+        DuduButton(
+            onClick = onAddTab,
+            modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
+            variant = DuduButtonVariant.Ghost,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+            contentDescription = stringResource(R.string.tabs_new_connection),
+        ) {
+            DuduText("+", style = typography.label, color = colors.accent)
+        }
+        newTabPicker()
     }
 }
 
