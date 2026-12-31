@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
@@ -285,6 +286,7 @@ fun AddServerScreen(
                                 clipboard.setPrimaryClip(
                                     ClipData.newPlainText(context.getString(R.string.add_server_clipboard_label), form.publicKeyOpenSsh)
                                 )
+                                ClipboardHistoryRepository.getInstance(context).record(form.publicKeyOpenSsh)
                                 Toast.makeText(context, context.getString(R.string.add_server_public_key_copied), Toast.LENGTH_SHORT).show()
                             }
                         },

@@ -297,6 +297,13 @@
     <string name="terminal_toolbox_terminal">终端</string>
     <string name="terminal_toolbox_accessory">键栏</string>
     <string name="terminal_toolbox_float">悬浮</string>
+    <string name="terminal_toolbox_clipboard">剪贴板</string>
+    <string name="terminal_clipboard_history_label">剪贴板历史</string>
+    <string name="clipboard_history_title">剪贴板</string>
+    <string name="clipboard_history_current">当前剪贴板</string>
+    <string name="clipboard_history_empty">还没有剪贴板历史</string>
+    <string name="clipboard_history_disabled">剪贴板历史已关闭</string>
+    <string name="clipboard_history_clear">清空</string>
     <string name="terminal_clipboard_selection_label">终端选中内容</string>
     <string name="terminal_clipboard_path_label">路径</string>
     <string name="terminal_copied_selection">已复制选中内容</string>
@@ -470,6 +477,8 @@
     <string name="settings_enable_local_shell_hint">在主机列表里显示 Android 本地 Shell 入口</string>
     <string name="settings_allow_remote_clipboard">允许远程写入剪贴板</string>
     <string name="settings_allow_remote_clipboard_hint">允许远程主机设置本机剪贴板（OSC 52）。只有当前可见的标签页可以写入。</string>
+    <string name="settings_clipboard_history">剪贴板历史</string>
+    <string name="settings_clipboard_history_hint">记忆最近复制的内容，并在剪贴板中呼出</string>
     <string name="settings_keep_screen_awake">保持屏幕常亮</string>
     <string name="settings_keep_screen_awake_hint">终端打开时阻止屏幕休眠</string>
     <string name="settings_hide_status_bar">隐藏状态栏</string>

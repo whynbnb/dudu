@@ -15,6 +15,7 @@ internal class TerminalScreenUiState(initialFontSizeSp: Float) {
     var showTabSheet by mutableStateOf(false)
     var showGlobalTabManager by mutableStateOf(false)
     var showNewTabPicker by mutableStateOf(false)
+    var showClipboardHistory by mutableStateOf(false)
     var focusedTabIndex by mutableStateOf(0)
     var localShellFilesMessage by mutableStateOf<String?>(null)
     var terminalFontSizeSp by mutableStateOf(initialFontSizeSp)

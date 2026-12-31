@@ -124,6 +124,8 @@ internal fun TerminalSettings(
     onDisableAutocorrectChanged: (Boolean) -> Unit = {},
     remoteClipboardWriteEnabled: Boolean = false,
     onRemoteClipboardWriteEnabledChanged: (Boolean) -> Unit = {},
+    clipboardHistoryEnabled: Boolean = true,
+    onClipboardHistoryEnabledChanged: (Boolean) -> Unit = {},
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -694,6 +696,33 @@ internal fun TerminalSettings(
                 DuduSwitch(
                     checked = remoteClipboardWriteEnabled,
                     onCheckedChange = onRemoteClipboardWriteEnabledChanged,
+                )
+            }
+        }
+
+        DuduCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    DuduText(stringResource(R.string.settings_clipboard_history), style = typography.label)
+                    DuduText(
+                        stringResource(R.string.settings_clipboard_history_hint),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+                DuduSwitch(
+                    checked = clipboardHistoryEnabled,
+                    onCheckedChange = onClipboardHistoryEnabledChanged,
                 )
             }
         }

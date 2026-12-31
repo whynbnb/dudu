@@ -12,6 +12,7 @@ A modern, native Android SSH client powered by libghostty.
 - 400+ Ghostty themes
 - Multi-session tabs, command palette, and configurable accessory keys
 - Draggable floating key with consolidated terminal controls and floating overlay mode
+- Bounded clipboard history that can be recalled from the clipboard panel
 - SFTP file browser
 - Encrypted local backup import/export
 

@@ -102,6 +102,7 @@ internal fun TerminalFloatingToolbox(
     onOpenTabs: () -> Unit,
     onNewSession: () -> Unit,
     onToggleFiles: () -> Unit,
+    onOpenClipboard: () -> Unit,
     onSetAccessoryBarHidden: (Boolean) -> Unit,
     onSetFloatingControlsMode: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
@@ -315,6 +316,14 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onToggleFiles()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_clipboard),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onOpenClipboard()
                             },
                         )
                         ToolboxChip(

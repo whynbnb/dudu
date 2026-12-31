@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.Transport
@@ -68,6 +69,7 @@ class TerminalSessionRepository private constructor(application: Application) {
     private val tailscaleStatusChecker = TailscaleStatusChecker(appContext)
     private val clipboard = appContext.getSystemService(ClipboardManager::class.java)
     private val settingsRepository = SettingsRepository.getInstance(appContext)
+    private val clipboardHistoryRepository = ClipboardHistoryRepository.getInstance(appContext)
     private val tailnet = TailnetManager.getInstance(appContext)
     private val plugins = PluginManager.getInstance(appContext)
     private val hostRepository = HostRepository(AppDatabase.getInstance(appContext).hostProfileDao())
@@ -83,6 +85,7 @@ class TerminalSessionRepository private constructor(application: Application) {
     private fun publishTerminalClipboard(tabId: String, text: String) {
         if (!canPublishTerminalClipboard(tabId)) return
         clipboard?.setPrimaryClip(ClipData.newPlainText("terminal clipboard", text))
+        clipboardHistoryRepository.record(text)
     }
 
     private fun canPublishTerminalClipboard(tabId: String): Boolean {

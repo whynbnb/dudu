@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
@@ -226,6 +227,7 @@ private fun KeyCard(item: KeyListItem, onRename: () -> Unit, onDelete: () -> Uni
                                 key.publicKeyOpenSsh,
                             )
                         )
+                        ClipboardHistoryRepository.getInstance(context).record(key.publicKeyOpenSsh)
                         Toast.makeText(
                             context,
                             context.getString(R.string.keys_public_key_copied),

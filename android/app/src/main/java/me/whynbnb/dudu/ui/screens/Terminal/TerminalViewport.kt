@@ -141,7 +141,7 @@ internal fun TerminalViewport(
             inputMethodManager = inputMethodManager,
             disableAutocorrect = disableAutocorrect,
             onText = { text ->
-                if (!duduKeys.handleText(text)) {
+                if (!ui.showClipboardHistory && !duduKeys.handleText(text)) {
                     for ((run, runModifierState) in currentModifierState().textRuns(text)) {
                         vm.dispatchTextWithModifierState(run, runModifierState)
                     }

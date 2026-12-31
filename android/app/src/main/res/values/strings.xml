@@ -307,6 +307,13 @@
     <string name="terminal_toolbox_terminal">terminal</string>
     <string name="terminal_toolbox_accessory">keys</string>
     <string name="terminal_toolbox_float">float</string>
+    <string name="terminal_toolbox_clipboard">clipboard</string>
+    <string name="terminal_clipboard_history_label">clipboard history</string>
+    <string name="clipboard_history_title">clipboard</string>
+    <string name="clipboard_history_current">current clipboard</string>
+    <string name="clipboard_history_empty">no clipboard history yet</string>
+    <string name="clipboard_history_disabled">clipboard history is off</string>
+    <string name="clipboard_history_clear">clear</string>
     <string name="terminal_clipboard_selection_label">terminal selection</string>
     <string name="terminal_clipboard_path_label">path</string>
     <string name="terminal_copied_selection">Copied selection</string>
@@ -489,6 +496,8 @@
     <string name="settings_enable_local_shell_hint">show the Android local shell shortcut on the server list</string>
     <string name="settings_allow_remote_clipboard">allow remote clipboard writes</string>
     <string name="settings_allow_remote_clipboard_hint">lets the remote host set this device\'s clipboard (OSC 52). only the visible tab can write.</string>
+    <string name="settings_clipboard_history">clipboard history</string>
+    <string name="settings_clipboard_history_hint">remember recent copied text and show it from the clipboard button</string>
     <string name="settings_keep_screen_awake">keep screen awake</string>
     <string name="settings_keep_screen_awake_hint">prevent the display from sleeping while a terminal is open</string>
     <string name="settings_hide_status_bar">hide status bar</string>

@@ -70,6 +70,12 @@ internal fun handleTerminalKey(
     vm: TerminalViewModel,
 ): Boolean {
     var shouldForwardToTerminal = true
+    if (ui.showClipboardHistory) {
+        if (action == GhosttyKeyAction.Press && key == TerminalSpecialKey.Escape.engineKey) {
+            ui.showClipboardHistory = false
+        }
+        return false
+    }
     val overlayOpen = ui.showTabSheet || ui.showGlobalTabManager
     val overlayTabs = if (ui.showGlobalTabManager) tabs else tabsForHost
     if (

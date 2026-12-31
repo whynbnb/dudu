@@ -49,6 +49,7 @@ import java.util.Date
 import java.util.Locale
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.backup.BackupImportPlan
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.data.backup.DUDU_BACKUP_MIME_TYPE
 import me.whynbnb.dudu.data.backup.KeyImportAction
 import me.whynbnb.dudu.model.SshKey
@@ -558,6 +559,7 @@ private fun KeyDetailsContent(
     val colors = DuduColors.current
     val typography = DuduTypography.current
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
     DuduCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -576,7 +578,10 @@ private fun KeyDetailsContent(
             DuduText(stringResource(R.string.action_back), style = typography.label, color = colors.textMuted)
         }
         DuduButton(
-            onClick = { clipboard.setText(AnnotatedString(key.publicKeyOpenSsh)) },
+            onClick = {
+                clipboard.setText(AnnotatedString(key.publicKeyOpenSsh))
+                ClipboardHistoryRepository.getInstance(context).record(key.publicKeyOpenSsh)
+            },
             variant = DuduButtonVariant.Outlined,
             bracketed = true,
             modifier = Modifier.weight(1f),

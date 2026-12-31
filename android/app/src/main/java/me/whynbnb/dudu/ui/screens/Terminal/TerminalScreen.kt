@@ -771,6 +771,7 @@ fun TerminalScreen(
         }
     }
 
+    BackHandler(enabled = ui.showClipboardHistory) { ui.showClipboardHistory = false }
     BackHandler(enabled = ui.showGlobalTabManager) { ui.showGlobalTabManager = false }
 
     // Strip mode overlays — hoisted outside the when block so they are

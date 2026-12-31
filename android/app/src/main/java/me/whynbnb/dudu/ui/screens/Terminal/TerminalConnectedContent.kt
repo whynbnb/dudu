@@ -1,6 +1,7 @@
 package me.whynbnb.dudu.ui.screens.Terminal
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
@@ -32,7 +33,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.service.terminal.SessionState
 import me.whynbnb.dudu.service.terminal.SessionStatus
 import me.whynbnb.dudu.service.terminal.TabSession
@@ -104,9 +108,22 @@ internal fun TerminalConnectedContent(
     val clipboard = remember {
         context.getSystemService(ClipboardManager::class.java)
     }
+    val settingsRepo = remember(context) { SettingsRepository.getInstance(context) }
+    val clipboardHistoryRepo = remember(context) { ClipboardHistoryRepository.getInstance(context) }
+    val clipboardHistoryEnabled by settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
+    val clipboardHistory by clipboardHistoryRepo.entries.collectAsStateWithLifecycle()
+    var currentClipboardText by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(sessionState.handle, activeTabId) {
         ui.clearSelection()
         menuSize = IntSize.Zero
+    }
+
+    fun pasteText(text: String): Boolean {
+        if (text.isEmpty()) return false
+        vm.onPasteText(modifierState.applyToText(text))
+        modifierState = modifierState.consumeOneShot()
+        ui.clearSelection()
+        return true
     }
 
     fun pasteClipboard(): Boolean {
@@ -114,14 +131,15 @@ internal fun TerminalConnectedContent(
         if (clip == null || clip.itemCount == 0) {
             return false
         }
-        val text = clip.getItemAt(0).coerceToText(context).toString()
-        if (text.isNotEmpty()) {
-            vm.onPasteText(modifierState.applyToText(text))
-            modifierState = modifierState.consumeOneShot()
-            ui.clearSelection()
-            return true
+        return pasteText(clip.getItemAt(0).coerceToText(context).toString())
+    }
+
+    val openClipboardOrPaste: () -> Unit = {
+        if (clipboardHistoryEnabled) {
+            ui.showClipboardHistory = true
+        } else {
+            pasteClipboard()
         }
-        return false
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -156,14 +174,34 @@ internal fun TerminalConnectedContent(
         var hasClipboardText by remember { mutableStateOf(false) }
         LaunchedEffect(clipboard) {
             fun check() {
-                hasClipboardText =
+                val clip =
                     try {
-                        clipboard?.hasPrimaryClip() == true &&
-                            clipboard!!.primaryClip?.getItemAt(0)?.text?.isNotEmpty() ==
-                                true
+                        clipboard?.takeIf { it.hasPrimaryClip() }?.primaryClip
                     } catch (_: SecurityException) {
-                        false
+                        null
                     }
+                val text =
+                    try {
+                        clip?.takeIf { it.itemCount > 0 }
+                            ?.getItemAt(0)
+                            ?.coerceToText(context)
+                            ?.toString()
+                            ?.takeIf { it.isNotEmpty() }
+                    } catch (_: SecurityException) {
+                        null
+                    }
+                hasClipboardText = text != null
+                currentClipboardText = text
+                if (text != null) {
+                    val sensitive =
+                        clip?.description?.extras?.getBoolean(
+                            ClipDescription.EXTRA_IS_SENSITIVE,
+                            false,
+                        ) == true
+                    if (!sensitive) {
+                        clipboardHistoryRepo.record(text)
+                    }
+                }
             }
             check()
             val listener = ClipboardManager.OnPrimaryClipChangedListener { check() }
@@ -200,7 +238,7 @@ internal fun TerminalConnectedContent(
             result.text?.let { text -> vm.onTextInput(text) }
 
             if (result.shouldPaste) {
-                pasteClipboard()
+                openClipboardOrPaste()
             }
         }
 
@@ -222,6 +260,7 @@ internal fun TerminalConnectedContent(
                     text,
                 )
             )
+            clipboardHistoryRepo.record(text)
             Toast.makeText(
                     context,
                     context.getString(R.string.terminal_copied_selection),
@@ -301,7 +340,7 @@ internal fun TerminalConnectedContent(
                     onMenuSizeChange = { menuSize = it },
                     hasClipboardText = hasClipboardText,
                     onCopySelection = ::copySelection,
-                    onPaste = { pasteClipboard() },
+                    onPaste = openClipboardOrPaste,
                     requestInputFocus = requestInputFocus,
                     modifier = contentModifier,
                 )
@@ -334,6 +373,7 @@ internal fun TerminalConnectedContent(
                             else -> onShowLocalShellFilesUnsupported()
                         }
                     },
+                    onOpenClipboard = { ui.showClipboardHistory = true },
                     onSetAccessoryBarHidden = onSetAccessoryBarHidden,
                     onSetFloatingControlsMode = onSetFloatingControlsMode,
                     onOpenSettings = onOpenSettings,
@@ -426,7 +466,34 @@ internal fun TerminalConnectedContent(
             onOpenSettings = onOpenSettings,
             multiplexerEnabled = activeTabUsesMultiplexer,
             multiplexerState = multiplexerState,
-            onPaste = { pasteClipboard() },
+            onPaste = {
+                if (clipboardHistoryEnabled) {
+                    ui.showTabSheet = false
+                    ui.showClipboardHistory = true
+                } else {
+                    pasteClipboard()
+                }
+            },
+        )
+    }
+    if (ui.showClipboardHistory) {
+        ClipboardHistoryOverlay(
+            history = clipboardHistory,
+            currentClipboard = currentClipboardText,
+            historyEnabled = clipboardHistoryEnabled,
+            onPaste = { text ->
+                clipboardHistoryRepo.record(text)
+                clipboard?.setPrimaryClip(
+                    ClipData.newPlainText(
+                        context.getString(R.string.terminal_clipboard_history_label),
+                        text,
+                    )
+                )
+                pasteText(text)
+                ui.showClipboardHistory = false
+            },
+            onClearHistory = clipboardHistoryRepo::clear,
+            onDismiss = { ui.showClipboardHistory = false },
         )
     }
 }

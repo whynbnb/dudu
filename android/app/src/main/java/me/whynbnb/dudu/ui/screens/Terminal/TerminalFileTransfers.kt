@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
@@ -398,6 +399,7 @@ internal fun TerminalFilesPane(
                     path,
                 )
             )
+            ClipboardHistoryRepository.getInstance(context).record(path)
             Toast.makeText(
                     context,
                     context.getString(R.string.terminal_copied_path),

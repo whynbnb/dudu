@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
@@ -187,6 +188,8 @@ fun ApplicationNavController() {
             val disableAutocorrect by settingsRepo.disableAutocorrect.collectAsStateWithLifecycle()
             val remoteClipboardWriteEnabled by
                 settingsRepo.remoteClipboardWriteEnabled.collectAsStateWithLifecycle()
+            val clipboardHistoryEnabled by
+                settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
             val themeMode by settingsRepo.themeMode.collectAsStateWithLifecycle()
             val terminalFontSize by settingsRepo.terminalFontSize.collectAsStateWithLifecycle()
             val lightThemeName by settingsRepo.lightThemeName.collectAsStateWithLifecycle()
@@ -202,6 +205,7 @@ fun ApplicationNavController() {
                 hideScreenContents = hideScreenContents,
                 disableAutocorrect = disableAutocorrect,
                 remoteClipboardWriteEnabled = remoteClipboardWriteEnabled,
+                clipboardHistoryEnabled = clipboardHistoryEnabled,
                 currentAccessoryLayoutIds = accessoryLayoutIds,
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,
@@ -233,6 +237,12 @@ fun ApplicationNavController() {
                 onHideScreenContentsChanged = settingsRepo::setHideScreenContents,
                 onDisableAutocorrectChanged = settingsRepo::setDisableAutocorrect,
                 onRemoteClipboardWriteEnabledChanged = settingsRepo::setRemoteClipboardWriteEnabled,
+                onClipboardHistoryEnabledChanged = { enabled ->
+                    settingsRepo.setClipboardHistoryEnabled(enabled)
+                    if (!enabled) {
+                        ClipboardHistoryRepository.getInstance(application).clear()
+                    }
+                },
                 onAccessoryLayoutChanged = settingsRepo::setAccessoryLayoutIds,
                 onAccessoryBarSingleRowChanged = settingsRepo::setAccessoryBarSingleRow,
                 onAccessoryBarOnlyWithKeyboardChanged = settingsRepo::setAccessoryBarOnlyWithKeyboard,
