@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Monochrome adaptive icon layer for Android themed icons (Pixel, Android 13+).
-  Keep transparent background + single solid glyph.
-
-  Uses the Dudu logo mark (double chevron + cursor square).
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer chevron -->
+    <!-- Tablet outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineJoin="round"
+        android:pathData="M42,27 H68 A7,7 0 0 1 75,34 V49 A7,7 0 0 1 68,56 H42 A7,7 0 0 1 35,49 V34 A7,7 0 0 1 42,27 Z" />
+    <!-- Phone outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineJoin="round"
+        android:pathData="M32,36 H46 A8,8 0 0 1 54,44 V74 A8,8 0 0 1 46,82 H32 A8,8 0 0 1 24,74 V44 A8,8 0 0 1 32,36 Z" />
+    <!-- Home gesture pill -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M25.2,21.6 L33.3,13.5 L60.3,40.5 L60.3,48.6 L33.3,75.6 L25.2,67.5 L47.7,44.55 L25.2,21.6 Z" />
-    <!-- Inner chevron -->
+        android:pathData="M35.25,74.5 H42.75 A1.25,1.25 0 0 1 44,75.75 A1.25,1.25 0 0 1 42.75,77 H35.25 A1.25,1.25 0 0 1 34,75.75 A1.25,1.25 0 0 1 35.25,74.5 Z" />
+    <!-- AI spark -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M42.3,21.6 L50.4,13.5 L77.4,40.5 L77.4,48.6 L50.4,75.6 L42.3,67.5 L64.8,44.55 L42.3,21.6 Z" />
-    <!-- Cursor square -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M73.8,73.8 h14.2 v14.2 h-14.2 z" />
+        android:pathData="M67,29.5 C67.8,33.2 68.8,34.2 72.5,35 C68.8,35.8 67.8,36.8 67,40.5 C66.2,36.8 65.2,35.8 61.5,35 C65.2,34.2 66.2,33.2 67,29.5 Z" />
 </vector>

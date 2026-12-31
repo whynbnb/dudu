@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/dudu_logo_fg"
-    android:gravity="fill" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Tablet silhouette -->
+    <path
+        android:fillColor="#FF23263D"
+        android:strokeColor="#FF8F9BD9"
+        android:strokeWidth="4.5"
+        android:strokeLineJoin="round"
+        android:pathData="M42,27 H68 A7,7 0 0 1 75,34 V49 A7,7 0 0 1 68,56 H42 A7,7 0 0 1 35,49 V34 A7,7 0 0 1 42,27 Z" />
+    <!-- Phone silhouette -->
+    <path
+        android:fillColor="#FF2C3050"
+        android:strokeColor="#FFB4BEFE"
+        android:strokeWidth="5.5"
+        android:strokeLineJoin="round"
+        android:pathData="M32,36 H46 A8,8 0 0 1 54,44 V74 A8,8 0 0 1 46,82 H32 A8,8 0 0 1 24,74 V44 A8,8 0 0 1 32,36 Z" />
+    <!-- Home gesture pill -->
+    <path
+        android:fillColor="#FFB4BEFE"
+        android:pathData="M35.25,74.5 H42.75 A1.25,1.25 0 0 1 44,75.75 A1.25,1.25 0 0 1 42.75,77 H35.25 A1.25,1.25 0 0 1 34,75.75 A1.25,1.25 0 0 1 35.25,74.5 Z" />
+    <!-- AI spark -->
+    <path
+        android:fillColor="#FFA6E3A1"
+        android:pathData="M67,29.5 C67.8,33.2 68.8,34.2 72.5,35 C68.8,35.8 67.8,36.8 67,40.5 C66.2,36.8 65.2,35.8 61.5,35 C65.2,34.2 66.2,33.2 67,29.5 Z" />
+</vector>
