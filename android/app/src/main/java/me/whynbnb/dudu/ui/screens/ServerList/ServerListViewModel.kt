@@ -63,11 +63,35 @@ class ServerListViewModel(
         viewModelScope.launch { hostRepository.setPinned(id, pinned) }
     }
 
-    fun deleteServer(id: Long) {
+    fun setPinnedForHosts(ids: Collection<Long>, pinned: Boolean) {
         viewModelScope.launch {
-            val host = hostRepository.getById(id) ?: return@launch
-            hostRepository.delete(host)
-            recentRepository.remove(id)
+            ids.forEach { id -> hostRepository.setPinned(id, pinned) }
+        }
+    }
+
+    fun setGroupForHosts(ids: Collection<Long>, groupName: String) {
+        val normalized = groupName.trim()
+        viewModelScope.launch {
+            ids.forEach { id ->
+                val host = hostRepository.getById(id) ?: return@forEach
+                if (host.groupName != normalized) {
+                    hostRepository.upsert(host.copy(groupName = normalized))
+                }
+            }
+        }
+    }
+
+    fun deleteServer(id: Long) {
+        deleteServers(listOf(id))
+    }
+
+    fun deleteServers(ids: Collection<Long>) {
+        viewModelScope.launch {
+            ids.forEach { id ->
+                val host = hostRepository.getById(id) ?: return@forEach
+                hostRepository.delete(host)
+                recentRepository.remove(id)
+            }
         }
     }
 

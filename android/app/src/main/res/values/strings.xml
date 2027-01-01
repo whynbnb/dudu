@@ -691,4 +691,9 @@
     <string name="settings_diagnostic_log_clear">Clear log</string>
     <string name="settings_diagnostic_log_clear_hint">Delete the local diagnostic log file</string>
     <string name="settings_diagnostic_log_cleared">Diagnostic log cleared</string>
+    <string name="server_list_selected_count">%1$d selected</string>
+    <string name="server_list_move_group">Group</string>
+    <string name="server_list_move_group_title">Move to group</string>
+    <string name="server_list_move_group_hint">Leave empty to remove from the group</string>
+    <string name="server_list_delete_selected_warning">Delete the selected hosts? This cannot be undone.</string>
 </resources>

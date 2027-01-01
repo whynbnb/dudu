@@ -150,7 +150,10 @@ fun ApplicationNavController() {
                 },
                 onQuickConnect = vm::quickConnect,
                 onDeleteServer = vm::deleteServer,
+                onDeleteServers = vm::deleteServers,
                 onTogglePin = vm::setPinned,
+                onSetPinnedHosts = vm::setPinnedForHosts,
+                onSetGroup = vm::setGroupForHosts,
                 onOpenSettings = { navController.navigate("settings") },
             )
         }

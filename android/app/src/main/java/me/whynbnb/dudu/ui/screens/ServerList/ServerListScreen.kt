@@ -100,7 +100,12 @@ fun ServerListScreen(
     onQuickConnect: suspend (host: String, port: Int, username: String, password: String) -> Long? =
         { _, _, _, _ -> null },
     onDeleteServer: (Long) -> Unit,
+    onDeleteServers: (Collection<Long>) -> Unit = { ids -> ids.forEach(onDeleteServer) },
     onTogglePin: (Long, Boolean) -> Unit = { _, _ -> },
+    onSetPinnedHosts: (Collection<Long>, Boolean) -> Unit = { ids, pinned ->
+        ids.forEach { onTogglePin(it, pinned) }
+    },
+    onSetGroup: (Collection<Long>, String) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,7 +118,10 @@ fun ServerListScreen(
     val openTabs by sessionRepo.tabs.collectAsStateWithLifecycle()
     val hasOpenLocalShell = openTabs.any { it.spec.transport == Transport.LocalShell }
 
-    var selectedHostId by remember { mutableStateOf<Long?>(null) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var pendingDeleteIds by remember { mutableStateOf<Set<Long>?>(null) }
+    var pendingGroupDialog by remember { mutableStateOf(false) }
     var pendingDisconnectHostId by remember { mutableStateOf<Long?>(null) }
     var pendingConnectHostId by remember { mutableStateOf<Long?>(null) }
     var pendingLocalShell by remember { mutableStateOf(false) }
@@ -131,10 +139,24 @@ fun ServerListScreen(
             hostId != null -> onConnectServer(hostId)
         }
     }
-    LaunchedEffect(hosts, selectedHostId) {
-        val selectedId = selectedHostId
-        if (selectedId != null && hosts.none { it.id == selectedId }) {
-            selectedHostId = null
+    fun clearSelection() {
+        selectionMode = false
+        selectedIds = emptySet()
+    }
+
+    fun toggleSelection(id: Long) {
+        val next = if (id in selectedIds) selectedIds - id else selectedIds + id
+        selectedIds = next
+        selectionMode = next.isNotEmpty()
+    }
+
+    LaunchedEffect(hosts, selectedIds, selectionMode) {
+        val valid = hosts.mapTo(HashSet()) { it.id }
+        if (selectedIds.any { it !in valid }) {
+            selectedIds = selectedIds.filter { it in valid }.toSet()
+        }
+        if (selectionMode && selectedIds.isEmpty()) {
+            selectionMode = false
         }
     }
 
@@ -165,7 +187,8 @@ fun ServerListScreen(
 
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    val selectedHost = hosts.firstOrNull { it.id == selectedHostId }
+    val selectedHosts = hosts.filter { it.id in selectedIds }
+    val selectedAllPinned = selectedHosts.isNotEmpty() && selectedHosts.all { it.pinned }
     val disconnectBeforeDeleteMessage = stringResource(R.string.server_list_disconnect_before_delete)
 
     Box(
@@ -178,7 +201,7 @@ fun ServerListScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            if (selectedHost != null) {
+            if (selectionMode) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -189,45 +212,14 @@ fun ServerListScreen(
                     DuduIconButton(
                         icon = Icon.Close,
                         contentDescription = stringResource(R.string.action_cancel),
-                        onClick = { selectedHostId = null },
+                        onClick = { clearSelection() },
                     )
                     DuduText(
-                        text = selectedHost.name,
+                        text = stringResource(R.string.server_list_selected_count, selectedHosts.size),
                         style = typography.title,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                    )
-                    DuduIconButton(
-                        icon = if (selectedHost.pinned) Icon.StarFilled else Icon.Star,
-                        contentDescription =
-                            stringResource(
-                                if (selectedHost.pinned) R.string.server_list_unpin_host
-                                else R.string.server_list_pin_host
-                            ),
-                        tint = if (selectedHost.pinned) colors.accent else colors.textSecondary,
-                        onClick = { onTogglePin(selectedHost.id, !selectedHost.pinned) },
-                    )
-                    DuduIconButton(
-                        icon = Icon.Copy,
-                        contentDescription = stringResource(R.string.action_copy),
-                        onClick = {
-                            selectedHostId = null
-                            onCopyServer(selectedHost.id)
-                        },
-                    )
-                    DuduIconButton(
-                        icon = Icon.Delete,
-                        contentDescription = stringResource(R.string.action_delete),
-                        tint = colors.error,
-                        onClick = {
-                            if (selectedHost.id in connectedHostIds) {
-                                Toast.makeText(context, disconnectBeforeDeleteMessage, Toast.LENGTH_SHORT).show()
-                            } else {
-                                onDeleteServer(selectedHost.id)
-                                selectedHostId = null
-                            }
-                        },
                     )
                 }
             } else {
@@ -292,6 +284,86 @@ fun ServerListScreen(
                 }
             }
 
+            if (selectionMode && selectedHosts.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuduButton(
+                        onClick = { onSetPinnedHosts(selectedIds, !selectedAllPinned) },
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            stringResource(
+                                if (selectedAllPinned) R.string.server_list_unpin_host
+                                else R.string.server_list_pin_host
+                            ),
+                            style = typography.labelSmall,
+                            color = colors.accent,
+                        )
+                    }
+                    DuduButton(
+                        onClick = { pendingGroupDialog = true },
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.server_list_move_group),
+                            style = typography.labelSmall,
+                            color = colors.accent,
+                        )
+                    }
+                    if (selectedHosts.size == 1) {
+                        DuduButton(
+                            onClick = {
+                                val id = selectedHosts.first().id
+                                clearSelection()
+                                onCopyServer(id)
+                            },
+                            variant = DuduButtonVariant.Ghost,
+                            bracketed = true,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            DuduText(
+                                stringResource(R.string.action_copy),
+                                style = typography.labelSmall,
+                                color = colors.accent,
+                            )
+                        }
+                    }
+                    DuduButton(
+                        onClick = {
+                            if (selectedIds.any { it in connectedHostIds }) {
+                                Toast.makeText(
+                                        context,
+                                        disconnectBeforeDeleteMessage,
+                                        Toast.LENGTH_SHORT,
+                                    )
+                                    .show()
+                            } else {
+                                pendingDeleteIds = selectedIds
+                            }
+                        },
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.action_delete),
+                            style = typography.labelSmall,
+                            color = colors.error,
+                        )
+                    }
+                }
+            }
+
             val trimmedSearch = searchQuery.trim()
             val hasGroups = hosts.any { it.groupName.isNotBlank() }
             val hasPinned = hosts.any { it.pinned }
@@ -303,15 +375,27 @@ fun ServerListScreen(
                     host = host,
                     isConnected = isConnected,
                     forwardStatus = portForwardStatus[host.id],
-                    isSelected = selectedHostId == host.id,
-                    onLongPress = { selectedHostId = host.id },
+                    isSelected = host.id in selectedIds,
+                    selectionMode = selectionMode,
+                    onLongPress = {
+                        if (selectionMode) toggleSelection(host.id)
+                        else {
+                            selectionMode = true
+                            selectedIds = setOf(host.id)
+                        }
+                    },
+                    onToggleSelect = { toggleSelection(host.id) },
                     onEdit = {
-                        selectedHostId = null
+                        clearSelection()
                         onEditServer(host.id)
                     },
                     onConnect = {
-                        selectedHostId = null
-                        connectHostWithPermission(host.id)
+                        if (selectionMode) {
+                            toggleSelection(host.id)
+                        } else {
+                            clearSelection()
+                            connectHostWithPermission(host.id)
+                        }
                     },
                     onDisconnect = { pendingDisconnectHostId = host.id },
                 )
@@ -495,6 +579,64 @@ fun ServerListScreen(
             )
         }
 
+        pendingDeleteIds?.let { ids ->
+            val names = hosts.filter { it.id in ids }.map { it.name }
+            val label =
+                if (names.size == 1) names.first()
+                else stringResource(R.string.server_list_selected_count, names.size)
+            DuduDialog(
+                title = stringResource(R.string.terminal_delete_file_title, label),
+                confirmLabel = stringResource(R.string.dialog_confirm_delete),
+                dismissLabel = stringResource(R.string.dialog_dismiss),
+                onConfirm = {
+                    onDeleteServers(ids)
+                    pendingDeleteIds = null
+                    clearSelection()
+                },
+                onDismiss = { pendingDeleteIds = null },
+            ) {
+                DuduText(
+                    stringResource(R.string.server_list_delete_selected_warning),
+                    style = typography.body,
+                    color = colors.warning,
+                )
+            }
+        }
+
+        if (pendingGroupDialog) {
+            var groupName by remember(selectedIds) {
+                mutableStateOf(
+                    selectedHosts.map { it.groupName.trim() }.distinct().singleOrNull().orEmpty()
+                )
+            }
+            DuduDialog(
+                title = stringResource(R.string.server_list_move_group_title),
+                confirmLabel = stringResource(R.string.action_save),
+                onConfirm = {
+                    onSetGroup(selectedIds, groupName)
+                    pendingGroupDialog = false
+                    clearSelection()
+                },
+                onDismiss = { pendingGroupDialog = false },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DuduTextField(
+                        value = groupName,
+                        onValueChange = { groupName = it },
+                        label = stringResource(R.string.field_group),
+                        placeholder = stringResource(R.string.add_server_group_placeholder),
+                        singleLine = true,
+                        autoFocus = true,
+                    )
+                    DuduText(
+                        stringResource(R.string.server_list_move_group_hint),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+            }
+        }
+
         val pendingDisconnectHost = hosts.firstOrNull { it.id == pendingDisconnectHostId }
         if (pendingDisconnectHost != null) {
             val sessionCount = openTabs.count { it.spec.hostId == pendingDisconnectHost.id }
@@ -503,7 +645,7 @@ fun ServerListScreen(
                 confirmLabel = stringResource(R.string.dialog_confirm_disconnect),
                 dismissLabel = stringResource(R.string.dialog_dismiss),
                 onConfirm = {
-                    selectedHostId = null
+                    clearSelection()
                     openTabs
                         .asSequence()
                         .filter { it.spec.hostId == pendingDisconnectHost.id }
@@ -738,7 +880,9 @@ private fun HostRow(
     isConnected: Boolean,
     forwardStatus: PortForwardStatus?,
     isSelected: Boolean,
+    selectionMode: Boolean,
     onLongPress: () -> Unit,
+    onToggleSelect: () -> Unit,
     onEdit: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
@@ -800,7 +944,10 @@ private fun HostRow(
                         },
                     )
                 }
-                .combinedClickable(onClick = onConnect, onLongClick = onLongPress),
+                .combinedClickable(
+                    onClick = { if (selectionMode) onToggleSelect() else onConnect() },
+                    onLongClick = onLongPress,
+                ),
             background = colors.surface,
             border = when {
                 isSelected -> colors.accent.copy(alpha = 0.65f)
@@ -871,39 +1018,55 @@ private fun HostRow(
                     )
                     forwardStatus?.let { PortForwardStatusLine(it) }
                 }
-                DuduIconButton(
-                    icon = Icon.Edit,
-                    contentDescription = stringResource(R.string.action_edit),
-                    onClick = onEdit,
-                    tint = colors.textMuted,
-                    buttonSize = 34.dp,
-                    iconSize = 18.dp,
-                    modifier = Modifier.semantics { testTag = "host_edit_${host.id}" },
-                )
-                DuduButton(
-                    onClick = { if (isConnected) onDisconnect() else onConnect() },
-                    variant = DuduButtonVariant.Ghost,
-                    backgroundColor = if (isConnected) colors.warning.copy(alpha = 0.15f) else colors.accent.copy(alpha = 0.13f),
-                    testTag = "host_connect_${host.id}",
-                    contentDescription =
-                        if (isConnected) {
-                            stringResource(R.string.server_list_cd_disconnect_from, host.name)
-                        } else {
-                            stringResource(R.string.server_list_cd_connect_to, host.name)
-                        },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    DuduText(
-                        text =
-                            if (isConnected) {
-                                stringResource(R.string.action_disconnect)
-                            } else {
-                                stringResource(R.string.action_connect)
-                            },
-                        style = typography.labelSmall,
-                        color = if (isConnected) colors.warning else colors.accent,
-                        maxLines = 1,
+                if (selectionMode) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isSelected) colors.accent else colors.surfaceVariant
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isSelected) {
+                            DuduIcon(Icon.Check, color = colors.onAccent, size = 16.dp)
+                        }
+                    }
+                } else {
+                    DuduIconButton(
+                        icon = Icon.Edit,
+                        contentDescription = stringResource(R.string.action_edit),
+                        onClick = onEdit,
+                        tint = colors.textMuted,
+                        buttonSize = 34.dp,
+                        iconSize = 18.dp,
+                        modifier = Modifier.semantics { testTag = "host_edit_${host.id}" },
                     )
+                    DuduButton(
+                        onClick = { if (isConnected) onDisconnect() else onConnect() },
+                        variant = DuduButtonVariant.Ghost,
+                        backgroundColor = if (isConnected) colors.warning.copy(alpha = 0.15f) else colors.accent.copy(alpha = 0.13f),
+                        testTag = "host_connect_${host.id}",
+                        contentDescription =
+                            if (isConnected) {
+                                stringResource(R.string.server_list_cd_disconnect_from, host.name)
+                            } else {
+                                stringResource(R.string.server_list_cd_connect_to, host.name)
+                            },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            text =
+                                if (isConnected) {
+                                    stringResource(R.string.action_disconnect)
+                                } else {
+                                    stringResource(R.string.action_connect)
+                                },
+                            style = typography.labelSmall,
+                            color = if (isConnected) colors.warning else colors.accent,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

@@ -669,4 +669,9 @@
     <string name="settings_diagnostic_log_clear">清空日志</string>
     <string name="settings_diagnostic_log_clear_hint">删除本地诊断日志文件</string>
     <string name="settings_diagnostic_log_cleared">诊断日志已清空</string>
+    <string name="server_list_selected_count">已选择 %1$d 台</string>
+    <string name="server_list_move_group">分组</string>
+    <string name="server_list_move_group_title">移动到分组</string>
+    <string name="server_list_move_group_hint">留空则移出分组</string>
+    <string name="server_list_delete_selected_warning">删除所选主机？此操作无法撤销。</string>
 </resources>
