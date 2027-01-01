@@ -614,4 +614,11 @@
     <string name="settings_import_ssh_config_none">全部 %1$d 台主机已存在</string>
     <string name="settings_import_ssh_config_empty">文件中没有找到主机</string>
     <string name="settings_import_ssh_config_failed">无法读取该文件</string>
+    <string name="files_permissions">权限</string>
+    <string name="files_permissions_title">%1$s 的权限</string>
+    <string name="files_permissions_label">八进制权限</string>
+    <string name="files_permissions_hint">例如文件用 644，脚本和文件夹用 755。</string>
+    <string name="files_permissions_invalid">请输入三位八进制数字，例如 644</string>
+    <string name="files_permissions_saved">已更新 %1$s 的权限</string>
+    <string name="files_permissions_failed">无法更新权限：%1$s</string>
 </resources>

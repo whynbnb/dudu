@@ -133,6 +133,8 @@ class NativeSshBridge {
 
     external fun nativeSftpMkdir(handle: Long, path: String): Boolean
 
+    external fun nativeSftpChmod(handle: Long, path: String, mode: Int): Boolean
+
     external fun nativeClose(handle: Long)
 
     external fun nativeGenerateEd25519Key(comment: String, passphrase: String?): Array<String>?

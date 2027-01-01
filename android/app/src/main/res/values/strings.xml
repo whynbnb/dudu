@@ -636,4 +636,11 @@
     <string name="settings_import_ssh_config_none">All %1$d hosts already exist</string>
     <string name="settings_import_ssh_config_empty">No hosts found in that file</string>
     <string name="settings_import_ssh_config_failed">Couldn\'t read that file</string>
+    <string name="files_permissions">Permissions</string>
+    <string name="files_permissions_title">Permissions for %1$s</string>
+    <string name="files_permissions_label">Octal mode</string>
+    <string name="files_permissions_hint">For example 644 for files or 755 for scripts and folders.</string>
+    <string name="files_permissions_invalid">Enter three octal digits, e.g. 644</string>
+    <string name="files_permissions_saved">Updated permissions for %1$s</string>
+    <string name="files_permissions_failed">Couldn\'t update permissions: %1$s</string>
 </resources>

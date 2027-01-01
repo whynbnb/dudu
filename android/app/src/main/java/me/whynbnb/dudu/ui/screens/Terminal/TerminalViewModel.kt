@@ -639,6 +639,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
                                 type = type,
                                 sizeBytes = if (size == null || size <= 0L) null else size,
                                 modifiedAtText = mtime?.takeIf { it > 0L }?.let { formatMtime(it) },
+                                permissions = parts.getOrNull(4)?.toIntOrNull(),
                             )
                         }
                     val current = _fileBrowserStateByTab.value[tabId] ?: FileBrowserUiState()
@@ -734,6 +735,11 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         val base = if (current.isEmpty()) "/" else current
         val target = if (base == "/") "/$name" else "$base/$name"
         sessionRepository.sftpMkdir(tabId, target)
+        withContext(Dispatchers.Main) { refreshFileBrowser() }
+    }
+
+    suspend fun chmodFile(tabId: String, entry: FileBrowserEntry, mode: Int) {
+        sessionRepository.sftpChmod(tabId, entry.path, mode)
         withContext(Dispatchers.Main) { refreshFileBrowser() }
     }
 

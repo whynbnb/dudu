@@ -604,6 +604,9 @@ class TerminalSessionEngine(
     suspend fun sftpMkdir(path: String) =
         withContext(dispatcher) { nativeSsh.sftpMkdir(path) }
 
+    suspend fun sftpChmod(path: String, mode: Int) =
+        withContext(dispatcher) { nativeSsh.sftpChmod(path, mode) }
+
     suspend fun searchText(query: String): IntArray? =
         withContext(dispatcher) {
             if (handle == 0L) null else bridge.nativeSearchText(handle, query)

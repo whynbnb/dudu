@@ -61,6 +61,7 @@ fun FileBrowserScreen(
     onRenameFile: (FileBrowserEntry) -> Unit = {},
     onEditFile: (FileBrowserEntry) -> Unit = {},
     onNewFolder: () -> Unit = {},
+    onChmodFile: (FileBrowserEntry) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -281,6 +282,25 @@ fun FileBrowserScreen(
                                                             color = colors.textMuted,
                                                         )
                                                     }
+                                                }
+                                                DuduButton(
+                                                    onClick = {
+                                                        onChmodFile(entry)
+                                                        optionsEntryPath = null
+                                                    },
+                                                    variant = DuduButtonVariant.Ghost,
+                                                    bracketed = true,
+                                                    contentPadding =
+                                                        PaddingValues(
+                                                            horizontal = 10.dp,
+                                                            vertical = 6.dp,
+                                                        ),
+                                                ) {
+                                                    DuduText(
+                                                        stringResource(R.string.files_permissions),
+                                                        style = typography.label,
+                                                        color = colors.textMuted,
+                                                    )
                                                 }
                                                 DuduButton(
                                                     onClick = {

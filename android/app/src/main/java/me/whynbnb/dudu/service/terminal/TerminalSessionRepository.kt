@@ -837,6 +837,10 @@ class TerminalSessionRepository private constructor(application: Application) {
         withSftpSession(tabId) { it.sftpMkdir(path) }
     }
 
+    suspend fun sftpChmod(tabId: String, path: String, mode: Int) {
+        withSftpSession(tabId) { it.sftpChmod(path, mode) }
+    }
+
     suspend fun searchText(query: String): IntArray? = activeEngine()?.searchText(query)
 
     suspend fun scrollViewportToRow(row: Int): Int =

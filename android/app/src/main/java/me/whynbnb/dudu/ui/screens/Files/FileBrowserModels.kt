@@ -24,6 +24,7 @@ data class FileBrowserEntry(
     val type: FileEntryType,
     val sizeBytes: Long? = null,
     val modifiedAtText: String? = null,
+    val permissions: Int? = null,
 )
 
 data class UploadProgress(

@@ -509,6 +509,20 @@ class NativeSshService(
         }
     }
 
+    fun sftpChmod(path: String, mode: Int) {
+        check(handle != 0L) { "Not connected" }
+        if (!bridge.nativeSftpInit(handle)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP init failed"
+            )
+        }
+        if (!bridge.nativeSftpChmod(handle, path, mode)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP chmod failed"
+            )
+        }
+    }
+
     fun startPortForwards(forwards: List<PortForward>) {
         check(handle != 0L) { "Not connected" }
         require(forwards.isNotEmpty()) { "No port forwards to start" }

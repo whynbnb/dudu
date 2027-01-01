@@ -1813,6 +1813,45 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpDeleteDirec
     }
 }
 
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpChmod(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, path: c.jstring, mode: c.jint) callconv(.c) c.jboolean {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const sftp = ensureSftp(session) orelse return c.JNI_FALSE;
+    const path_bytes = jniDupString(env, path) orelse return c.JNI_FALSE;
+    defer allocator.free(path_bytes);
+    const path_z = dupSentinel(path_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(path_z);
+    var attrs: c.LIBSSH2_SFTP_ATTRIBUTES = std.mem.zeroes(c.LIBSSH2_SFTP_ATTRIBUTES);
+    var wait: SftpWait = .init(session);
+    while (true) {
+        const rc = c.libssh2_sftp_stat_ex(sftp, path_z.ptr, @intCast(path_z.len), c.LIBSSH2_SFTP_STAT, &attrs);
+        if (rc == 0) break;
+        if (rc == c.LIBSSH2_ERROR_EAGAIN) {
+            if (wait.retry(session, "SFTP stat")) continue;
+            resetSftpAfterFailure(session, "stat timeout");
+            return c.JNI_FALSE;
+        }
+        setLibssh2Error(session, "SFTP stat failed", @intCast(rc));
+        return c.JNI_FALSE;
+    }
+    const type_bits: c_ulong = if ((attrs.flags & c.LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0) attrs.permissions & 0o170000 else 0;
+    var next = std.mem.zeroes(c.LIBSSH2_SFTP_ATTRIBUTES);
+    next.flags = c.LIBSSH2_SFTP_ATTR_PERMISSIONS;
+    next.permissions = type_bits | (@as(c_ulong, @intCast(mode)) & 0o7777);
+    var set_wait: SftpWait = .init(session);
+    while (true) {
+        const rc = c.libssh2_sftp_stat_ex(sftp, path_z.ptr, @intCast(path_z.len), c.LIBSSH2_SFTP_SETSTAT, &next);
+        if (rc == 0) return c.JNI_TRUE;
+        if (rc == c.LIBSSH2_ERROR_EAGAIN) {
+            if (set_wait.retry(session, "SFTP chmod")) continue;
+            resetSftpAfterFailure(session, "chmod timeout");
+            return c.JNI_FALSE;
+        }
+        setLibssh2Error(session, "SFTP chmod failed", @intCast(rc));
+        return c.JNI_FALSE;
+    }
+}
+
 export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpRename(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, old_path: c.jstring, new_path: c.jstring) callconv(.c) c.jboolean {
     _ = thiz;
     const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;

@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.ui.components.DuduButton
+import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
@@ -70,6 +74,7 @@ internal class TerminalFileTransfers(
     private var pendingRename by mutableStateOf<FileBrowserEntry?>(null)
     private var pendingNewFolder by mutableStateOf(false)
     private var pendingEdit by mutableStateOf<PendingFileEdit?>(null)
+    private var pendingChmod by mutableStateOf<FileBrowserEntry?>(null)
     private var importLauncher: (() -> Unit)? = null
     private var downloadLauncher: ((String) -> Unit)? = null
 
@@ -84,6 +89,9 @@ internal class TerminalFileTransfers(
 
     val pendingFileEdit: PendingFileEdit?
         get() = pendingEdit
+
+    val pendingChmodEntry: FileBrowserEntry?
+        get() = pendingChmod
 
     internal fun attachLaunchers(
         onImport: () -> Unit,
@@ -470,6 +478,41 @@ internal class TerminalFileTransfers(
         pendingEdit = null
     }
 
+    fun requestChmod(entry: FileBrowserEntry) {
+        pendingChmod = entry
+    }
+
+    fun dismissChmod() {
+        pendingChmod = null
+    }
+
+    fun chmodFile(tabId: String, entry: FileBrowserEntry, mode: Int) {
+        pendingChmod = null
+        scope.launch(Dispatchers.IO) {
+            runCatching { vm.chmodFile(tabId, entry, mode) }
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_permissions_saved, entry.name),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_permissions_failed, it.message.orEmpty()),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
     fun saveEditedFile(tabId: String, entry: FileBrowserEntry, content: String) {
         pendingEdit = null
         scope.launch(Dispatchers.IO) {
@@ -582,6 +625,7 @@ internal fun TerminalFilesPane(
             transfers.requestEdit(tabId, entry)
         },
         onNewFolder = { transfers.requestNewFolder() },
+        onChmodFile = { entry -> transfers.requestChmod(entry) },
         modifier = modifier,
     )
     transfers.pendingDeleteEntry?.let { entry ->
@@ -654,6 +698,88 @@ internal fun TerminalFilesPane(
             },
             onDismiss = transfers::dismissEdit,
         )
+    }
+    transfers.pendingChmodEntry?.let { entry ->
+        ChmodDialog(
+            entry = entry,
+            onConfirm = { mode ->
+                val tabId = activeTabId
+                if (tabId == null) {
+                    transfers.dismissChmod()
+                } else {
+                    transfers.chmodFile(tabId, entry, mode)
+                }
+            },
+            onDismiss = transfers::dismissChmod,
+        )
+    }
+}
+
+@Composable
+private fun ChmodDialog(
+    entry: FileBrowserEntry,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val initial =
+        entry.permissions?.let { "%03o".format(it and 0x1FF) } ?: "644"
+    var modeText by remember(entry.path) { mutableStateOf(initial) }
+    var showError by remember { mutableStateOf(false) }
+    val parsed = modeText.trim().takeIf { it.matches(Regex("[0-7]{3}")) }?.toIntOrNull(8)
+    DuduDialog(
+        title = stringResource(R.string.files_permissions_title, entry.name),
+        confirmLabel = stringResource(R.string.action_save),
+        onConfirm = {
+            if (parsed != null) onConfirm(parsed) else showError = true
+        },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("600", "644", "755").forEach { preset ->
+                    DuduButton(
+                        onClick = {
+                            modeText = preset
+                            showError = false
+                        },
+                        variant = if (modeText.trim() == preset) DuduButtonVariant.Filled else DuduButtonVariant.Outlined,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            preset,
+                            style = typography.labelSmall,
+                            color = if (modeText.trim() == preset) colors.onAccent else colors.accent,
+                        )
+                    }
+                }
+            }
+            DuduTextField(
+                value = modeText,
+                onValueChange = {
+                    modeText = it.filter(Char::isDigit).take(3)
+                    showError = false
+                },
+                label = stringResource(R.string.files_permissions_label),
+                singleLine = true,
+                autoFocus = false,
+            )
+            if (showError) {
+                DuduText(
+                    stringResource(R.string.files_permissions_invalid),
+                    style = typography.bodySmall,
+                    color = colors.error,
+                )
+            } else {
+                DuduText(
+                    stringResource(R.string.files_permissions_hint),
+                    style = typography.bodySmall,
+                    color = colors.textMuted,
+                )
+            }
+        }
     }
 }
 
