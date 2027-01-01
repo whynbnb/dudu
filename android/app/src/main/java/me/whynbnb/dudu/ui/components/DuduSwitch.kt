@@ -28,14 +28,14 @@ fun DuduSwitch(
 ) {
     val colors = DuduColors.current
     val interactionSource = remember { MutableInteractionSource() }
-    val trackColor = if (checked) colors.accent else colors.surface
-    val thumbColor = if (checked) colors.onAccent else colors.textPrimary
+    val trackColor = if (checked) colors.accent else colors.surfaceVariant
+    val thumbColor = if (checked) colors.onAccent else colors.textSecondary
     val borderColor = if (checked) colors.accent else colors.border
-    val thumbOffset by animateDpAsState(if (checked) 20.dp else 2.dp, label = "dudu-switch")
+    val thumbOffset by animateDpAsState(if (checked) 22.dp else 2.dp, label = "dudu-switch")
 
     Box(
         modifier = modifier
-            .size(width = 40.dp, height = 22.dp)
+            .size(width = 44.dp, height = 24.dp)
             .clip(DuduShapes.pill)
             .background(trackColor)
             .border(1.dp, borderColor, DuduShapes.pill)
@@ -50,7 +50,7 @@ fun DuduSwitch(
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset, y = 2.dp)
-                .size(18.dp)
+                .size(20.dp)
                 .clip(CircleShape)
                 .background(thumbColor),
         )

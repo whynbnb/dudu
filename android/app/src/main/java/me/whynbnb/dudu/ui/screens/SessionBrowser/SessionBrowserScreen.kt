@@ -51,6 +51,8 @@ import me.whynbnb.dudu.plugin.api.BrowserItem
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
@@ -105,28 +107,35 @@ fun SessionBrowserScreen(
                 .fillMaxSize()
                 .background(colors.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuduIconButton(
+                icon = DuduIcon.Back,
+                contentDescription = stringResource(R.string.action_back),
+                onClick = onBack,
+            )
             DuduText(
                 state.hostName,
-                style = typography.headline,
+                style = typography.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(start = 2.dp),
             )
             // A live list (Rex) changes as the host does; failures keep the error card's retry.
             if (!state.updatesLive) {
-                DuduButton(
+                DuduIconButton(
+                    icon = DuduIcon.Refresh,
+                    contentDescription = stringResource(R.string.session_browser_refresh),
                     onClick = vm::refresh,
                     enabled = !state.loading,
-                    variant = DuduButtonVariant.Ghost,
-                    bracketed = true,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    DuduText(stringResource(R.string.session_browser_refresh), style = typography.labelSmall, color = colors.textMuted)
-                }
+                    buttonSize = 36.dp,
+                    iconSize = 19.dp,
+                )
             }
         }
 
@@ -135,7 +144,7 @@ fun SessionBrowserScreen(
             error != null -> ErrorCard(error, onRetry = vm::refresh)
             state.loading && !state.loaded ->
                 DuduText(
-                    "# " + stringResource(R.string.session_browser_connecting, state.sourceLabel),
+                    stringResource(R.string.session_browser_connecting, state.sourceLabel),
                     style = typography.body,
                     color = colors.textMuted,
                 )
@@ -146,7 +155,7 @@ fun SessionBrowserScreen(
                 if (state.groups.all { it.items.isEmpty() }) {
                     item(key = "empty") {
                         DuduText(
-                            "# " + stringResource(R.string.session_browser_empty),
+                            stringResource(R.string.session_browser_empty),
                             style = typography.body,
                             color = colors.textMuted,
                         )
@@ -234,19 +243,18 @@ private fun GroupHeader(
                 DuduText("+", style = typography.label, color = colors.accent)
             }
         }
-        DuduButton(
-            onClick = onToggleCollapsed,
-            modifier = Modifier.size(HEADER_ACTION_SIZE),
-            variant = DuduButtonVariant.Ghost,
+        DuduIconButton(
+            icon = if (collapsed) DuduIcon.ChevronRight else DuduIcon.ChevronDown,
             contentDescription =
                 stringResource(
                     if (collapsed) R.string.session_browser_expand else R.string.session_browser_collapse,
                     group.label,
                 ),
-            contentPadding = PaddingValues(0.dp),
-        ) {
-            DuduText(if (collapsed) "▸" else "▾", style = typography.label, color = colors.textSecondary)
-        }
+            onClick = onToggleCollapsed,
+            buttonSize = HEADER_ACTION_SIZE,
+            iconSize = 16.dp,
+            tint = colors.textSecondary,
+        )
     }
 }
 
@@ -259,31 +267,17 @@ private fun GroupHeader(
 private fun ItemRow(item: BrowserItem, isOpen: Boolean, isFirst: Boolean, isLast: Boolean, onClick: () -> Unit) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    val border = colors.border
+    val glyphColor = if (isOpen) colors.success else colors.textMuted
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .background(colors.surfaceVariant)
-                .drawBehind {
-                    val stroke = 1.dp.toPx()
-                    val half = stroke / 2
-                    drawLine(border, Offset(half, 0f), Offset(half, size.height), stroke)
-                    drawLine(border, Offset(size.width - half, 0f), Offset(size.width - half, size.height), stroke)
-                    if (isFirst) drawLine(border, Offset(0f, half), Offset(size.width, half), stroke)
-                    if (isLast) {
-                        drawLine(border, Offset(0f, size.height - half), Offset(size.width, size.height - half), stroke)
-                    }
-                    if (!isFirst) {
-                        // Inset past the prompt glyph, like a grouped list's separator.
-                        drawLine(border, Offset(ROW_SEPARATOR_INSET.toPx(), 0f), Offset(size.width, 0f), stroke)
-                    }
-                }
+                .clip(DuduShapes.small)
+                .background(colors.surface)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val glyphColor = if (isOpen) colors.success else colors.textMuted
         Box(Modifier.width(ROW_GLYPH_WIDTH), contentAlignment = Alignment.CenterStart) {
             val icon = ProgramIcons.forName(item.program ?: item.status?.app)
             if (icon != null) {
@@ -294,28 +288,28 @@ private fun ItemRow(item: BrowserItem, isOpen: Boolean, isFirst: Boolean, isLast
                     modifier = Modifier.size(16.dp),
                 )
             } else {
-                DuduText(">_", style = typography.label, color = glyphColor)
+                DuduIcon(DuduIcon.Terminal, color = glyphColor, size = 16.dp)
             }
         }
-        DuduText(
-            item.title,
-            style = typography.body,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        item.detail?.let { detail ->
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             DuduText(
-                detail,
-                style = typography.bodySmall,
-                color = colors.textMuted,
+                item.title,
+                style = typography.body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
             )
+            item.detail?.let { detail ->
+                DuduText(
+                    detail,
+                    style = typography.labelSmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         ProgramStatusMarker(item.status, showIcon = false)
-        DuduText("›", style = typography.label, color = colors.textMuted)
+        DuduIcon(DuduIcon.ChevronRight, color = colors.textMuted, size = 16.dp)
     }
 }
 
@@ -329,24 +323,19 @@ private fun NewSessionRow(enabled: Boolean, onClick: () -> Unit, modifier: Modif
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(DuduShapes.medium)
-                .drawBehind {
-                    val stroke = 1.dp.toPx()
-                    drawRoundRect(
-                        color = borderColor,
-                        topLeft = Offset(stroke / 2, stroke / 2),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        cornerRadius = CornerRadius(12.dp.toPx()),
-                        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
-                    )
-                }
+                .clip(DuduShapes.small)
+                .background(colors.surface)
                 .clickable(enabled = enabled, onClick = onClick)
                 .semantics { contentDescription = label }
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DuduText("+", style = typography.label, color = if (enabled) colors.accent else colors.disabledText)
+        DuduIcon(
+            icon = DuduIcon.Add,
+            color = if (enabled) colors.accent else colors.disabledText,
+            size = 18.dp,
+        )
         DuduText(label, style = typography.body, color = if (enabled) colors.textSecondary else colors.disabledText)
     }
 }

@@ -56,6 +56,8 @@ import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduTextField
@@ -216,8 +218,8 @@ internal fun SshBackupSheet(
                         onClick = {},
                     )
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 // ── Header ────────────────────────────────────────────────
                 Row(
@@ -239,15 +241,12 @@ internal fun SshBackupSheet(
                         )
                     }
 
-                    DuduButton(
+                    DuduIconButton(
+                        icon = DuduIcon.Close,
+                        contentDescription = stringResource(R.string.action_cancel),
                         onClick = { handleDismiss() },
-                        variant = DuduButtonVariant.Ghost,
-                        bracketed = false,
-                        borderColor = colors.textMuted,
-                        contentPadding = PaddingValues(6.dp),
-                    ) {
-                        DuduText("x", style = typography.label, color = colors.textMuted)
-                    }
+                        tint = colors.textMuted,
+                    )
                 }
 
                 // ── Scrollable content ─────────────────────────────────────
@@ -256,7 +255,7 @@ internal fun SshBackupSheet(
                         .fillMaxWidth()
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     when (effectiveStep) {
                         is SheetStep.Overview -> OverviewContent(

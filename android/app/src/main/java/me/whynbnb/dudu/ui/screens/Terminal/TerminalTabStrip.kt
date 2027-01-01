@@ -48,6 +48,8 @@ import me.whynbnb.dudu.service.terminal.SessionStatus
 import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.ProgramStatusMarker
 import me.whynbnb.dudu.ui.components.programStatusDescription
@@ -139,8 +141,8 @@ fun TerminalTabStrip(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.surfaceVariant)
-            .padding(start = 4.dp, end = 6.dp, top = 3.dp, bottom = 5.dp),
+            .background(colors.surface)
+            .padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
     ) {
         if (maxWidth < CompactTabStripBreakpoint) {
             CompactTabStrip(
@@ -314,10 +316,10 @@ private fun CompactTabStrip(
                     modifier = Modifier.weight(1f),
                 )
                 if (tabs.isNotEmpty()) {
-                    DuduText(
-                        text = if (expanded) "▴" else "▾",
-                        style = typography.labelSmall,
+                    DuduIcon(
+                        icon = DuduIcon.ChevronDown,
                         color = colors.textMuted,
+                        size = 16.dp,
                     )
                 }
             }
@@ -378,10 +380,10 @@ private fun CompactTabStrip(
                                         modifier = Modifier.weight(1f),
                                     )
                                     if (isActive) {
-                                        DuduText(
-                                            text = "✓",
-                                            style = typography.labelSmall,
+                                        DuduIcon(
+                                            icon = DuduIcon.Check,
                                             color = colors.accent,
+                                            size = 16.dp,
                                         )
                                     }
                                 }
@@ -414,25 +416,24 @@ private fun TabStripTrailingActions(
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    DuduButton(
-        onClick = onOpenHome,
-        modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
-        variant = DuduButtonVariant.Ghost,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+    DuduIconButton(
+        icon = DuduIcon.Home,
         contentDescription = stringResource(R.string.tabs_home),
-    ) {
-        DuduText("⌂", style = typography.label, color = colors.textSecondary)
-    }
+        onClick = onOpenHome,
+        modifier = Modifier,
+        tint = colors.textSecondary,
+        buttonSize = 32.dp,
+        iconSize = 18.dp,
+    )
 
-    DuduButton(
-        onClick = onOpenSettings,
-        modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
-        variant = DuduButtonVariant.Ghost,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+    DuduIconButton(
+        icon = DuduIcon.Settings,
         contentDescription = stringResource(R.string.settings_title),
-    ) {
-        DuduText("⚙", style = typography.label, color = colors.textSecondary)
-    }
+        onClick = onOpenSettings,
+        tint = colors.textSecondary,
+        buttonSize = 32.dp,
+        iconSize = 18.dp,
+    )
 
     if (tabs.isNotEmpty()) {
         DuduButton(
@@ -451,15 +452,14 @@ private fun TabStripTrailingActions(
     }
 
     Box {
-        DuduButton(
-            onClick = onAddTab,
-            modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
-            variant = DuduButtonVariant.Ghost,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+        DuduIconButton(
+            icon = DuduIcon.Add,
             contentDescription = stringResource(R.string.tabs_new_connection),
-        ) {
-            DuduText("+", style = typography.label, color = colors.accent)
-        }
+            onClick = onAddTab,
+            tint = colors.accent,
+            buttonSize = 32.dp,
+            iconSize = 20.dp,
+        )
         newTabPicker()
     }
 }

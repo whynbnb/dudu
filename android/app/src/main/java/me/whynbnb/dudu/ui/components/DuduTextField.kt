@@ -52,7 +52,7 @@ fun DuduTextField(
     val focused by interactionSource.collectIsFocusedAsState()
     val shape = DuduShapes.field
     val focusRequester = remember { FocusRequester() }
-    val fieldBackground = if (focused) colors.surface else colors.surfaceVariant
+    val fieldBackground = colors.surfaceVariant
 
     // Only request focus if autoFocus is true
     if (autoFocus) {
@@ -82,10 +82,10 @@ fun DuduTextField(
                     if (focused) {
                         Modifier.border(BorderStroke(1.dp, colors.accent), shape)
                     } else {
-                        Modifier
+                        Modifier.border(BorderStroke(1.dp, colors.border.copy(alpha = 0.55f)), shape)
                     },
                 )
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             singleLine = singleLine,
             textStyle = typography.body.copy(color = colors.textPrimary, textAlign = textAlign),
             keyboardOptions = keyboardOptions,

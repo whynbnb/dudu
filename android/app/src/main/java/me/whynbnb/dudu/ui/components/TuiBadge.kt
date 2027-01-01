@@ -1,7 +1,6 @@
 package me.whynbnb.dudu.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -20,8 +19,7 @@ fun TuiBadge(text: String, color: Color) {
         modifier = Modifier
             .clip(shape)
             .background(color.copy(alpha = 0.14f), shape)
-            .border(1.dp, color.copy(alpha = 0.5f), shape)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
         DuduText(
             text,

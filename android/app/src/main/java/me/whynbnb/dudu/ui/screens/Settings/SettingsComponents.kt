@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
@@ -35,11 +36,11 @@ internal fun SettingsGroup(
     val colors = DuduColors.current
     val typography = DuduTypography.current
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             DuduText(
                 text = title,
-                style = typography.label,
+                style = typography.labelSmall.copy(fontSize = 13.sp),
                 color = colors.textSecondary,
             )
             if (description != null) {
@@ -73,17 +74,17 @@ internal fun SettingsSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             DuduText(
                 text = title,
-                style = typography.label,
+                style = typography.body,
                 color = if (enabled) colors.textPrimary else colors.textMuted,
             )
             if (description != null) {
@@ -115,15 +116,15 @@ internal fun SettingsActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
-            DuduText(title, style = typography.label)
+            DuduText(title, style = typography.body)
             if (description != null) {
                 DuduText(
                     text = description,
@@ -134,14 +135,13 @@ internal fun SettingsActionRow(
         }
         DuduButton(
             onClick = onAction,
-            variant = DuduButtonVariant.Outlined,
-            bracketed = true,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            variant = DuduButtonVariant.Ghost,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
         ) {
             DuduText(
                 text = actionLabel,
                 style = typography.label,
-                color = actionColor ?: colors.textPrimary,
+                color = actionColor ?: colors.accent,
             )
         }
     }
@@ -158,11 +158,11 @@ internal fun SettingsCustomRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            DuduText(title, style = typography.label)
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            DuduText(title, style = typography.body)
             if (description != null) {
                 DuduText(
                     text = description,
@@ -188,7 +188,7 @@ internal fun SettingsNote(
         color = colors.textMuted,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
 
@@ -200,12 +200,12 @@ internal fun SettingsPreviewContainer(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(2.dp),
+                .padding(0.dp),
         ) {
             content()
         }

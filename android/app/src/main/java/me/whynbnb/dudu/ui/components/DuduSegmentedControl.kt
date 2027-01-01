@@ -29,9 +29,9 @@ fun <T> DuduSegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(DuduShapes.small)
+            .clip(DuduShapes.button)
             .background(colors.surfaceVariant)
-            .padding(2.dp),
+            .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { option ->
@@ -42,8 +42,8 @@ fun <T> DuduSegmentedControl(
                 onClick = { onSelect(option) },
                 enabled = !isDisabled,
                 variant = DuduButtonVariant.Ghost,
-                backgroundColor = if (isSelected) colors.accent.copy(alpha = 0.18f) else null,
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                backgroundColor = if (isSelected) colors.surface else null,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                 modifier = Modifier.weight(1f),
             ) {
                 DuduText(

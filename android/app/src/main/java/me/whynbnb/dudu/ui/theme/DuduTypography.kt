@@ -53,42 +53,44 @@ private fun monoFamily(option: DuduFontOption): FontFamily = FontFamily(
 )
 
 fun duduTypographyFor(option: DuduFontOption): DuduTypeScale {
-    val mono = monoFamily(option)
+    // App chrome uses the platform sans-serif (Roboto) for a familiar Android
+    // look; the selected terminal font is still applied to the terminal canvas.
+    val ui = FontFamily.SansSerif
     return DuduTypeScale(
         headline = TextStyle(
-            fontFamily = mono,
+            fontFamily = ui,
             fontWeight = FontWeight.SemiBold,
             fontSize = 22.sp,
             lineHeight = 28.sp,
         ),
         title = TextStyle(
-            fontFamily = mono,
-            fontWeight = FontWeight.Medium,
+            fontFamily = ui,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp,
             lineHeight = 22.sp,
         ),
         body = TextStyle(
-            fontFamily = mono,
+            fontFamily = ui,
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
             lineHeight = 20.sp,
         ),
         bodySmall = TextStyle(
-            fontFamily = mono,
+            fontFamily = ui,
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
-            lineHeight = 18.sp,
+            lineHeight = 16.sp,
         ),
         label = TextStyle(
-            fontFamily = mono,
+            fontFamily = ui,
             fontWeight = FontWeight.Medium,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         ),
         labelSmall = TextStyle(
-            fontFamily = mono,
+            fontFamily = ui,
             fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             lineHeight = 16.sp,
         ),
     )

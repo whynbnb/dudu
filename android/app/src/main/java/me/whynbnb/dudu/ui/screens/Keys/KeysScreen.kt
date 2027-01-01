@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
@@ -34,6 +35,8 @@ import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
 import me.whynbnb.dudu.ui.components.DuduDialog
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.theme.DuduColors
@@ -96,28 +99,28 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             DuduButton(
                 onClick = { showGenerateDialog = true },
-                variant = DuduButtonVariant.Outlined,
-                bracketed = true,
+                variant = DuduButtonVariant.Filled,
                 modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 DuduText(
                     stringResource(R.string.keys_generate),
                     style = typography.label,
-                    color = colors.accent,
+                    color = colors.onAccent,
                 )
             }
             DuduButton(
                 onClick = { showImportDialog = true },
                 variant = DuduButtonVariant.Outlined,
-                bracketed = true,
                 modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 DuduText(
                     stringResource(R.string.keys_import),
@@ -130,16 +133,19 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
         if (state.keys.isEmpty()) {
             DuduText(
                 text = stringResource(R.string.keys_empty),
-                style = typography.bodySmall,
+                style = typography.body,
                 color = colors.textMuted,
+                modifier = Modifier.padding(vertical = 8.dp),
             )
         } else {
-            state.keys.forEach { item ->
-                KeyCard(
-                    item = item,
-                    onRename = { renameTarget = item },
-                    onDelete = { deleteTarget = item },
-                )
+            DuduCard(modifier = Modifier.fillMaxWidth()) {
+                state.keys.forEach { item ->
+                    KeyCard(
+                        item = item,
+                        onRename = { renameTarget = item },
+                        onDelete = { deleteTarget = item },
+                    )
+                }
             }
         }
     }
@@ -186,71 +192,70 @@ private fun KeyCard(item: KeyListItem, onRename: () -> Unit, onDelete: () -> Uni
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val key = item.key
 
-    DuduCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DuduText(
                     key.name,
-                    style = typography.label,
+                    style = typography.body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
-                DuduText(key.algorithm, style = typography.bodySmall, color = colors.textMuted)
+                DuduText(key.algorithm, style = typography.labelSmall, color = colors.textMuted)
             }
-            Spacer(modifier = Modifier.height(6.dp))
             DuduText(
                 text = key.publicKeyOpenSsh,
-                style = typography.bodySmall,
+                style = typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                 color = colors.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DuduButton(
-                    onClick = onRename,
-                    variant = DuduButtonVariant.Ghost,
-                    bracketed = true,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    DuduText(stringResource(R.string.action_rename), style = typography.label, color = colors.textSecondary)
-                }
-                DuduButton(
-                    onClick = {
-                        clipboard.setPrimaryClip(
-                            ClipData.newPlainText(
-                                context.getString(R.string.add_server_clipboard_label),
-                                key.publicKeyOpenSsh,
-                            )
-                        )
-                        ClipboardHistoryRepository.getInstance(context).record(key.publicKeyOpenSsh)
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.keys_public_key_copied),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    },
-                    variant = DuduButtonVariant.Ghost,
-                    bracketed = true,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    DuduText(stringResource(R.string.action_copy), style = typography.label, color = colors.textSecondary)
-                }
-                DuduButton(
-                    onClick = onDelete,
-                    variant = DuduButtonVariant.Ghost,
-                    bracketed = true,
-                    borderColor = colors.error,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    DuduText(stringResource(R.string.action_delete), style = typography.label, color = colors.error)
-                }
-            }
         }
+        DuduIconButton(
+            icon = DuduIcon.Copy,
+            contentDescription = stringResource(R.string.action_copy),
+            tint = colors.textSecondary,
+            buttonSize = 34.dp,
+            iconSize = 18.dp,
+            onClick = {
+                clipboard.setPrimaryClip(
+                    ClipData.newPlainText(
+                        context.getString(R.string.add_server_clipboard_label),
+                        key.publicKeyOpenSsh,
+                    )
+                )
+                ClipboardHistoryRepository.getInstance(context).record(key.publicKeyOpenSsh)
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.keys_public_key_copied),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+        )
+        DuduIconButton(
+            icon = DuduIcon.Edit,
+            contentDescription = stringResource(R.string.action_rename),
+            tint = colors.textSecondary,
+            buttonSize = 34.dp,
+            iconSize = 18.dp,
+            onClick = onRename,
+        )
+        DuduIconButton(
+            icon = DuduIcon.Delete,
+            contentDescription = stringResource(R.string.action_delete),
+            tint = colors.error,
+            buttonSize = 34.dp,
+            iconSize = 18.dp,
+            onClick = onDelete,
+        )
     }
 }
 

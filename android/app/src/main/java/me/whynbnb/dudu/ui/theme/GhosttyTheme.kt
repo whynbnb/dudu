@@ -86,27 +86,21 @@ fun GhosttyTheme.toDuduColorPalette(): DuduColorPalette {
     val black = Color(0xFF000000)
     val contrast = if (isDark) white else black
 
-    // Panels: lighter touch on light themes so pale sage/cream backgrounds
-    // don't get muddied; keep the existing weight on dark themes.
-    val surface = background.mix(contrast, if (isDark) 0.15f else 0.06f)
-    val surfaceVariant = background.mix(contrast, if (isDark) 0.04f else 0.02f)
-    // Keep outlines soft; shape and spacing should carry the layout instead of
-    // high-contrast strokes.
-    val border = background.mix(contrast, if (isDark) 0.13f else 0.16f)
+    // Tonal Material-style surfaces: cards sit slightly above the background,
+    // fields/chips use a slightly stronger step.
+    val surface = background.mix(contrast, if (isDark) 0.070f else 0.040f)
+    val surfaceVariant = background.mix(contrast, if (isDark) 0.125f else 0.070f)
+    val border = background.mix(contrast, if (isDark) 0.15f else 0.14f)
 
     val textPrimary = foreground
-    // Keep secondary and muted text comfortably readable on both dark and light
-    // themes; light backgrounds need much less blending toward the background.
-    val textSecondary = foreground.mix(background, if (isDark) 0.24f else 0.10f)
-    val textMuted = foreground.mix(background, if (isDark) 0.34f else 0.16f)
+    val textSecondary = foreground.mix(background, if (isDark) 0.18f else 0.10f)
+    val textMuted = foreground.mix(background, if (isDark) 0.30f else 0.18f)
 
-    // Brand accent is derived from the theme's own foreground rather than
-    // ANSI palette[4]. Borrowing ANSI blue makes every UI button clash with
-    // non-blue themes (sage, sepia, rose…); deriving from foreground gives
-    // the classic terminal "inverted text" button that always harmonises.
-    val accent = foreground.mix(background, if (isDark) 0.15f else 0.08f)
-    val accentSecondary = palette[4].mix(background, if (isDark) 0.15f else 0.35f)
-    val onAccent = background
+    // Use the theme's ANSI blue for the interactive accent so buttons and
+    // switches read like Android controls while staying in the terminal palette.
+    val accent = palette[4].mix(background, if (isDark) 0.10f else 0.06f)
+    val accentSecondary = palette[5].mix(background, if (isDark) 0.14f else 0.15f)
+    val onAccent = if (accent.luminance() > 0.55f) Color(0xFF11151C) else Color(0xFFFFFFFF)
 
     val disabledSurface = surface.mix(background, 0.5f)
     val disabledText = textMuted

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
@@ -29,6 +30,7 @@ import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduFontOption
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -41,50 +43,63 @@ internal fun FontSelectorSection(
     val current = remember(currentFont) { DuduFontOption.fromId(currentFont) }
     var expanded by remember { mutableStateOf(false) }
 
-    DuduSectionHeader(stringResource(R.string.settings_font_header))
-    Spacer(modifier = Modifier.height(12.dp))
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DuduButton(
-            onClick = { expanded = !expanded },
-            variant = DuduButtonVariant.Outlined,
-            bracketed = true,
-            modifier = Modifier.fillMaxWidth(),
+    SettingsGroup(title = stringResource(R.string.settings_font_header)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            DuduButton(
+                onClick = { expanded = !expanded },
+                variant = DuduButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                DuduText(current.label, style = typography.label)
-                DuduText(if (expanded) "▲" else "▼", style = typography.labelSmall, color = colors.textMuted)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuduText(current.label, style = typography.label, modifier = Modifier.padding(start = 2.dp))
+                    me.whynbnb.dudu.ui.components.DuduIcon(
+                        me.whynbnb.dudu.ui.components.DuduIcon.ChevronDown,
+                        color = colors.textMuted,
+                        size = 18.dp,
+                    )
+                }
             }
-        }
 
-        AnimatedVisibility(visible = expanded, enter = expandVertically(), exit = shrinkVertically()) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
-                DuduFontOption.entries.forEach { option ->
-                    val isSelected = option == current
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(if (isSelected) colors.surface else colors.surfaceVariant)
-                            .clickable {
-                                onFontSelected(option.id)
-                                expanded = false
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+            AnimatedVisibility(visible = expanded, enter = expandVertically(), exit = shrinkVertically()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
+                    DuduFontOption.entries.forEach { option ->
+                        val isSelected = option == current
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(DuduShapes.small)
+                                .background(if (isSelected) colors.accent.copy(alpha = 0.12f) else colors.surfaceVariant.copy(alpha = 0.55f))
+                                .clickable {
+                                    onFontSelected(option.id)
+                                    expanded = false
+                                }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                         ) {
-                            DuduText(
-                                option.label,
-                                style = typography.label,
-                                color = if (isSelected) colors.accent else colors.textPrimary,
-                            )
-                            if (isSelected) DuduText("●", style = typography.label, color = colors.accent)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                DuduText(
+                                    option.label,
+                                    style = typography.label,
+                                    color = if (isSelected) colors.accent else colors.textPrimary,
+                                )
+                                if (isSelected) {
+                                    me.whynbnb.dudu.ui.components.DuduIcon(
+                                        me.whynbnb.dudu.ui.components.DuduIcon.Check,
+                                        color = colors.accent,
+                                        size = 18.dp,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

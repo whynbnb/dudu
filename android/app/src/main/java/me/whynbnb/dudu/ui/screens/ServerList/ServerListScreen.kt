@@ -5,6 +5,8 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -21,16 +23,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,14 +42,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
@@ -56,15 +61,17 @@ import kotlinx.coroutines.launch
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.Transport
-import me.whynbnb.dudu.plugin.PluginManager
-import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
-import me.whynbnb.dudu.service.terminal.PortForwardStatus
 import me.whynbnb.dudu.model.label
+import me.whynbnb.dudu.plugin.PluginManager
+import me.whynbnb.dudu.service.terminal.PortForwardStatus
+import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
 import me.whynbnb.dudu.ui.components.DuduDialog
-import me.whynbnb.dudu.ui.components.DuduSectionHeader
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
+import me.whynbnb.dudu.ui.components.DuduIcon as Icon
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.components.TuiBadge
@@ -113,8 +120,8 @@ fun ServerListScreen(
         }
     }
     LaunchedEffect(hosts, selectedHostId) {
-        val selected_id = selectedHostId
-        if (selected_id != null && hosts.none { it.id == selected_id }) {
+        val selectedId = selectedHostId
+        if (selectedId != null && hosts.none { it.id == selectedId }) {
             selectedHostId = null
         }
     }
@@ -137,51 +144,86 @@ fun ServerListScreen(
 
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    val selectedHost = hosts.firstOrNull { it.id == selectedHostId }
+    val disconnectBeforeDeleteMessage = stringResource(R.string.server_list_disconnect_before_delete)
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.background),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuduText("dudu", style = typography.headline)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!isSearchVisible && hosts.isNotEmpty()) {
-                        DuduButton(
-                            onClick = { isSearchVisible = true },
-                            variant = DuduButtonVariant.Outlined,
-                            bracketed = true,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            DuduText(
-                                stringResource(R.string.action_filter),
-                                style = typography.label,
-                                color = colors.textSecondary,
-                            )
-                        }
-                    }
-                    DuduButton(
-                        onClick = onOpenSettings,
-                        variant = DuduButtonVariant.Outlined,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        DuduText(
-                            stringResource(R.string.settings_title),
-                            style = typography.label,
-                            color = colors.textSecondary,
+            if (selectedHost != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuduIconButton(
+                        icon = Icon.Close,
+                        contentDescription = stringResource(R.string.action_cancel),
+                        onClick = { selectedHostId = null },
+                    )
+                    DuduText(
+                        text = selectedHost.name,
+                        style = typography.title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                    )
+                    DuduIconButton(
+                        icon = Icon.Copy,
+                        contentDescription = stringResource(R.string.action_copy),
+                        onClick = {
+                            selectedHostId = null
+                            onCopyServer(selectedHost.id)
+                        },
+                    )
+                    DuduIconButton(
+                        icon = Icon.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = colors.error,
+                        onClick = {
+                            if (selectedHost.id in connectedHostIds) {
+                                Toast.makeText(context, disconnectBeforeDeleteMessage, Toast.LENGTH_SHORT).show()
+                            } else {
+                                onDeleteServer(selectedHost.id)
+                                selectedHostId = null
+                            }
+                        },
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(start = 16.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuduText(
+                        text = "Dudu",
+                        style = typography.headline,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (hosts.isNotEmpty()) {
+                        DuduIconButton(
+                            icon = Icon.Search,
+                            contentDescription = stringResource(R.string.action_filter),
+                            onClick = { isSearchVisible = !isSearchVisible },
                         )
                     }
+                    DuduIconButton(
+                        icon = Icon.Settings,
+                        contentDescription = stringResource(R.string.settings_title),
+                        onClick = onOpenSettings,
+                    )
                 }
             }
 
@@ -196,16 +238,42 @@ fun ServerListScreen(
                     placeholder = stringResource(R.string.server_list_filter_placeholder),
                     singleLine = true,
                     showLabel = false,
-                    modifier = Modifier.fillMaxWidth(),
+                    autoFocus = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
 
-            SectionHeader(stringResource(R.string.server_list_header_hosts))
-
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item(key = "hosts-header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DuduText(
+                            text = stringResource(R.string.server_list_header_hosts),
+                            style = typography.labelSmall.copy(fontSize = 13.sp),
+                            color = colors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (hosts.isNotEmpty()) {
+                            DuduText(
+                                pluralStringResource(R.plurals.server_list_hosts_count, hosts.size, hosts.size),
+                                style = typography.labelSmall,
+                                color = colors.textMuted,
+                            )
+                        }
+                    }
+                }
                 if (localShellEnabled) {
                     item(key = "local-shell") {
-                        LocalShellCard(
+                        LocalShellRow(
                             isOpen = hasOpenLocalShell,
                             onOpen = { openLocalShellWithPermission() },
                         )
@@ -220,41 +288,22 @@ fun ServerListScreen(
                                 stringResource(R.string.server_list_no_hosts_match),
                                 style = typography.body,
                                 color = colors.textMuted,
+                                modifier = Modifier.padding(16.dp),
                             )
                         }
                     }
                 } else {
                     items(hosts, key = { it.id }) { host ->
                         val isConnected = host.id in connectedHostIds
-                        val disconnectBeforeDeleteMessage =
-                            stringResource(R.string.server_list_disconnect_before_delete)
-                        HostCard(
+                        HostRow(
                             host = host,
                             isConnected = isConnected,
                             forwardStatus = portForwardStatus[host.id],
                             isSelected = selectedHostId == host.id,
                             onLongPress = { selectedHostId = host.id },
-                            onCancelSelection = { selectedHostId = null },
-                            onDeleteSelection = {
-                                val is_selected_connected = host.id in connectedHostIds
-                                if (is_selected_connected) {
-                                    Toast.makeText(
-                                        context,
-                                        disconnectBeforeDeleteMessage,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                } else {
-                                    onDeleteServer(host.id)
-                                    selectedHostId = null
-                                }
-                            },
                             onEdit = {
                                 selectedHostId = null
                                 onEditServer(host.id)
-                            },
-                            onCopySelection = {
-                                selectedHostId = null
-                                onCopyServer(host.id)
                             },
                             onConnect = {
                                 selectedHostId = null
@@ -265,9 +314,7 @@ fun ServerListScreen(
                                     onConnectServer(host.id)
                                 }
                             },
-                            onDisconnect = {
-                                pendingDisconnectHostId = host.id
-                            },
+                            onDisconnect = { pendingDisconnectHostId = host.id },
                         )
                     }
                 }
@@ -277,14 +324,23 @@ fun ServerListScreen(
         DuduButton(
             onClick = onAddServer,
             variant = DuduButtonVariant.Filled,
-            bracketed = true,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(16.dp)
-                .height(44.dp),
+                .padding(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         ) {
-            DuduText(stringResource(R.string.server_list_add_server), style = typography.label, color = colors.onAccent)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuduIcon(Icon.Add, color = colors.onAccent, size = 18.dp)
+                DuduText(
+                    stringResource(R.string.server_list_add_server),
+                    style = typography.label,
+                    color = colors.onAccent,
+                )
+            }
         }
 
         val pendingDisconnectHost = hosts.firstOrNull { it.id == pendingDisconnectHostId }
@@ -321,34 +377,31 @@ fun ServerListScreen(
 }
 
 @Composable
-private fun SectionHeader(label: String) {
-    DuduSectionHeader(label)
-}
-
-@Composable
 private fun EmptyState() {
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    DuduCard(background = colors.surfaceVariant) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            DuduText(
-                stringResource(R.string.server_list_empty_title),
-                style = typography.body,
-                color = colors.textMuted,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            DuduText(
-                stringResource(R.string.server_list_empty_hint),
-                style = typography.bodySmall,
-                color = colors.textSecondary,
-            )
-        }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DuduIcon(Icon.Terminal, color = colors.textMuted, size = 36.dp)
+        DuduText(
+            stringResource(R.string.server_list_empty_title),
+            style = typography.title,
+            color = colors.textSecondary,
+        )
+        DuduText(
+            stringResource(R.string.server_list_empty_hint),
+            style = typography.bodySmall,
+            color = colors.textMuted,
+        )
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LocalShellCard(
+private fun LocalShellRow(
     isOpen: Boolean,
     onOpen: () -> Unit,
 ) {
@@ -358,68 +411,53 @@ private fun LocalShellCard(
     DuduCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(114.dp)
-            .clip(DuduShapes.card)
             .combinedClickable(onClick = onOpen),
-        background = colors.surfaceVariant,
-        border = if (isOpen) colors.success else colors.border,
+        background = colors.surface,
+        border = if (isOpen) colors.success.copy(alpha = 0.55f) else colors.border.copy(alpha = 0.35f),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DuduText(
-                        if (isOpen) "● " else "○ ",
-                        style = typography.title,
-                        color = if (isOpen) colors.success else colors.textMuted,
-                    )
+                DuduIcon(Icon.Device, color = colors.accent, size = 20.dp)
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     DuduText(stringResource(R.string.server_list_local_shell), style = typography.title)
+                    TuiBadge(text = stringResource(R.string.badge_android), color = colors.accentSecondary)
                 }
-                TuiBadge(text = stringResource(R.string.badge_android), color = colors.accentSecondary)
+                DuduText(
+                    stringResource(R.string.server_list_local_shell_subtitle),
+                    style = typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            DuduText(
-                stringResource(R.string.server_list_local_shell_subtitle),
-                style = typography.body,
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DuduButton(
-                    onClick = onOpen,
-                    variant = DuduButtonVariant.Outlined,
-                    bracketed = true,
-                    borderColor = colors.accentSecondary,
-                    contentDescription = stringResource(R.string.server_list_cd_open_local_shell),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    DuduText(
-                        stringResource(R.string.action_open),
-                        style = typography.label,
-                        color = colors.accentSecondary,
-                    )
-                }
+            if (isOpen) {
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(colors.success))
             }
+            DuduIcon(Icon.ChevronRight, color = colors.textMuted, size = 18.dp)
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HostCard(
+private fun HostRow(
     host: HostProfile,
     isConnected: Boolean,
     forwardStatus: PortForwardStatus?,
     isSelected: Boolean,
     onLongPress: () -> Unit,
-    onCancelSelection: () -> Unit,
-    onDeleteSelection: () -> Unit,
-    onCopySelection: () -> Unit,
     onEdit: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
@@ -440,214 +478,148 @@ private fun HostCard(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(DuduShapes.card),
     ) {
-        if (isSelected) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+        if (isConnected) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(colors.warning.copy(alpha = 0.85f))
+                    .padding(end = 14.dp),
+                contentAlignment = Alignment.CenterEnd,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DuduButton(
-                        onClick = onCancelSelection,
-                        variant = DuduButtonVariant.Ghost,
-                        bracketed = true,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        DuduText(
-                            stringResource(R.string.action_cancel),
-                            style = typography.label,
-                            color = colors.textSecondary,
-                        )
-                    }
-                    DuduButton(
-                        onClick = onCopySelection,
-                        variant = DuduButtonVariant.Outlined,
-                        bracketed = true,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        DuduText(
-                            stringResource(R.string.action_copy),
-                            style = typography.label,
-                            color = colors.accent,
-                        )
-                    }
-                    DuduButton(
-                        onClick = onDeleteSelection,
-                        variant = DuduButtonVariant.Outlined,
-                        bracketed = true,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        DuduText(
-                            stringResource(R.string.action_delete),
-                            style = typography.label,
-                            color = colors.error,
-                        )
-                    }
-                }
+                DuduText(
+                    stringResource(R.string.server_list_swipe_disconnect),
+                    style = typography.labelSmall,
+                    color = colors.background,
+                )
             }
         }
 
-        Box(
+        DuduCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 114.dp)
-                .height(IntrinsicSize.Min)
-                .clip(DuduShapes.card),
-        ) {
-            if (isConnected) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colors.warning.copy(alpha = 0.82f))
-                        .padding(end = 14.dp),
-                ) {
-                    DuduText(
-                        stringResource(R.string.server_list_swipe_disconnect),
-                        style = typography.label,
-                        color = colors.background,
-                        modifier = Modifier.align(Alignment.CenterEnd),
+                .offset { IntOffset(swipeOffsetX.value.roundToInt(), 0) }
+                .pointerInput(host.id, isConnected) {
+                    if (!isConnected) return@pointerInput
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            val next = (swipeOffsetX.value + dragAmount).coerceIn(-maxSwipePx, 0f)
+                            scope.launch { swipeOffsetX.snapTo(next) }
+                        },
+                        onDragEnd = {
+                            if (swipeOffsetX.value <= -disconnectThresholdPx) {
+                                onDisconnect()
+                            }
+                            scope.launch { swipeOffsetX.animateTo(0f, animationSpec = tween(140)) }
+                        },
                     )
                 }
-            }
-
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(swipeOffsetX.value.roundToInt(), 0) }
-                    .fillMaxSize()
-                    .pointerInput(host.id, isConnected) {
-                        if (!isConnected) {
-                            return@pointerInput
-                        }
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                val next = (swipeOffsetX.value + dragAmount).coerceIn(-maxSwipePx, 0f)
-                                scope.launch { swipeOffsetX.snapTo(next) }
-                            },
-                            onDragEnd = {
-                                if (swipeOffsetX.value <= -disconnectThresholdPx) {
-                                    onDisconnect()
-                                    scope.launch {
-                                        swipeOffsetX.animateTo(0f, animationSpec = tween(140))
-                                    }
-                                } else {
-                                    scope.launch {
-                                        swipeOffsetX.animateTo(0f, animationSpec = tween(140))
-                                    }
-                                }
-                            },
-                        )
-                    },
+                .combinedClickable(onClick = onConnect, onLongClick = onLongPress),
+            background = colors.surface,
+            border = when {
+                isSelected -> colors.accent.copy(alpha = 0.65f)
+                isConnected -> colors.success.copy(alpha = 0.50f)
+                else -> colors.border.copy(alpha = 0.35f)
+            },
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                DuduCard(
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clip(DuduShapes.card)
-                        .combinedClickable(
-                            onClick = onConnect,
-                            onLongClick = onLongPress,
-                        ),
-                    background = colors.surfaceVariant,
-                    border = when {
-                        isSelected -> colors.warning
-                        isConnected -> colors.success
-                        else -> colors.border
-                    },
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent.copy(alpha = 0.13f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                DuduText(
-                                    if (isConnected) "● " else "○ ",
-                                    style = typography.title,
-                                    color = if (isConnected) colors.success else colors.textMuted,
-                                )
-                                DuduText(host.name, style = typography.title)
-                            }
+                    DuduIcon(Icon.Terminal, color = colors.accent, size = 20.dp)
+                    if (isConnected) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(colors.surface)
+                                .padding(2.dp)
+                                .clip(CircleShape)
+                                .background(colors.success),
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        DuduText(
+                            text = host.name,
+                            style = typography.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (host.transport == Transport.TailscaleSSH) {
+                            TuiBadge(text = stringResource(R.string.badge_tailscale), color = colors.accent)
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            DuduText(
-                                hostLabel,
-                                style = typography.body,
-                                color = colors.textSecondary,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        host.transportId?.let { id ->
+                            TuiBadge(
+                                text = plugins.transports[id]?.displayName ?: id,
+                                color = colors.accentSecondary,
                             )
-                            if (host.transport == Transport.TailscaleSSH) {
-                                TuiBadge(
-                                    text = stringResource(R.string.badge_tailscale),
-                                    color = colors.accent,
-                                )
-                            }
-                            host.transportId?.let { id ->
-                                TuiBadge(
-                                    text = (plugins.transports[id]?.displayName ?: id).lowercase(),
-                                    color = colors.accent,
-                                )
-                            }
-                        }
-                        if (forwardStatus != null) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            PortForwardStatusLine(forwardStatus)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DuduButton(
-                                onClick = onEdit,
-                                variant = DuduButtonVariant.Ghost,
-                                bracketed = true,
-                                borderColor = colors.textMuted,
-                                testTag = "host_edit_${host.id}",
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                DuduText(
-                                    stringResource(R.string.action_edit),
-                                    style = typography.label,
-                                    color = colors.textMuted,
-                                )
-                            }
-                            DuduButton(
-                                onClick = {
-                                    if (isConnected) onDisconnect() else onConnect()
-                                },
-                                variant = DuduButtonVariant.Outlined,
-                                bracketed = true,
-                                borderColor = if (isConnected) colors.warning else colors.accentSecondary,
-                                testTag = "host_connect_${host.id}",
-                                contentDescription =
-                                    if (isConnected) {
-                                        stringResource(R.string.server_list_cd_disconnect_from, host.name)
-                                    } else {
-                                        stringResource(R.string.server_list_cd_connect_to, host.name)
-                                    },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                DuduText(
-                                    if (isConnected) {
-                                        stringResource(R.string.action_disconnect)
-                                    } else {
-                                        stringResource(R.string.action_connect)
-                                    },
-                                    style = typography.label,
-                                    color = if (isConnected) colors.warning else colors.accentSecondary,
-                                )
-                            }
                         }
                     }
+                    DuduText(
+                        text = hostLabel,
+                        style = typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    forwardStatus?.let { PortForwardStatusLine(it) }
+                }
+                DuduIconButton(
+                    icon = Icon.Edit,
+                    contentDescription = stringResource(R.string.action_edit),
+                    onClick = onEdit,
+                    tint = colors.textMuted,
+                    buttonSize = 34.dp,
+                    iconSize = 18.dp,
+                    modifier = Modifier.semantics { testTag = "host_edit_${host.id}" },
+                )
+                DuduButton(
+                    onClick = { if (isConnected) onDisconnect() else onConnect() },
+                    variant = DuduButtonVariant.Ghost,
+                    backgroundColor = if (isConnected) colors.warning.copy(alpha = 0.15f) else colors.accent.copy(alpha = 0.13f),
+                    testTag = "host_connect_${host.id}",
+                    contentDescription =
+                        if (isConnected) {
+                            stringResource(R.string.server_list_cd_disconnect_from, host.name)
+                        } else {
+                            stringResource(R.string.server_list_cd_connect_to, host.name)
+                        },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    DuduText(
+                        text =
+                            if (isConnected) {
+                                stringResource(R.string.action_disconnect)
+                            } else {
+                                stringResource(R.string.action_connect)
+                            },
+                        style = typography.labelSmall,
+                        color = if (isConnected) colors.warning else colors.accent,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -671,7 +643,7 @@ private fun PortForwardStatusLine(status: PortForwardStatus) {
         }
     DuduText(
         text,
-        style = DuduTypography.current.bodySmall,
+        style = DuduTypography.current.labelSmall,
         color = color,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,

@@ -82,7 +82,7 @@ fun FileBrowserScreen(
             else state.entries.filter { it.name.contains(searchQuery, ignoreCase = true) }
         }
 
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -116,7 +116,7 @@ fun FileBrowserScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -137,15 +137,19 @@ fun FileBrowserScreen(
                         LazyColumn(
                             state = lazyState,
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             items(filteredEntries, key = { it.path }) { entry ->
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Row(
                                         modifier =
                                             Modifier.fillMaxWidth()
+                                                .clip(DuduShapes.small)
+                                                .background(
+                                                    if (optionsEntryPath == entry.path) colors.surfaceVariant
+                                                    else colors.surface
+                                                )
                                                 .defaultMinSize(minHeight = 44.dp)
-                                                .border(1.dp, colors.border.copy(alpha = 0.5f))
                                                 .combinedClickable(
                                                     onClick = {
                                                         optionsEntryPath = null
@@ -162,7 +166,7 @@ fun FileBrowserScreen(
                                                             else entry.path
                                                     },
                                                 )
-                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         FileEntryIcon(

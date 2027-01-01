@@ -49,6 +49,8 @@ import me.whynbnb.dudu.plugin.api.TransportProvider
 import me.whynbnb.dudu.service.tailnet.looksLikeTailnetHost
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduSegmentedControl
 import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduSwitch
@@ -113,22 +115,37 @@ fun AddServerScreen(
             modifier
                 .fillMaxSize()
                 .background(colors.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(scrollState)
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(end = 12.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            DuduIconButton(
+                icon = DuduIcon.Back,
+                contentDescription = stringResource(R.string.action_back),
+                onClick = onBack,
+            )
             DuduText(
-                when {
-                    form.id != null -> stringResource(R.string.add_server_title_edit)
-                    isJumpServer -> stringResource(R.string.add_server_title_jump)
-                    else -> stringResource(R.string.add_server_title_new)
-                },
+                text =
+                    when {
+                        form.id != null -> stringResource(R.string.add_server_title_edit)
+                        isJumpServer -> stringResource(R.string.add_server_title_jump)
+                        else -> stringResource(R.string.add_server_title_new)
+                    },
                 style = typography.headline,
+                modifier = Modifier.padding(start = 2.dp),
             )
         }
-
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         SectionHeader(stringResource(R.string.section_connection))
         DuduTextField(
             value = form.name,
@@ -336,10 +353,14 @@ fun AddServerScreen(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             DuduButton(
                 onClick = { showAdditionalSettings = !showAdditionalSettings },
-                variant = DuduButtonVariant.Outlined,
-                bracketed = true,
+                variant = DuduButtonVariant.Ghost,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             ) {
-                DuduText(stringResource(R.string.add_server_additional_settings), style = typography.label)
+                DuduText(
+                    stringResource(R.string.add_server_additional_settings),
+                    style = typography.label,
+                    color = colors.accent,
+                )
             }
         }
         if (showAdditionalSettings) {
@@ -398,37 +419,47 @@ fun AddServerScreen(
             } else {
                 form.host.isNotBlank() && form.username.isNotBlank()
             }
-        DuduButton(
-            onClick = vm::testConnection,
-            enabled = canTest,
-            variant = DuduButtonVariant.Outlined,
-            bracketed = true,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val label =
-                when (testState.status) {
-                    ConnectionTestStatus.Idle -> stringResource(R.string.add_server_test_idle)
-                    ConnectionTestStatus.Running -> stringResource(R.string.add_server_test_running)
-                    ConnectionTestStatus.Success -> stringResource(R.string.add_server_test_success)
-                    ConnectionTestStatus.Error -> stringResource(R.string.add_server_test_error)
-                }
-            DuduText(label, style = typography.label)
-        }
         if (testState.status == ConnectionTestStatus.Error && testState.message != null) {
             DuduText(testState.message ?: "", style = typography.bodySmall, color = colors.error)
         }
         if (isPluginTransport && testState.status == ConnectionTestStatus.Success && testState.message != null) {
             DuduText(testState.message ?: "", style = typography.bodySmall, color = colors.textMuted)
         }
-        DuduButton(
-            onClick = { vm.save(onSaved) },
-            enabled = form.canSave(pluginTransport),
-            variant = DuduButtonVariant.Outlined,
-            bracketed = true,
-            borderColor = colors.accent,
-            modifier = Modifier.fillMaxWidth(),
+        val canSave = form.canSave(pluginTransport)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DuduText(stringResource(R.string.action_save), style = typography.label, color = colors.accent)
+            DuduButton(
+                onClick = vm::testConnection,
+                enabled = canTest,
+                variant = DuduButtonVariant.Outlined,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                val label =
+                    when (testState.status) {
+                        ConnectionTestStatus.Idle -> stringResource(R.string.add_server_test_idle)
+                        ConnectionTestStatus.Running -> stringResource(R.string.add_server_test_running)
+                        ConnectionTestStatus.Success -> stringResource(R.string.add_server_test_success)
+                        ConnectionTestStatus.Error -> stringResource(R.string.add_server_test_error)
+                    }
+                DuduText(label, style = typography.label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            DuduButton(
+                onClick = { vm.save(onSaved) },
+                enabled = canSave,
+                variant = DuduButtonVariant.Filled,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                DuduText(
+                    stringResource(R.string.action_save),
+                    style = typography.label,
+                    color = if (canSave) colors.onAccent else colors.disabledText,
+                )
+            }
+        }
         }
     }
 }

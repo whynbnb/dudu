@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,7 +47,7 @@ fun DuduButtonSurface(
     variant: DuduButtonVariant = DuduButtonVariant.Filled,
     backgroundColor: Color? = null,
     borderColor: Color? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     content: @Composable () -> Unit,
 ) {
     val colors = DuduColors.current
@@ -56,7 +57,7 @@ fun DuduButtonSurface(
         !enabled -> colors.disabledSurface
         variant == DuduButtonVariant.Filled -> colors.accent
         backgroundColor != null -> backgroundColor
-        variant == DuduButtonVariant.Outlined -> colors.surface.copy(alpha = 0.45f)
+        variant == DuduButtonVariant.Outlined -> Color.Transparent
         else -> Color.Transparent
     }
 
@@ -65,7 +66,7 @@ fun DuduButtonSurface(
     val border: BorderStroke? = when {
         !enabled && variant != DuduButtonVariant.Ghost -> BorderStroke(1.dp, colors.border)
         variant == DuduButtonVariant.Outlined ->
-            BorderStroke(1.dp, effectiveBorderColor.copy(alpha = 0.72f))
+            BorderStroke(1.dp, effectiveBorderColor.copy(alpha = 0.55f))
         else -> null
     }
 
@@ -75,7 +76,7 @@ fun DuduButtonSurface(
             .background(background, shape)
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .defaultMinSize(minHeight = 36.dp)
-            .alpha(if (pressed && enabled) 0.7f else 1f)
+            .alpha(if (pressed && enabled) 0.82f else 1f)
             .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -93,7 +94,7 @@ fun DuduButton(
     bracketed: Boolean = false,
     borderColor: Color? = null,
     backgroundColor: Color? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     testTag: String? = null,
     contentDescription: String? = null,
     onLongClick: (() -> Unit)? = null,
@@ -117,7 +118,7 @@ fun DuduButton(
             .combinedClickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
-                indication = null,
+                indication = LocalIndication.current,
                 onLongClick = onLongClick,
                 onClick = onClick,
             ),

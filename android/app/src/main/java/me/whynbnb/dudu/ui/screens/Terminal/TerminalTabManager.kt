@@ -221,7 +221,7 @@ fun TerminalTabManager(
                         state = listState,
                         modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         itemsIndexed(entries, key = { _, tab -> tab.id }) { idx, tab ->
                             val isActive = tab.id == activeTabId
@@ -265,8 +265,8 @@ fun TerminalTabManager(
                                         contentDescription = "$statusText — $label, $stateText"
                                     }
                                     .clickable { onSelectTab(tab.id) }
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

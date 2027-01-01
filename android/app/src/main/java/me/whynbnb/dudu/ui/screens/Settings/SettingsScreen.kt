@@ -39,9 +39,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.screens.Keys.KeysContent
 import me.whynbnb.dudu.ui.screens.Keys.KeysViewModel
@@ -162,7 +165,7 @@ fun SettingsScreen(
                     themeMode = themeMode,
                     onThemeModeChanged = onThemeModeChanged,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 FontSelectorSection(currentFont = currentFont, onFontSelected = onFontSelected)
             }
             SettingsCategory.Terminal -> {
@@ -284,9 +287,9 @@ fun SettingsScreen(
                         },
                         onBack = onBack,
                         modifier = Modifier
-                            .width(228.dp)
+                            .width(212.dp)
                             .fillMaxHeight()
-                            .background(colors.surfaceVariant),
+                            .background(colors.surface),
                     )
                     Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         val pageTitle =
@@ -300,10 +303,10 @@ fun SettingsScreen(
                             text = pageTitle,
                             style = typography.headline,
                             modifier = Modifier.padding(
-                                start = 28.dp,
-                                end = 28.dp,
-                                top = 20.dp,
-                                bottom = 8.dp,
+                                start = 24.dp,
+                                end = 24.dp,
+                                top = 14.dp,
+                                bottom = 4.dp,
                             ),
                         )
                         SettingsPageList(
@@ -313,7 +316,7 @@ fun SettingsScreen(
                                 } else {
                                     selectedCategory.name
                                 },
-                            horizontalPadding = 28.dp,
+                            horizontalPadding = 24.dp,
                             modifier = Modifier.weight(1f),
                             content = pageContent,
                         )
@@ -324,19 +327,27 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .height(56.dp)
+                            .padding(end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DuduText(stringResource(R.string.settings_title), style = typography.headline)
-                        SettingsCloseButton(onBack)
+                        DuduIconButton(
+                            icon = DuduIcon.Back,
+                            contentDescription = stringResource(R.string.action_back),
+                            onClick = onBack,
+                        )
+                        DuduText(
+                            stringResource(R.string.settings_title),
+                            style = typography.headline,
+                            modifier = Modifier.padding(start = 2.dp),
+                        )
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         SettingsCategory.entries.forEach { category ->
                             SettingsPhoneChip(
@@ -351,8 +362,8 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState())
-                                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                .padding(start = 12.dp, end = 12.dp, top = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             TerminalSettingsPage.entries.forEach { page ->
                                 SettingsPhoneChip(
@@ -371,7 +382,7 @@ fun SettingsScreen(
                             } else {
                                 selectedCategory.name
                             },
-                        horizontalPadding = 16.dp,
+                        horizontalPadding = 12.dp,
                         modifier = Modifier.weight(1f),
                         content = pageContent,
                     )
@@ -430,15 +441,15 @@ private fun SettingsPageList(
         contentPadding = PaddingValues(
             start = horizontalPadding,
             end = horizontalPadding,
-            top = 12.dp,
-            bottom = 24.dp,
+            top = 8.dp,
+            bottom = 20.dp,
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().widthIn(max = SettingsContentMaxWidth),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 content()
             }
@@ -457,16 +468,25 @@ private fun SettingsSidebar(
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    Column(modifier = modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
+    Column(modifier = modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DuduText(stringResource(R.string.settings_title), style = typography.headline)
-            SettingsCloseButton(onBack)
+            DuduIconButton(
+                icon = DuduIcon.Back,
+                contentDescription = stringResource(R.string.action_back),
+                onClick = onBack,
+                buttonSize = 36.dp,
+                iconSize = 20.dp,
+            )
+            DuduText(
+                stringResource(R.string.settings_title),
+                style = typography.title.copy(fontSize = 19.sp),
+                modifier = Modifier.padding(start = 2.dp),
+            )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Column(
             modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -506,14 +526,14 @@ private fun SettingsSidebarItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DuduShapes.small)
+            .clip(DuduShapes.pill)
             .background(if (selected) colors.accent.copy(alpha = 0.16f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(
-                start = if (subItem) 22.dp else 12.dp,
+                start = if (subItem) 24.dp else 12.dp,
                 end = 10.dp,
-                top = if (subItem) 7.dp else 10.dp,
-                bottom = if (subItem) 7.dp else 10.dp,
+                top = if (subItem) 6.dp else 9.dp,
+                bottom = if (subItem) 6.dp else 9.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -543,32 +563,17 @@ private fun SettingsPhoneChip(
     DuduButton(
         onClick = onClick,
         variant = DuduButtonVariant.Ghost,
-        backgroundColor = if (selected) colors.accent.copy(alpha = 0.16f) else null,
+        backgroundColor = if (selected) colors.accent.copy(alpha = 0.16f) else colors.surface,
         contentPadding = PaddingValues(
-            horizontal = if (secondary) 10.dp else 12.dp,
-            vertical = if (secondary) 6.dp else 8.dp,
+            horizontal = if (secondary) 9.dp else 10.dp,
+            vertical = 5.dp,
         ),
     ) {
         DuduText(
             text = label,
-            style = if (secondary) typography.labelSmall else typography.label,
+            style = typography.labelSmall.copy(fontSize = if (secondary) 11.sp else 12.sp),
             color = if (selected) colors.accent else colors.textSecondary,
             maxLines = 1,
         )
-    }
-}
-
-@Composable
-private fun SettingsCloseButton(onBack: () -> Unit) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-    DuduButton(
-        onClick = onBack,
-        variant = DuduButtonVariant.Ghost,
-        bracketed = true,
-        borderColor = colors.textMuted,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        DuduText("x", style = typography.label, color = colors.textMuted)
     }
 }

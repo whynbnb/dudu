@@ -22,8 +22,8 @@ fun DuduSectionHeader(
     val typography = DuduTypography.current
     DuduText(
         text = label,
-        modifier = modifier.fillMaxWidth().padding(top = 4.dp),
-        style = typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.8.sp),
+        modifier = modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+        style = typography.labelSmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
         color = colors.textSecondary,
     )
 }

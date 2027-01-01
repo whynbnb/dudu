@@ -17,7 +17,7 @@ import me.whynbnb.dudu.ui.theme.DuduShapes
 fun DuduCard(
     modifier: Modifier = Modifier,
     background: Color = DuduColors.current.surface,
-    border: Color = DuduColors.current.border,
+    border: Color = Color.Transparent,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = DuduShapes.card
@@ -25,7 +25,13 @@ fun DuduCard(
         modifier = modifier
             .clip(shape)
             .background(background, shape)
-            .border(BorderStroke(1.dp, border), shape),
+            .then(
+                if (border != Color.Transparent) {
+                    Modifier.border(BorderStroke(1.dp, border), shape)
+                } else {
+                    Modifier
+                },
+            ),
         content = content,
     )
 }

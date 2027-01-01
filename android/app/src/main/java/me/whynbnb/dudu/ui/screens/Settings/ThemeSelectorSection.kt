@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
@@ -72,37 +73,40 @@ internal fun ThemeSelectorSection(
         availableThemes.associateWith { themeName -> GhosttyThemeRegistry.getTheme(context, themeName) }
     }
 
-    DuduSectionHeader(stringResource(R.string.settings_theme_header))
-    Spacer(modifier = Modifier.height(12.dp))
+    SettingsGroup(title = stringResource(R.string.settings_theme_header)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ThemeModePills(themeMode = themeMode, onThemeModeChanged = onThemeModeChanged)
 
-    ThemeModePills(themeMode = themeMode, onThemeModeChanged = onThemeModeChanged)
-    Spacer(modifier = Modifier.height(16.dp))
-
-    when (themeMode) {
-        ThemeMode.Dark -> SingleThemePicker(
-            currentTheme = darkThemeName,
-            onThemeSelected = onDarkThemeSelected,
-            themeByName = themeByName,
-        )
-        ThemeMode.Light -> SingleThemePicker(
-            currentTheme = lightThemeName,
-            onThemeSelected = onLightThemeSelected,
-            themeByName = themeByName,
-        )
-        ThemeMode.System -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DuduText(stringResource(R.string.settings_theme_dark), style = typography.labelSmall, color = colors.textMuted)
-            SingleThemePicker(
-                currentTheme = darkThemeName,
-                onThemeSelected = onDarkThemeSelected,
-                themeByName = themeByName,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            DuduText(stringResource(R.string.settings_theme_light), style = typography.labelSmall, color = colors.textMuted)
-            SingleThemePicker(
-                currentTheme = lightThemeName,
-                onThemeSelected = onLightThemeSelected,
-                themeByName = themeByName,
-            )
+            when (themeMode) {
+                ThemeMode.Dark -> SingleThemePicker(
+                    currentTheme = darkThemeName,
+                    onThemeSelected = onDarkThemeSelected,
+                    themeByName = themeByName,
+                )
+                ThemeMode.Light -> SingleThemePicker(
+                    currentTheme = lightThemeName,
+                    onThemeSelected = onLightThemeSelected,
+                    themeByName = themeByName,
+                )
+                ThemeMode.System -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DuduText(stringResource(R.string.settings_theme_dark), style = typography.labelSmall, color = colors.textMuted)
+                    SingleThemePicker(
+                        currentTheme = darkThemeName,
+                        onThemeSelected = onDarkThemeSelected,
+                        themeByName = themeByName,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    DuduText(stringResource(R.string.settings_theme_light), style = typography.labelSmall, color = colors.textMuted)
+                    SingleThemePicker(
+                        currentTheme = lightThemeName,
+                        onThemeSelected = onLightThemeSelected,
+                        themeByName = themeByName,
+                    )
+                }
+            }
         }
     }
 }
@@ -118,8 +122,8 @@ private fun ThemeModePills(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DuduShapes.small)
-            .background(colors.surface),
+            .clip(DuduShapes.button)
+            .background(colors.surfaceVariant),
     ) {
         ThemeMode.entries.forEach { mode ->
             val isSelected = mode == themeMode
@@ -130,13 +134,13 @@ private fun ThemeModePills(
                         color = if (isSelected) colors.accent else Color.Transparent,
                     )
                     .clickable { onThemeModeChanged(mode) }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 DuduText(
                     stringResource(mode.labelRes),
                     style = typography.label,
-                    color = if (isSelected) colors.background else colors.textSecondary,
+                    color = if (isSelected) colors.onAccent else colors.textSecondary,
                 )
             }
         }
@@ -177,23 +181,18 @@ private fun SingleThemePicker(
 
     val previewTheme = remember(currentTheme, themeByName) { themeByName[currentTheme] }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuduText(
-                    stringResource(R.string.settings_theme_show_preview),
-                    style = typography.label,
-                    color = colors.textSecondary,
-                )
-                DuduSwitch(checked = showPreview, onCheckedChange = { showPreview = it })
-            }
+            DuduText(
+                stringResource(R.string.settings_theme_show_preview),
+                style = typography.body,
+                color = colors.textSecondary,
+            )
+            DuduSwitch(checked = showPreview, onCheckedChange = { showPreview = it })
         }
 
         if (showPreview && previewTheme != null) ThemePreview(theme = previewTheme, name = currentTheme)
@@ -235,11 +234,16 @@ private fun ThemePickerButton(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DuduText(currentTheme, style = typography.label)
-            DuduText(if (expanded) "▲" else "▼", style = typography.labelSmall, color = colors.textMuted)
+            me.whynbnb.dudu.ui.components.DuduIcon(
+                me.whynbnb.dudu.ui.components.DuduIcon.ChevronDown,
+                color = colors.textMuted,
+                size = 18.dp,
+            )
         }
     }
 }
@@ -267,7 +271,7 @@ private fun ThemePickerDropdown(
         LazyColumn(
             state = listState,
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
         ) {
             items(filteredThemes, key = { it }) { themeName ->
                 ThemePickerRow(
@@ -295,9 +299,10 @@ private fun ThemePickerRow(
     Box(
         modifier =
             Modifier.fillMaxWidth()
-                .background(if (isSelected) colors.surface else colors.surfaceVariant)
+                .clip(DuduShapes.small)
+                .background(if (isSelected) colors.accent.copy(alpha = 0.12f) else colors.surfaceVariant.copy(alpha = 0.55f))
                 .clickable(onClick = onThemeSelected)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -309,9 +314,6 @@ private fun ThemePickerRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f),
             ) {
-                if (isSelected) {
-                    Box(modifier = Modifier.width(3.dp).height(24.dp).background(colors.accent))
-                }
                 if (rowTheme != null) PaletteSwatchStrip(theme = rowTheme)
                 DuduText(
                     themeName,
@@ -319,7 +321,13 @@ private fun ThemePickerRow(
                     color = if (isSelected) colors.accent else colors.textPrimary,
                 )
             }
-            if (isSelected) DuduText("●", style = typography.label, color = colors.accent)
+            if (isSelected) {
+                me.whynbnb.dudu.ui.components.DuduIcon(
+                    me.whynbnb.dudu.ui.components.DuduIcon.Check,
+                    color = colors.accent,
+                    size = 18.dp,
+                )
+            }
         }
     }
 }
@@ -357,7 +365,7 @@ private fun ThemePreview(theme: GhosttyTheme, name: String) {
 @Composable
 private fun ThemePreviewBody(theme: GhosttyTheme) {
     val typography = DuduTypography.current
-    val mono = typography.body.copy(fontSize = 9.sp, lineHeight = 12.sp)
+    val mono = typography.body.copy(fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp)
 
     Column(
         modifier = Modifier.fillMaxWidth().background(theme.background).padding(10.dp),
