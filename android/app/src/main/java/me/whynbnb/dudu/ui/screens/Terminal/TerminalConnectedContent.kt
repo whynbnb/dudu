@@ -15,11 +15,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -328,6 +332,42 @@ internal fun TerminalConnectedContent(
                 onCollapseAccessoryBar = { onSetAccessoryBarHidden(true) },
             )
         }
+        val terminalViewport: @Composable (Modifier) -> Unit = { viewportModifier ->
+            TerminalViewport(
+                vm = vm,
+                ui = ui,
+                sessionState = sessionState,
+                ghosttyTheme = ghosttyTheme,
+                isReconnecting = sessionState.status == SessionStatus.Reconnecting,
+                duplicateLoading = multiplexerState.duplicateLoading,
+                tabs = tabs,
+                tabsForHost = tabsForHost,
+                tabMode = tabMode,
+                duduKeys = duduKeys,
+                currentModifierState = { modifierState },
+                onModifierUsed = { modifierState = modifierState.consumeOneShot() },
+                inputViewRef = inputViewRef,
+                inputMethodManager = inputMethodManager,
+                disableAutocorrect = disableAutocorrect,
+                menuSize = menuSize,
+                onMenuSizeChange = { menuSize = it },
+                hasClipboardText = hasClipboardText,
+                onCopySelection = ::copySelection,
+                onPaste = openClipboardOrPaste,
+                requestInputFocus = requestInputFocus,
+                modifier = viewportModifier,
+            )
+        }
+        val filesPane: @Composable (Modifier) -> Unit = { filesModifier ->
+            TerminalFilesPane(
+                vm = vm,
+                state = fileBrowserState,
+                transfers = transfers,
+                activeTabId = activeTabId,
+                clipboard = clipboard,
+                modifier = filesModifier,
+            )
+        }
         val content: @Composable (Modifier) -> Unit = { contentModifier ->
             if (tabMode == TerminalTabMode.Strip && tabs.isEmpty()) {
                 Box(
@@ -337,39 +377,28 @@ internal fun TerminalConnectedContent(
                     TerminalEmptyTabsMessage(onNewConnection)
                 }
             } else if (selectedTab == ConnectionTab.Files && filesSupported) {
-                TerminalFilesPane(
-                    vm = vm,
-                    state = fileBrowserState,
-                    transfers = transfers,
-                    activeTabId = activeTabId,
-                    clipboard = clipboard,
-                    modifier = contentModifier,
-                )
+                BoxWithConstraints(modifier = contentModifier) {
+                    if (maxWidth >= 840.dp) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Box(modifier = Modifier.weight(0.55f).fillMaxHeight()) {
+                                terminalViewport(Modifier.fillMaxSize())
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .fillMaxHeight()
+                                    .background(colors.border)
+                            )
+                            Box(modifier = Modifier.weight(0.45f).fillMaxHeight()) {
+                                filesPane(Modifier.fillMaxSize())
+                            }
+                        }
+                    } else {
+                        filesPane(Modifier.fillMaxSize())
+                    }
+                }
             } else {
-                TerminalViewport(
-                    vm = vm,
-                    ui = ui,
-                    sessionState = sessionState,
-                    ghosttyTheme = ghosttyTheme,
-                    isReconnecting = sessionState.status == SessionStatus.Reconnecting,
-                    duplicateLoading = multiplexerState.duplicateLoading,
-                    tabs = tabs,
-                    tabsForHost = tabsForHost,
-                    tabMode = tabMode,
-                    duduKeys = duduKeys,
-                    currentModifierState = { modifierState },
-                    onModifierUsed = { modifierState = modifierState.consumeOneShot() },
-                    inputViewRef = inputViewRef,
-                    inputMethodManager = inputMethodManager,
-                    disableAutocorrect = disableAutocorrect,
-                    menuSize = menuSize,
-                    onMenuSizeChange = { menuSize = it },
-                    hasClipboardText = hasClipboardText,
-                    onCopySelection = ::copySelection,
-                    onPaste = openClipboardOrPaste,
-                    requestInputFocus = requestInputFocus,
-                    modifier = contentModifier,
-                )
+                terminalViewport(contentModifier)
             }
         }
         val toolbox: @Composable () -> Unit = {
