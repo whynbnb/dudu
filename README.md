@@ -91,5 +91,6 @@ The debug APK uses application ID `me.whynbnb.dudu.debug` (Android IDs cannot co
 ## Documentation
 
 - [Documentation index](./docs/README.md)
+- [Feature status](./docs/en/feature-status.md)
 - [English](./docs/en/README.md)
 - [中文](./docs/zh/README.md)

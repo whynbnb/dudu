@@ -5,6 +5,7 @@ Dudu is a native Android SSH client powered by libghostty. Documentation is avai
 ## English
 
 - [Overview](en/README.md)
+- [Feature Status](en/feature-status.md)
 - [Development](en/development.md)
 - [Privacy Policy](en/privacy.md)
 - [Custom Accessory Characters](en/custom-keys.md)
@@ -13,6 +14,7 @@ Dudu is a native Android SSH client powered by libghostty. Documentation is avai
 ## 中文
 
 - [文档首页](zh/README.md)
+- [功能状态表](zh/feature-status.md)
 - [开发指南](zh/development.md)
 - [隐私政策](zh/privacy.md)
 - [自定义快捷字符](zh/custom-keys.md)

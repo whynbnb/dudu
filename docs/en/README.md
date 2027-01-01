@@ -54,6 +54,7 @@ A modern, native Android SSH client powered by libghostty.
 
 ## Documentation
 
+- [Feature status](feature-status.md) — atomic capability checklist and implementation status
 - [Development guide](development.md) — toolchain, mise tasks, builds, and environment checks
 - [Privacy policy](privacy.md)
 - [Custom accessory characters](custom-keys.md) — add custom single-character keys to the accessory bar

@@ -54,6 +54,7 @@
 
 ## 文档
 
+- [功能状态表](feature-status.md) — 原子功能清单与实现状态
 - [开发指南](development.md) — 工具链、mise 任务、编译和环境检查
 - [隐私政策](privacy.md)
 - [自定义快捷字符](custom-keys.md) — 在快捷按键栏中添加自定义单字符按键
