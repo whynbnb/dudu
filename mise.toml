@@ -1,5 +1,5 @@
 [tools]
-java = "17"
+java = "21"
 zig = "0.17.0"
 rust = { version = "stable", profile = "minimal", targets = [
   "aarch64-linux-android",
@@ -7,7 +7,7 @@ rust = { version = "stable", profile = "minimal", targets = [
   "x86_64-linux-android",
 ] }
 ktlint = "1.8.0"
-"github:facebook/ktfmt" = "0.65.1"
+"github:facebook/ktfmt" = { version = "0.65.1", asset_pattern = "ktfmt-{{ version }}-with-dependencies.jar", format = "raw", bin = "ktfmt.jar" }
 
 [tasks.build]
 description = "Build the native JNI library for Android"
@@ -95,8 +95,9 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 description = "Format Kotlin sources with ktfmt"
 run = """
 set -euo pipefail
+KTFTM_JAR="$(mise where 'github:facebook/ktfmt')/ktfmt.jar"
 find android -name '*.kt' -not -path '*/build/*' -not -path '*/.gradle/*' -print0 \
-  | xargs -0 -r ktfmt --kotlinlang-style
+  | xargs -0 -r java -jar "$KTFTM_JAR" --kotlinlang-style
 """
 
 [tasks.lint]

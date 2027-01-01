@@ -10,7 +10,7 @@ Dudu 使用 [mise](https://mise.jdx.dev/) 管理工具版本和开发任务。�
 
 `mise install` 管理以下工具：
 
-- **Android/JVM**：Gradle 与 Android 构建使用的 Java 17
+- **Android/JVM**：Gradle 与 Android 构建使用的 Java 21
 - **原生开发**：Zig 0.17.0，以及带 Android 目标的 Rust stable
 - **Kotlin 工具**：ktfmt 与 ktlint
 

@@ -10,7 +10,7 @@ Dudu uses [mise](https://mise.jdx.dev/) for tool versions and development tasks.
 
 `mise install` manages these tools:
 
-- **Android/JVM**: Java 17 for Gradle and Android builds
+- **Android/JVM**: Java 21 for Gradle and Android builds
 - **Native**: Zig 0.17.0 and Rust stable with Android targets
 - **Kotlin tooling**: ktfmt and ktlint
 
