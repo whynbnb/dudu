@@ -524,6 +524,7 @@ fun TerminalScreen(
             tabs = tabs,
             activeTabId = activeTabId,
             onTabSelected = { id -> vm.selectTab(id) },
+            onCloseTab = { id -> vm.closeTab(id) },
             onAddTab = { ui.showNewTabPicker = true },
             onOpenManager = { ui.showGlobalTabManager = true },
             onOpenHome = onOpenHome,

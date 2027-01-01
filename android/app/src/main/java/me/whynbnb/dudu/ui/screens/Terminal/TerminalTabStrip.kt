@@ -127,6 +127,7 @@ fun TerminalTabStrip(
     tabs: List<TabSession>,
     activeTabId: String?,
     onTabSelected: (String) -> Unit,
+    onCloseTab: (String) -> Unit,
     onAddTab: () -> Unit,
     onOpenManager: () -> Unit,
     onOpenHome: () -> Unit = {},
@@ -164,6 +165,7 @@ fun TerminalTabStrip(
                 pinnedTabs = pinnedTabs,
                 activeTabId = activeTabId,
                 onTabSelected = onTabSelected,
+                onCloseTab = onCloseTab,
                 onAddTab = onAddTab,
                 onOpenManager = onOpenManager,
                 onOpenHome = onOpenHome,
@@ -179,6 +181,7 @@ fun TerminalTabStrip(
                 pinnedTabs = pinnedTabs,
                 activeTabId = activeTabId,
                 onTabSelected = onTabSelected,
+                onCloseTab = onCloseTab,
                 onAddTab = onAddTab,
                 onOpenManager = onOpenManager,
                 onOpenHome = onOpenHome,
@@ -198,6 +201,7 @@ private fun WideTabStrip(
     pinnedTabs: List<Boolean>,
     activeTabId: String?,
     onTabSelected: (String) -> Unit,
+    onCloseTab: (String) -> Unit,
     onAddTab: () -> Unit,
     onOpenManager: () -> Unit,
     onOpenHome: () -> Unit,
@@ -239,8 +243,8 @@ private fun WideTabStrip(
                             tabBounds[tab.id] = start until start + coords.size.width
                         }
                         .semantics { contentDescription = description }
-                        .defaultMinSize(minHeight = 32.dp)
-                        .widthIn(min = 44.dp, max = 160.dp)
+                        .defaultMinSize(minHeight = 36.dp)
+                        .widthIn(min = 72.dp, max = 180.dp)
                         .clip(DuduShapes.small)
                         .background(
                             if (isActive) colors.accent.copy(alpha = 0.16f)
@@ -276,6 +280,16 @@ private fun WideTabStrip(
                             color = if (isActive) colors.accent else colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        DuduIconButton(
+                            icon = DuduIcon.Close,
+                            contentDescription =
+                                stringResource(R.string.tabs_cd_close, label),
+                            onClick = { onCloseTab(tab.id) },
+                            tint = colors.textMuted,
+                            buttonSize = 24.dp,
+                            iconSize = 14.dp,
                         )
                     }
                 }
@@ -308,6 +322,7 @@ private fun CompactTabStrip(
     pinnedTabs: List<Boolean>,
     activeTabId: String?,
     onTabSelected: (String) -> Unit,
+    onCloseTab: (String) -> Unit,
     onAddTab: () -> Unit,
     onOpenManager: () -> Unit,
     onOpenHome: () -> Unit,
@@ -360,6 +375,17 @@ private fun CompactTabStrip(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (activeTabId != null && activeLabel != null) {
+                    DuduIconButton(
+                        icon = DuduIcon.Close,
+                        contentDescription =
+                            stringResource(R.string.tabs_cd_close, activeLabel),
+                        onClick = { onCloseTab(activeTabId) },
+                        tint = colors.textMuted,
+                        buttonSize = 24.dp,
+                        iconSize = 14.dp,
+                    )
+                }
                 if (tabs.isNotEmpty()) {
                     DuduIcon(
                         icon = DuduIcon.ChevronDown,
@@ -446,6 +472,18 @@ private fun CompactTabStrip(
                                             size = 16.dp,
                                         )
                                     }
+                                    DuduIconButton(
+                                        icon = DuduIcon.Close,
+                                        contentDescription =
+                                            stringResource(R.string.tabs_cd_close, label),
+                                        onClick = {
+                                            onCloseTab(tab.id)
+                                            expanded = false
+                                        },
+                                        tint = colors.textMuted,
+                                        buttonSize = 28.dp,
+                                        iconSize = 14.dp,
+                                    )
                                 }
                             }
                         }
