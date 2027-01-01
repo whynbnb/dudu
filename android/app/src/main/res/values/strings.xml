@@ -696,4 +696,11 @@
     <string name="server_list_move_group_title">Move to group</string>
     <string name="server_list_move_group_hint">Leave empty to remove from the group</string>
     <string name="server_list_delete_selected_warning">Delete the selected hosts? This cannot be undone.</string>
+    <string name="terminal_toolbox_log">Log</string>
+    <string name="terminal_toolbox_log_stop">Stop log</string>
+    <string name="terminal_transcript_started">Recording terminal log</string>
+    <string name="terminal_transcript_failed">Couldn\'t start terminal log</string>
+    <string name="terminal_transcript_empty">Nothing recorded</string>
+    <string name="terminal_transcript_share_title">Share terminal log</string>
+    <string name="terminal_transcript_share_failed">Couldn\'t share terminal log</string>
 </resources>

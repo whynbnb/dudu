@@ -23,6 +23,7 @@ import me.whynbnb.dudu.service.ssh.NativeSshService
 import me.whynbnb.dudu.service.ssh.SshJumpHost
 import me.whynbnb.dudu.service.ssh.TailscaleStatusChecker
 import me.whynbnb.dudu.service.tailnet.TailnetManager
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 
@@ -107,6 +108,9 @@ class TerminalSessionRepository private constructor(application: Application) {
 
     private val _tabToShow = MutableStateFlow<TabSession?>(null)
     val tabToShow: StateFlow<TabSession?> = _tabToShow.asStateFlow()
+
+    private val _recordingTabIds = MutableStateFlow<Set<String>>(emptySet())
+    val recordingTabIds: StateFlow<Set<String>> = _recordingTabIds.asStateFlow()
 
     val activeTab: StateFlow<TabSession?> =
         combine(_tabs, _activeTabId) { tabs, id -> tabs.firstOrNull { it.id == id } }
@@ -690,6 +694,19 @@ class TerminalSessionRepository private constructor(application: Application) {
 
     private data class MirrorKey(val hostId: Long, val itemTargets: List<String>, val tabTargets: List<String?>)
 
+    fun startTranscript(tabId: String, file: File): Boolean {
+        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return false
+        val ok = tab.engine.startTranscript(file)
+        if (ok) _recordingTabIds.value = _recordingTabIds.value + tabId
+        return ok
+    }
+
+    fun stopTranscript(tabId: String): File? {
+        val tab = _tabs.value.firstOrNull { it.id == tabId }
+        _recordingTabIds.value = _recordingTabIds.value - tabId
+        return tab?.engine?.stopTranscript()
+    }
+
     fun closeTab(id: String) = closeTabs(setOf(id))
 
     private fun closeTabs(ids: Set<String>) {
@@ -704,6 +721,7 @@ class TerminalSessionRepository private constructor(application: Application) {
             _activeTabId.value = next?.id
             next?.let(::reconnectIfReleased)
         }
+        _recordingTabIds.value = _recordingTabIds.value - ids
         closing.forEach { it.engine.dispose() }
     }
 

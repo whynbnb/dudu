@@ -108,6 +108,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.Eagerly, sessionState.value.snapshot != null)
     val hostKeyPrompt: StateFlow<HostKeyPrompt?> = sessionRepository.hostKeyPrompt
+    val recordingTabIds: StateFlow<Set<String>> = sessionRepository.recordingTabIds
     val hosts: StateFlow<List<HostProfile>> =
         hostRepository.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val hostsLoaded: StateFlow<Boolean> =
@@ -1008,6 +1009,21 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         return formatter.format(Date(epochSeconds * 1000L))
     }
+
+    fun startTranscript(tabId: String): java.io.File? {
+        val tab = sessionRepository.tabs.value.firstOrNull { it.id == tabId } ?: return null
+        val dir = java.io.File(app.cacheDir, "transcripts").apply { mkdirs() }
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val hostPart =
+            (tab.spec.displayName.ifBlank { tab.spec.host }.ifBlank { "session" })
+                .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                .take(40)
+        val file = java.io.File(dir, "$hostPart-$stamp.log")
+        val started = sessionRepository.startTranscript(tabId, file)
+        return file.takeIf { started }
+    }
+
+    fun stopTranscript(tabId: String): java.io.File? = sessionRepository.stopTranscript(tabId)
 
     fun refreshTailscaleStatus() {
         _tailscaleActive.value = tailscaleStatusChecker.isActive()

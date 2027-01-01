@@ -674,4 +674,11 @@
     <string name="server_list_move_group_title">移动到分组</string>
     <string name="server_list_move_group_hint">留空则移出分组</string>
     <string name="server_list_delete_selected_warning">删除所选主机？此操作无法撤销。</string>
+    <string name="terminal_toolbox_log">日志</string>
+    <string name="terminal_toolbox_log_stop">停止日志</string>
+    <string name="terminal_transcript_started">正在记录终端日志</string>
+    <string name="terminal_transcript_failed">无法开始记录终端日志</string>
+    <string name="terminal_transcript_empty">没有记录到内容</string>
+    <string name="terminal_transcript_share_title">分享终端日志</string>
+    <string name="terminal_transcript_share_failed">无法分享终端日志</string>
 </resources>

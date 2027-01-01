@@ -112,6 +112,8 @@ internal fun TerminalFloatingToolbox(
     onToggleFiles: () -> Unit,
     onOpenClipboard: () -> Unit,
     onOpenSearch: () -> Unit,
+    transcriptActive: Boolean,
+    onToggleTranscript: () -> Unit,
     onSetAccessoryBarHidden: (Boolean) -> Unit,
     onSetFloatingControlsMode: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
@@ -433,6 +435,19 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenSearch()
+                            },
+                        )
+                        ToolboxChip(
+                            label =
+                                stringResource(
+                                    if (transcriptActive) R.string.terminal_toolbox_log_stop
+                                    else R.string.terminal_toolbox_log
+                                ),
+                            active = transcriptActive,
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onToggleTranscript()
                             },
                         )
                         ToolboxChip(

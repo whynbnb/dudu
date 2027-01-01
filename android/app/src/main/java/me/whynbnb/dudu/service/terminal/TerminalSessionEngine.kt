@@ -33,6 +33,9 @@ import me.whynbnb.dudu.service.ssh.SocketDialer
 import me.whynbnb.dudu.service.ssh.SshJumpHost
 import me.whynbnb.dudu.service.ssh.SshServerBanner
 import me.whynbnb.dudu.service.ssh.TailscaleStatusChecker
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -161,6 +164,9 @@ class TerminalSessionEngine(
     private var remoteSessionReady = false
     private var canvasGeometryKnown = false
     private var lastCanvasResizeAtMs = 0L
+    private val transcriptLock = Any()
+    private var transcriptFile: File? = null
+    private var transcriptStream: OutputStream? = null
 
 
     private val nativeVersion =
@@ -764,6 +770,7 @@ class TerminalSessionEngine(
     fun dispose() {
         if (disposed) return
         disposed = true
+        stopTranscript()
         disconnect()
         dispatcher.close()
     }
@@ -997,8 +1004,45 @@ class TerminalSessionEngine(
         pluginProvider = null
     }
 
+    private fun writeTranscript(chunk: ByteArray) {
+        if (transcriptStream == null) return
+        synchronized(transcriptLock) {
+            val stream = transcriptStream ?: return
+            runCatching { stream.write(chunk) }
+        }
+    }
+
+    fun startTranscript(file: File): Boolean {
+        synchronized(transcriptLock) {
+            runCatching { transcriptStream?.close() }
+            transcriptStream = null
+            transcriptFile = null
+            return try {
+                file.parentFile?.mkdirs()
+                val stream = FileOutputStream(file, true)
+                transcriptStream = stream
+                transcriptFile = file
+                true
+            } catch (e: Exception) {
+                Log.e("TerminalSession", "Failed to start transcript", e)
+                false
+            }
+        }
+    }
+
+    fun stopTranscript(): File? {
+        synchronized(transcriptLock) {
+            runCatching { transcriptStream?.close() }
+            transcriptStream = null
+            val file = transcriptFile
+            transcriptFile = null
+            return file
+        }
+    }
+
     private fun feedRemoteChunk(chunk: ByteArray) {
         if (handle == 0L) return
+        writeTranscript(chunk)
         val wasImageLoading = bridge.nativeIsImageLoading(handle)
         flushPtyWrites(fromRemoteOutput = true)
         bridge.nativeWriteRemote(handle, chunk)

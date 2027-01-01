@@ -1,6 +1,8 @@
 package me.whynbnb.dudu.ui.screens.Terminal
 
 import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.content.ClipDescription
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
@@ -64,6 +67,7 @@ import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.GhosttyTheme
 import me.whynbnb.dudu.ui.theme.toRgbIntArray
 import me.whynbnb.dudu.ui.theme.toTerminalPaletteBytes
+import java.io.File
 import kotlinx.coroutines.awaitCancellation
 
 @Composable
@@ -130,6 +134,58 @@ internal fun TerminalConnectedContent(
         onDispose { bellTone?.release() }
     }
     val clipboardHistory by clipboardHistoryRepo.entries.collectAsStateWithLifecycle()
+    val recordingTabIds by vm.recordingTabIds.collectAsStateWithLifecycle()
+    val activeTabRecording = activeTabId != null && activeTabId in recordingTabIds
+    fun toggleTranscript() {
+        val tabId = activeTabId ?: return
+        if (tabId in recordingTabIds) {
+            val file = vm.stopTranscript(tabId)
+            if (file != null && file.exists() && file.length() > 0) {
+                runCatching {
+                    val uri =
+                        FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            file,
+                        )
+                    val share =
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    context.startActivity(
+                        Intent.createChooser(
+                            share,
+                            context.getString(R.string.terminal_transcript_share_title),
+                        )
+                    )
+                }.onFailure {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.terminal_transcript_share_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } else {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.terminal_transcript_empty),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        } else {
+            val file = vm.startTranscript(tabId)
+            Toast.makeText(
+                context,
+                context.getString(
+                    if (file != null) R.string.terminal_transcript_started
+                    else R.string.terminal_transcript_failed
+                ),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
     var currentClipboardText by remember { mutableStateOf<String?>(null) }
     val tabLabels = rememberTerminalTabLabels(tabs)
     val tabItems =
@@ -435,6 +491,8 @@ internal fun TerminalConnectedContent(
                     },
                     onOpenClipboard = { ui.showClipboardHistory = true },
                     onOpenSearch = { ui.showSearch = true },
+                    transcriptActive = activeTabRecording,
+                    onToggleTranscript = ::toggleTranscript,
                     onSetAccessoryBarHidden = onSetAccessoryBarHidden,
                     onSetFloatingControlsMode = onSetFloatingControlsMode,
                     onOpenSettings = onOpenSettings,
