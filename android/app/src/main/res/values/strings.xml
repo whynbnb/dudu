@@ -629,4 +629,11 @@
     <string name="settings_font_import_failed">Couldn\'t load that font file</string>
     <string name="port_forward_type_dynamic">Dynamic</string>
     <string name="port_forward_dynamic_hint">SOCKS5 proxy on localhost:%1$s; apps can reach hosts through the server.</string>
+    <string name="settings_import_header">Import</string>
+    <string name="settings_import_ssh_config_title">OpenSSH config</string>
+    <string name="settings_import_ssh_config_hint">Import host entries from an ssh_config file</string>
+    <string name="settings_import_ssh_config_done">Imported %1$d hosts, skipped %2$d duplicates</string>
+    <string name="settings_import_ssh_config_none">All %1$d hosts already exist</string>
+    <string name="settings_import_ssh_config_empty">No hosts found in that file</string>
+    <string name="settings_import_ssh_config_failed">Couldn\'t read that file</string>
 </resources>

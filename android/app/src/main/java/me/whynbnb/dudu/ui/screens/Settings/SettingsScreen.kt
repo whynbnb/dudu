@@ -243,7 +243,14 @@ fun SettingsScreen(
                 }
             }
             SettingsCategory.Keys -> KeysContent(vm = keysViewModel)
-            SettingsCategory.Network -> TailnetSettingsSection()
+            SettingsCategory.Network ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TailnetSettingsSection()
+                    SshConfigImportSection()
+                }
             SettingsCategory.Security -> {
                 SettingsGroup(title = stringResource(R.string.settings_security_header)) {
                     SettingsSwitchRow(
