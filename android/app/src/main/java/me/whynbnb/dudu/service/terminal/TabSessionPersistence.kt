@@ -14,6 +14,7 @@ data class SavedTabDescriptor(
     val multiplexer: String? = null,
     val multiplexerSessionName: String? = null,
     val multiplexerCreateIfMissing: Boolean = true,
+    val multiplexerSessionAuto: Boolean? = null,
     val transportId: String? = null,
     val transportTarget: String? = null,
     val transportTargetCreates: Boolean = false,
@@ -68,6 +69,26 @@ object TabSessionPersistence {
         runCatching { json.decodeFromString(SavedSessionSnapshot.serializer(), raw) }
             .getOrDefault(SavedSessionSnapshot())
 
+    private val autoHerdrSession = Regex("^dudu-[1-9][0-9]*$")
+
+    /**
+     * Older builds always created herdr's dudu-N session on first open, so persisted tabs
+     * could point at an empty helper session instead of the user's existing herdr session.
+     * Drop that auto-chosen name once so the next connect can adopt the running session.
+     */
+    internal fun migrateForRestore(descriptor: SavedTabDescriptor): SavedTabDescriptor {
+        if (descriptor.multiplexerSessionAuto != null) return descriptor
+        val legacyAutoHerdr =
+            descriptor.multiplexer == "herdr" &&
+                descriptor.multiplexerCreateIfMissing &&
+                descriptor.multiplexerSessionName?.let { autoHerdrSession.matches(it) } == true
+        return if (legacyAutoHerdr) {
+            descriptor.copy(multiplexerSessionName = null, multiplexerSessionAuto = true)
+        } else {
+            descriptor.copy(multiplexerSessionAuto = false)
+        }
+    }
+
     internal fun descriptorOf(tab: TabSession): SavedTabDescriptor {
         val spec = tab.spec
         return SavedTabDescriptor(
@@ -78,6 +99,7 @@ object TabSessionPersistence {
             multiplexer = spec.multiplexer?.id,
             multiplexerSessionName = spec.multiplexerSessionName,
             multiplexerCreateIfMissing = spec.multiplexerCreateIfMissing,
+            multiplexerSessionAuto = spec.multiplexerSessionAuto,
             transportId = spec.transportId,
             transportTarget = spec.transportTarget?.value,
             transportTargetCreates = spec.transportTarget?.creates ?: false,

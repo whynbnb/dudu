@@ -463,7 +463,8 @@ class TerminalSessionRepository private constructor(application: Application) {
         return resolved
     }
 
-    private suspend fun buildRestoredSpec(saved: SavedTabDescriptor): TabSpec? {
+    private suspend fun buildRestoredSpec(original: SavedTabDescriptor): TabSpec? {
+        val saved = TabSessionPersistence.migrateForRestore(original)
         val transport =
             Transport.entries.find { it.name == saved.transport } ?: return null
         if (transport == Transport.LocalShell) {
@@ -493,6 +494,7 @@ class TerminalSessionRepository private constructor(application: Application) {
             multiplexer = multiplexer,
             multiplexerSessionName = saved.multiplexerSessionName,
             multiplexerCreateIfMissing = saved.multiplexerCreateIfMissing,
+            multiplexerSessionAuto = saved.multiplexerSessionAuto ?: false,
             transportTarget = transportTarget,
         )
     }

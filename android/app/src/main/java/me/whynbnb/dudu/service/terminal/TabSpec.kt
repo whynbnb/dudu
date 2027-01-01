@@ -24,6 +24,8 @@ data class TabSpec(
     val multiplexer: MultiplexerType? = null,
     val multiplexerSessionName: String? = null,
     val multiplexerCreateIfMissing: Boolean = true,
+    /** True when the session name was chosen automatically instead of from an explicit target. */
+    val multiplexerSessionAuto: Boolean = false,
     val jumpHost: SshJumpHost? = null,
     val transportId: String? = null,
     val transportTarget: TransportTarget? = null,
@@ -61,7 +63,11 @@ data class TabSpec(
         if (transportId != null) {
             copy(transportTarget = TransportTarget(target, creates))
         } else {
-            copy(multiplexerSessionName = target, multiplexerCreateIfMissing = creates)
+            copy(
+                multiplexerSessionName = target,
+                multiplexerCreateIfMissing = creates,
+                multiplexerSessionAuto = false,
+            )
         }
 
     companion object {

@@ -258,7 +258,12 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
                 withContext(Dispatchers.Main) {
                     result.fold(
                         onSuccess = { name ->
-                            openTab(duplicateSpec.copy(multiplexerSessionName = name))
+                            openTab(
+                                duplicateSpec.copy(
+                                    multiplexerSessionName = name,
+                                    multiplexerSessionAuto = true,
+                                )
+                            )
                         },
                         onFailure = { error ->
                             _multiplexerState.value = _multiplexerState.value.copy(
@@ -336,7 +341,8 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
                 sessionRepository.resolveMultiplexerSessionName(
                     spec = spec,
                     reuseDetachedDuduSession =
-                        preparedAction is PendingMultiplexerAction.Open &&
+                        (preparedAction is PendingMultiplexerAction.Open ||
+                            preparedAction is PendingMultiplexerAction.Reconnect) &&
                             spec.multiplexerSessionName.isNullOrBlank(),
                 )
             }
@@ -373,6 +379,9 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             multiplexer = action.spec.multiplexer ?: MultiplexerType.Default,
             multiplexerSessionName = sessionName,
             multiplexerCreateIfMissing = action.spec.multiplexerCreateIfMissing,
+            multiplexerSessionAuto =
+                if (action.spec.multiplexerSessionName.isNullOrBlank()) true
+                else action.spec.multiplexerSessionAuto,
         )
         pendingMultiplexerAction = null
         _multiplexerState.value = MultiplexerUiState()

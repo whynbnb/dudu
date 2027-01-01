@@ -31,6 +31,43 @@ class TabSessionPersistenceTest {
     }
 
     @Test
+    fun `legacy herdr auto session is cleared during restore migration`() {
+        val migrated =
+            TabSessionPersistence.migrateForRestore(
+                SavedTabDescriptor(
+                    hostId = 4L,
+                    multiplexer = "herdr",
+                    multiplexerSessionName = "dudu-1",
+                )
+            )
+        assertEquals(null, migrated.multiplexerSessionName)
+        assertEquals(true, migrated.multiplexerSessionAuto)
+    }
+
+    @Test
+    fun `explicit herdr sessions and other multiplexers are preserved`() {
+        val explicit =
+            TabSessionPersistence.migrateForRestore(
+                SavedTabDescriptor(
+                    hostId = 4L,
+                    multiplexer = "herdr",
+                    multiplexerSessionName = "work",
+                    multiplexerSessionAuto = false,
+                )
+            )
+        assertEquals("work", explicit.multiplexerSessionName)
+        val tmux =
+            TabSessionPersistence.migrateForRestore(
+                SavedTabDescriptor(
+                    hostId = 4L,
+                    multiplexer = "tmux",
+                    multiplexerSessionName = "dudu-1",
+                )
+            )
+        assertEquals("dudu-1", tmux.multiplexerSessionName)
+    }
+
+    @Test
     fun `corrupt json falls back to an empty snapshot`() {
         assertEquals(SavedSessionSnapshot(), TabSessionPersistence.decode("not json"))
     }
