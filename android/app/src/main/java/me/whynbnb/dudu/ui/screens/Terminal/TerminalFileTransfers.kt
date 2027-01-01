@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -58,6 +60,8 @@ import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserEntry
 import me.whynbnb.dudu.ui.screens.Files.FileEntryType
+import me.whynbnb.dudu.ui.screens.Files.FilePreviewClassifier
+import me.whynbnb.dudu.ui.screens.Files.FilePreviewKind
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserScreen
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserUiState
 import me.whynbnb.dudu.ui.screens.Files.UploadProgress
@@ -184,6 +188,7 @@ internal class TerminalFileTransfers(
     private var pendingNewFolder by mutableStateOf(false)
     private var pendingNewFile by mutableStateOf(false)
     private var pendingEdit by mutableStateOf<PendingFileEdit?>(null)
+    private var pendingPreview by mutableStateOf<PendingFilePreview?>(null)
     private var pendingChmod by mutableStateOf<FileBrowserEntry?>(null)
     private var uploadConflictState by mutableStateOf<PendingUploadPlan?>(null)
     private var importLauncher: (() -> Unit)? = null
@@ -218,6 +223,9 @@ internal class TerminalFileTransfers(
 
     val pendingFileEdit: PendingFileEdit?
         get() = pendingEdit
+
+    val pendingFilePreview: PendingFilePreview?
+        get() = pendingPreview
 
     val pendingChmodEntry: FileBrowserEntry?
         get() = pendingChmod
@@ -1066,35 +1074,16 @@ internal class TerminalFileTransfers(
         scope.launch(Dispatchers.IO) {
             runCatching {
                     val bytes = vm.readFile(tabId, entry, 32 * 1024 * 1024)
-                    val safeName = entry.name.ifBlank { "remote_file" }
-                    val outFile = File(context.cacheDir, safeName)
-                    outFile.writeBytes(bytes)
-                    val uri =
-                        FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.fileprovider",
-                            outFile,
-                        )
-                    val ext =
-                        safeName.substringAfterLast('.', "").lowercase()
-                    val mime =
-                        MimeTypeMap.getSingleton()
-                            .getMimeTypeFromExtension(ext)
-                            ?: "application/octet-stream"
-                    val viewIntent =
-                        Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, mime)
-                            addFlags(
-                                Intent.FLAG_GRANT_READ_URI_PERMISSION
-                            )
+                    val kind =
+                        FilePreviewClassifier.classify(entry.name, bytes, entry.sizeBytes)
+                    if (kind != FilePreviewKind.Unsupported) {
+                        val bitmap =
+                            if (kind == FilePreviewKind.Image) decodePreviewBitmap(bytes) else null
+                        withContext(Dispatchers.Main) {
+                            pendingPreview = PendingFilePreview(entry, kind, bytes, bitmap)
                         }
-                    withContext(Dispatchers.Main) {
-                        context.startActivity(
-                            Intent.createChooser(
-                                viewIntent,
-                                context.getString(R.string.terminal_open_with),
-                            )
-                        )
+                    } else {
+                        openExternally(entry.name.ifBlank { "remote_file" }, bytes)
                     }
                 }
                 .onFailure {
@@ -1111,6 +1100,76 @@ internal class TerminalFileTransfers(
                     }
                 }
         }
+    }
+
+    fun openPreviewExternally() {
+        val preview = pendingPreview ?: return
+        pendingPreview = null
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                    openExternally(preview.entry.name.ifBlank { "remote_file" }, preview.bytes)
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(
+                                    R.string.terminal_open_failed,
+                                    it.message.orEmpty(),
+                                ),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
+    fun dismissPreview() {
+        pendingPreview = null
+    }
+
+    private suspend fun openExternally(safeName: String, bytes: ByteArray) {
+        val outFile = File(context.cacheDir, safeName)
+        outFile.writeBytes(bytes)
+        val uri =
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                outFile,
+            )
+        val ext = safeName.substringAfterLast('.', "").lowercase()
+        val mime =
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                ?: "application/octet-stream"
+        val viewIntent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        withContext(Dispatchers.Main) {
+            context.startActivity(
+                Intent.createChooser(
+                    viewIntent,
+                    context.getString(R.string.terminal_open_with),
+                )
+            )
+        }
+    }
+
+    private fun decodePreviewBitmap(bytes: ByteArray): Bitmap? {
+        return runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sampleSize = 1
+                val maxDimension = maxOf(bounds.outWidth, bounds.outHeight)
+                while (maxDimension / sampleSize > MAX_PREVIEW_IMAGE_DIMENSION) {
+                    sampleSize *= 2
+                }
+                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            }
+            .getOrNull()
     }
 
     fun downloadFile(tabId: String, entry: FileBrowserEntry) {
@@ -1522,6 +1581,7 @@ internal class TerminalFileTransfers(
 
     companion object {
         private const val MAX_EDIT_BYTES = 1024 * 1024
+        private const val MAX_PREVIEW_IMAGE_DIMENSION = 2048
     }
 }
 
@@ -1746,6 +1806,13 @@ internal fun TerminalFilesPane(
                 }
             },
             onDismiss = transfers::dismissEdit,
+        )
+    }
+    transfers.pendingFilePreview?.let { preview ->
+        FilePreviewDialog(
+            preview = preview,
+            onOpenExternal = transfers::openPreviewExternally,
+            onDismiss = transfers::dismissPreview,
         )
     }
     transfers.pendingChmodEntry?.let { entry ->

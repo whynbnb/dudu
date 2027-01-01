@@ -605,6 +605,11 @@
     <string name="files_edit_hint">%1$s · saved directly to the server</string>
     <string name="files_edit_too_large">File is too large to edit here</string>
     <string name="files_edit_binary">This file doesn\'t look like text</string>
+    <string name="files_preview_title">Preview %1$s</string>
+    <string name="files_preview_rendered">Preview</string>
+    <string name="files_preview_source">Source</string>
+    <string name="files_preview_image_failed">Couldn\'t decode this image</string>
+    <string name="files_preview_empty">This file is empty</string>
     <string name="files_saved">Saved %1$s</string>
     <string name="files_save_failed">Save failed: %1$s</string>
     <string name="files_rename_title">Rename %1$s</string>

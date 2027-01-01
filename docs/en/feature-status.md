@@ -156,7 +156,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | FILE-13 | Conflict handling (replace/keep both/skip) | Implemented | |
 | FILE-14 | Streaming download | Implemented | |
 | FILE-15 | Recursive folder ZIP export | Implemented | |
-| FILE-16 | Image/log/Markdown file preview | Missing | |
+| FILE-16 | Image/log/Markdown file preview | Implemented | In-app preview for images, Markdown (rendered/source toggle), and text/log files, with external open fallback |
 | FILE-17 | Syntax highlighting, find/replace, go-to-line | Missing | Plain text editing only |
 | FILE-18 | Share-sheet upload and path insertion | Missing | |
 | FILE-19 | SFTP DocumentsProvider | Missing | |
