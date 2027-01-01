@@ -244,6 +244,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | UI-11 | Android 17 local-network permission readiness | Missing | targetSdk is 36; permission flow not implemented |
 | UI-12 | Desktop windowing / DeX / Chromebook layout | Partial | Tablet layouts and centered wide-window content improved; desktop windowing not fully tuned |
 | UI-13 | In-app user guide | Implemented | Offline bilingual beginner/advanced guide with topic search; open it from Settings > Help & guide or the server list help button |
+| UI-14 | About page | Implemented | Shows app version, GitHub repository/releases/issues links, privacy policy link, and full MIT license text |
 
 ## Deferred: direct AI/MCP integration
 

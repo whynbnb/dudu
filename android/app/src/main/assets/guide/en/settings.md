@@ -57,3 +57,8 @@ Manage and generate keys, import OpenSSH/PuTTY keys, install public keys, review
 - App protection: lock app on open, relock delay, verify before server connect, hide screen contents.
 - Advanced > Known hosts: review or remove trusted server keys.
 - Advanced > Backup: full data backup export/import.
+
+## About
+- App info: name, version, and a short description.
+- Links: open the GitHub repository, Releases, Issues & feedback, or the privacy policy in the browser.
+- Open source: Dudu is released under the MIT License; open MIT License to read the full license text.

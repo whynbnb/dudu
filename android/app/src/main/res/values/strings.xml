@@ -1030,6 +1030,23 @@
 
     <!-- Guide -->
     <string name="settings_category_help">Help &amp; guide</string>
+    <string name="settings_category_about">About</string>
+    <string name="about_app_header">App info</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_description">Native Android SSH client with Mosh, Tailscale SSH, SFTP, tabs, and a built-in user guide.</string>
+    <string name="about_links_header">Links</string>
+    <string name="about_github_title">GitHub repository</string>
+    <string name="about_github_hint">github.com/whynbnb/dudu</string>
+    <string name="about_releases_title">Releases</string>
+    <string name="about_releases_hint">Download the latest version from GitHub Releases</string>
+    <string name="about_issues_title">Issues &amp; feedback</string>
+    <string name="about_issues_hint">Report bugs or suggest improvements on GitHub</string>
+    <string name="about_privacy_title">Privacy policy</string>
+    <string name="about_privacy_hint">Local-first data handling and permissions details</string>
+    <string name="about_open_source_header">Open source</string>
+    <string name="about_license_title">MIT License</string>
+    <string name="about_license_hint">Dudu is open source software released under the MIT License</string>
+    <string name="about_open_source_note">You may use, modify, and redistribute Dudu under the MIT License. Third-party libraries keep their own licenses.</string>
     <string name="guide_title">User guide</string>
     <string name="guide_subtitle">Complete offline guide for beginners and advanced users</string>
     <string name="guide_search_placeholder">Search the guide</string>

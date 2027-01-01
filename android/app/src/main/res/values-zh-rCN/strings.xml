@@ -1006,6 +1006,23 @@
 
     <!-- Guide -->
     <string name="settings_category_help">帮助与文档</string>
+    <string name="settings_category_about">关于</string>
+    <string name="about_app_header">应用信息</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_description">原生 Android SSH 客户端，支持 Mosh、Tailscale SSH、SFTP、多标签和内置使用指南。</string>
+    <string name="about_links_header">链接</string>
+    <string name="about_github_title">GitHub 仓库</string>
+    <string name="about_github_hint">github.com/whynbnb/dudu</string>
+    <string name="about_releases_title">发布版本</string>
+    <string name="about_releases_hint">从 GitHub Releases 下载最新版本</string>
+    <string name="about_issues_title">问题与反馈</string>
+    <string name="about_issues_hint">在 GitHub 上报告问题或提出建议</string>
+    <string name="about_privacy_title">隐私政策</string>
+    <string name="about_privacy_hint">本地优先的数据处理与权限说明</string>
+    <string name="about_open_source_header">开源</string>
+    <string name="about_license_title">MIT 许可证</string>
+    <string name="about_license_hint">Dudu 是基于 MIT 许可证发布的开源软件</string>
+    <string name="about_open_source_note">你可以依据 MIT 许可证使用、修改和再分发 Dudu；第三方库保留各自许可证。</string>
     <string name="guide_title">使用指南</string>
     <string name="guide_subtitle">离线完整文档，兼顾初学者与进阶用户</string>
     <string name="guide_search_placeholder">搜索指南</string>

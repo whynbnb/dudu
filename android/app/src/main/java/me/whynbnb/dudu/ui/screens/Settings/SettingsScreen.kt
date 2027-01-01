@@ -74,6 +74,7 @@ enum class SettingsCategory(@StringRes val labelRes: Int) {
     Network(R.string.settings_category_network),
     Security(R.string.settings_category_security),
     Help(R.string.settings_category_help),
+    About(R.string.settings_category_about),
 }
 
 private val SettingsWideLayoutBreakpoint = DuduLayout.SettingsWideBreakpoint
@@ -401,6 +402,9 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+            SettingsCategory.About -> {
+                AboutSettingsPage()
             }
             SettingsCategory.Security -> {
                 SettingsGroup(title = stringResource(R.string.settings_app_protection_header)) {
@@ -808,6 +812,9 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_known_hosts_title, R.string.settings_known_hosts_hint, SettingsCategory.Security, advanced = true),
         entry(R.string.settings_backup_title, R.string.settings_backup_hint, SettingsCategory.Security, advanced = true),
         entry(R.string.guide_settings_open_title, R.string.guide_settings_open_hint, SettingsCategory.Help),
+        entry(R.string.settings_category_about, R.string.about_description, SettingsCategory.About),
+        entry(R.string.about_github_title, R.string.about_github_hint, SettingsCategory.About),
+        entry(R.string.about_license_title, R.string.about_license_hint, SettingsCategory.About),
     )
 }
 
