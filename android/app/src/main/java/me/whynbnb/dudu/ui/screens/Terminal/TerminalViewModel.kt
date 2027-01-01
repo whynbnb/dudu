@@ -1005,6 +1005,22 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         return sessionRepository.sftpReadFile(tabId, entry.path, maxBytes)
     }
 
+    suspend fun listRemoteEntries(tabId: String, path: String): List<FileBrowserEntry> {
+        val rows = sessionRepository.sftpListDirectory(tabId, path)
+        return parseListedEntries(path, rows)
+    }
+
+    suspend fun openDownload(tabId: String, path: String) {
+        sessionRepository.sftpOpenRead(tabId, path)
+    }
+
+    suspend fun readDownloadChunk(tabId: String, maxBytes: Int = 32768): ByteArray =
+        sessionRepository.sftpReadChunk(tabId, maxBytes)
+
+    suspend fun closeDownload(tabId: String) {
+        sessionRepository.sftpCloseRead(tabId)
+    }
+
     private fun formatMtime(epochSeconds: Long): String {
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         return formatter.format(Date(epochSeconds * 1000L))

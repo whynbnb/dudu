@@ -49,6 +49,7 @@ import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserEntry
+import me.whynbnb.dudu.ui.screens.Files.FileEntryType
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserScreen
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserUiState
 import me.whynbnb.dudu.ui.screens.Files.UploadProgress
@@ -57,6 +58,8 @@ import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +76,7 @@ internal class TerminalFileTransfers(
     private val vm: TerminalViewModel,
     private val scope: CoroutineScope,
 ) {
-    private var pendingDownloadBytes by mutableStateOf<ByteArray?>(null)
+    private var pendingDownload by mutableStateOf<PendingDownload?>(null)
     private var pendingDownloadName by mutableStateOf("download.bin")
     private var pendingDelete by mutableStateOf<List<FileBrowserEntry>>(emptyList())
     private var transferJob: Job? = null
@@ -383,41 +386,92 @@ internal class TerminalFileTransfers(
     }
 
     fun downloadFile(tabId: String, entry: FileBrowserEntry) {
-        scope.launch(Dispatchers.IO) {
-            runCatching { vm.readFile(tabId, entry, 16 * 1024 * 1024) }
-                .onSuccess { bytes ->
-                    pendingDownloadBytes = bytes
-                    pendingDownloadName = entry.name
-                    withContext(Dispatchers.Main) {
-                        downloadLauncher?.invoke(entry.name)
-                    }
-                }
-                .onFailure {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.terminal_download_failed,
-                                    it.message.orEmpty(),
-                                ),
-                                Toast.LENGTH_LONG,
-                            )
-                            .show()
-                    }
-                }
-        }
+        val fileName =
+            if (entry.type == FileEntryType.Directory) "${entry.name}.zip" else entry.name
+        pendingDownload = PendingDownload(tabId, entry)
+        pendingDownloadName = fileName
+        downloadLauncher?.invoke(fileName)
     }
 
     internal fun onDownloadDestination(uri: Uri?) {
-        val bytes = pendingDownloadBytes
-        if (uri == null || bytes == null) return
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use {
-                        it.write(bytes)
-                    } ?: error("Cannot open destination")
-                }
-                .onSuccess {
+        val pending = pendingDownload
+        pendingDownload = null
+        if (uri == null || pending == null) return
+        val (tabId, entry) = pending
+        transferJob?.cancel()
+        val job =
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val totalBytes = entry.sizeBytes ?: 0L
+                    vm.setUploadProgress(
+                        tabId,
+                        UploadProgress(
+                            fileName = pendingDownloadName,
+                            bytesWritten = 0,
+                            totalBytes = totalBytes,
+                            fileIndex = 0,
+                            totalFiles = 1,
+                        ),
+                    )
+                    val output =
+                        context.contentResolver.openOutputStream(uri)
+                            ?: error("Cannot open destination")
+                    output.use { out ->
+                        if (entry.type == FileEntryType.Directory) {
+                            ZipOutputStream(out).use { zip ->
+                                zip.putNextEntry(ZipEntry(entry.name + "/"))
+                                zip.closeEntry()
+                                var written = 0L
+                                copyDirectoryToZip(
+                                    tabId = tabId,
+                                    directoryPath = entry.path,
+                                    zipPrefix = entry.name,
+                                    zip = zip,
+                                    totalBytes = totalBytes,
+                                    onBytes = { delta ->
+                                        written += delta
+                                        vm.setUploadProgress(
+                                            tabId,
+                                            UploadProgress(
+                                                fileName = pendingDownloadName,
+                                                bytesWritten = written,
+                                                totalBytes = totalBytes,
+                                                fileIndex = 0,
+                                                totalFiles = 1,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+                        } else {
+                            var written = 0L
+                            vm.openDownload(tabId, entry.path)
+                            try {
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val chunk = vm.readDownloadChunk(tabId)
+                                    if (chunk.isEmpty()) break
+                                    out.write(chunk)
+                                    written += chunk.size
+                                    vm.setUploadProgress(
+                                        tabId,
+                                        UploadProgress(
+                                            fileName = pendingDownloadName,
+                                            bytesWritten = written,
+                                            totalBytes = totalBytes,
+                                            fileIndex = 0,
+                                            totalFiles = 1,
+                                        ),
+                                    )
+                                }
+                            } finally {
+                                withContext(NonCancellable) {
+                                    runCatching { vm.closeDownload(tabId) }
+                                }
+                            }
+                        }
+                    }
+                    vm.setUploadProgress(tabId, null)
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                                 context,
@@ -429,20 +483,74 @@ internal class TerminalFileTransfers(
                             )
                             .show()
                     }
-                }
-                .onFailure {
+                } catch (e: CancellationException) {
+                    vm.setUploadProgress(tabId, null)
+                    runCatching { context.contentResolver.delete(uri, null, null) }
+                    withContext(NonCancellable) {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.terminal_transfer_cancelled),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        }
+                    }
+                    throw e
+                } catch (e: Exception) {
+                    vm.setUploadProgress(tabId, null)
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                                 context,
                                 context.getString(
                                     R.string.terminal_download_failed,
-                                    it.message.orEmpty(),
+                                    e.message.orEmpty(),
                                 ),
                                 Toast.LENGTH_LONG,
                             )
                             .show()
                     }
+                } finally {
+                    vm.setUploadProgress(tabId, null)
                 }
+            }
+        transferJob = job
+    }
+
+    private suspend fun copyDirectoryToZip(
+        tabId: String,
+        directoryPath: String,
+        zipPrefix: String,
+        zip: ZipOutputStream,
+        totalBytes: Long,
+        onBytes: (Long) -> Unit,
+    ) {
+        val children = vm.listRemoteEntries(tabId, directoryPath)
+        for (child in children) {
+            currentCoroutineContext().ensureActive()
+            val entryName = "$zipPrefix/${child.name}"
+            if (child.type == FileEntryType.Directory) {
+                zip.putNextEntry(ZipEntry("$entryName/"))
+                zip.closeEntry()
+                copyDirectoryToZip(tabId, child.path, entryName, zip, totalBytes, onBytes)
+            } else {
+                zip.putNextEntry(ZipEntry(entryName))
+                vm.openDownload(tabId, child.path)
+                try {
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val chunk = vm.readDownloadChunk(tabId)
+                        if (chunk.isEmpty()) break
+                        zip.write(chunk)
+                        onBytes(chunk.size.toLong())
+                    }
+                } finally {
+                    withContext(NonCancellable) {
+                        runCatching { vm.closeDownload(tabId) }
+                    }
+                }
+                zip.closeEntry()
+            }
         }
     }
 
@@ -640,6 +748,8 @@ internal class TerminalFileTransfers(
 }
 
 data class PendingFileEdit(val entry: FileBrowserEntry, val content: String)
+
+private data class PendingDownload(val tabId: String, val entry: FileBrowserEntry)
 
 @Composable
 internal fun rememberTerminalFileTransfers(vm: TerminalViewModel): TerminalFileTransfers {

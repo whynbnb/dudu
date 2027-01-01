@@ -449,6 +449,27 @@ fun FileBrowserScreen(
                                                         )
                                                     }
                                                 }
+                                                if (entry.type == FileEntryType.Directory) {
+                                                    DuduButton(
+                                                        onClick = {
+                                                            onDownloadFile(entry)
+                                                            optionsEntryPath = null
+                                                        },
+                                                        variant = DuduButtonVariant.Ghost,
+                                                        bracketed = true,
+                                                        contentPadding =
+                                                            PaddingValues(
+                                                                horizontal = 10.dp,
+                                                                vertical = 6.dp,
+                                                            ),
+                                                    ) {
+                                                        DuduText(
+                                                            stringResource(R.string.action_download),
+                                                            style = typography.label,
+                                                            color = colors.textMuted,
+                                                        )
+                                                    }
+                                                }
                                                 DuduButton(
                                                     onClick = {
                                                         onChmodFile(entry)
