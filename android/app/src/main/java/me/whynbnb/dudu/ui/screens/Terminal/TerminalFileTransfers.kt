@@ -5,11 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +28,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -39,7 +43,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.ui.components.DuduButton
@@ -58,17 +65,110 @@ import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import java.io.File
+import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+internal const val SFTP_PARTIAL_SUFFIX = ".dudu-part"
+
+enum class TransferDirection {
+    Upload,
+    Download,
+    Copy,
+    Move,
+    Delete,
+}
+
+enum class TransferStatus {
+    Queued,
+    Running,
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+data class TransferItem(
+    val id: Long,
+    val direction: TransferDirection,
+    val title: String,
+    val status: TransferStatus = TransferStatus.Queued,
+    val bytesDone: Long = 0L,
+    val bytesTotal: Long = 0L,
+    val currentFile: String? = null,
+    val message: String? = null,
+    val canRetry: Boolean = false,
+) {
+    val percent: Int
+        get() =
+            if (bytesTotal > 0) ((bytesDone * 100) / bytesTotal).toInt().coerceIn(0, 100) else 0
+}
+
+internal enum class UploadConflictResolution {
+    Replace,
+    KeepBoth,
+    Skip,
+}
+
+internal data class LocalUploadTree(
+    val name: String,
+    val isDirectory: Boolean,
+    val uri: Uri? = null,
+    val sizeBytes: Long = 0L,
+    val children: List<LocalUploadTree> = emptyList(),
+)
+
+internal data class PendingUploadPlan(
+    val tabId: String,
+    val targetDir: String,
+    val files: List<LocalUploadTree>,
+    val folder: LocalUploadTree?,
+    val existingEntries: Map<String, FileBrowserEntry>,
+    val conflictingNames: List<String>,
+)
+
+private class DownloadResumeState(var offset: Long = 0L)
+
+private class TransferTask(
+    val id: Long,
+    val direction: TransferDirection,
+    val title: String,
+    val totalBytes: Long,
+    val canRetry: Boolean,
+    val successToast: (() -> String)?,
+    val failureToast: ((Throwable) -> String)?,
+    val silentSummary: Boolean,
+    val run: suspend (TransferReporter) -> Unit,
+)
+
+private class TransferReporter(val id: Long, private val updateFn: (Long, (TransferItem) -> TransferItem) -> Unit) {
+    fun update(block: (TransferItem) -> TransferItem) {
+        updateFn(id, block)
+    }
+
+    fun progress(bytesDone: Long, totalBytes: Long, currentFile: String? = null) {
+        update {
+            it.copy(
+                bytesDone = bytesDone,
+                bytesTotal = totalBytes,
+                currentFile = currentFile ?: it.currentFile,
+            )
+        }
+    }
+}
 
 @Stable
 internal class TerminalFileTransfers(
@@ -79,14 +179,29 @@ internal class TerminalFileTransfers(
     private var pendingDownload by mutableStateOf<PendingDownload?>(null)
     private var pendingDownloadName by mutableStateOf("download.bin")
     private var pendingDelete by mutableStateOf<List<FileBrowserEntry>>(emptyList())
-    private var transferJob: Job? = null
     private var pendingRename by mutableStateOf<FileBrowserEntry?>(null)
     private var pendingNewFolder by mutableStateOf(false)
     private var pendingNewFile by mutableStateOf(false)
     private var pendingEdit by mutableStateOf<PendingFileEdit?>(null)
     private var pendingChmod by mutableStateOf<FileBrowserEntry?>(null)
+    private var uploadConflictState by mutableStateOf<PendingUploadPlan?>(null)
     private var importLauncher: (() -> Unit)? = null
+    private var folderImportLauncher: (() -> Unit)? = null
     private var downloadLauncher: ((String) -> Unit)? = null
+
+    private val _transfers = MutableStateFlow<List<TransferItem>>(emptyList())
+    val transfers: StateFlow<List<TransferItem>> = _transfers.asStateFlow()
+
+    private val queueLock = Any()
+    private val pendingTasks = ArrayDeque<TransferTask>()
+    private var workerActive = false
+    private var activeJob: Job? = null
+    private var activeTaskId: Long? = null
+    private val retryTasks = mutableMapOf<Long, TransferTask>()
+    private var nextTransferId = 1L
+    private var drainSilentSuccess = 0
+    private var drainSilentFailure = 0
+    private var drainLastError: String? = null
 
     val pendingDeleteEntries: List<FileBrowserEntry>
         get() = pendingDelete
@@ -106,11 +221,16 @@ internal class TerminalFileTransfers(
     val pendingChmodEntry: FileBrowserEntry?
         get() = pendingChmod
 
+    val pendingUploadConflict: PendingUploadPlan?
+        get() = uploadConflictState
+
     internal fun attachLaunchers(
         onImport: () -> Unit,
+        onImportFolder: () -> Unit,
         onDownload: (String) -> Unit,
     ) {
         importLauncher = onImport
+        folderImportLauncher = onImportFolder
         downloadLauncher = onDownload
     }
 
@@ -118,224 +238,827 @@ internal class TerminalFileTransfers(
         importLauncher?.invoke()
     }
 
-    internal fun onImportResult(uris: List<Uri>) {
-        if (uris.isEmpty()) return
-        val tabId = vm.activeTabId.value ?: return
-        transferJob?.cancel()
-        val total = uris.size
+    fun importFolder() {
+        folderImportLauncher?.invoke()
+    }
+
+    private fun updateItem(id: Long, block: (TransferItem) -> TransferItem) {
+        _transfers.update { list ->
+            list.map { item -> if (item.id == id) block(item) else item }
+        }
+    }
+
+    private fun enqueue(
+        direction: TransferDirection,
+        title: String,
+        totalBytes: Long = 0L,
+        canRetry: Boolean,
+        successToast: (() -> String)? = null,
+        failureToast: ((Throwable) -> String)? = null,
+        silentSummary: Boolean = false,
+        run: suspend (TransferReporter) -> Unit,
+    ): Long {
+        val id = nextTransferId++
+        val task =
+            TransferTask(
+                id = id,
+                direction = direction,
+                title = title,
+                totalBytes = totalBytes,
+                canRetry = canRetry,
+                successToast = successToast,
+                failureToast = failureToast,
+                silentSummary = silentSummary,
+                run = run,
+            )
+        retryTasks[id] = task
+        _transfers.update { list ->
+            list +
+                TransferItem(
+                    id = id,
+                    direction = direction,
+                    title = title,
+                    status = TransferStatus.Queued,
+                    bytesTotal = totalBytes.coerceAtLeast(0L),
+                    canRetry = canRetry,
+                )
+        }
+        var launchWorker = false
+        synchronized(queueLock) {
+            pendingTasks.addLast(task)
+            if (!workerActive) {
+                workerActive = true
+                launchWorker = true
+            }
+        }
+        if (launchWorker) {
+            scope.launch(Dispatchers.IO) { processQueue() }
+        }
+        return id
+    }
+
+    private suspend fun processQueue() {
+        while (true) {
+            val task =
+                synchronized(queueLock) {
+                    val next = pendingTasks.removeFirstOrNull()
+                    if (next == null) {
+                        workerActive = false
+                    }
+                    next
+                } ?: break
+            runTask(task)
+        }
+        val (success, failed, lastError) =
+            synchronized(queueLock) {
+                val snapshot = Triple(drainSilentSuccess, drainSilentFailure, drainLastError)
+                drainSilentSuccess = 0
+                drainSilentFailure = 0
+                drainLastError = null
+                snapshot
+            }
+        withContext(Dispatchers.Main) {
+            if (success + failed > 0) {
+                val msg =
+                    when {
+                        failed == 0 ->
+                            context.resources.getQuantityString(
+                                R.plurals.terminal_uploaded_files,
+                                success,
+                                success,
+                            )
+                        lastError != null ->
+                            context.getString(
+                                R.string.terminal_uploaded_some_failed_reason,
+                                success,
+                                failed,
+                                lastError,
+                            )
+                        else ->
+                            context.getString(
+                                R.string.terminal_uploaded_some_failed,
+                                success,
+                                failed,
+                            )
+                    }
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private suspend fun runTask(task: TransferTask) {
+        updateItem(task.id) {
+            it.copy(status = TransferStatus.Running, message = null, currentFile = null)
+        }
+        val reporter = TransferReporter(task.id) { id, block -> updateItem(id, block) }
+        val outcomeDeferred = CompletableDeferred<Throwable?>()
         val job =
             scope.launch(Dispatchers.IO) {
-                var success = 0
-                var failed = 0
-                var lastError: String? = null
                 try {
-                    uris.forEachIndexed { index, uri ->
-                        currentCoroutineContext().ensureActive()
-                        val fileName =
-                            context.contentResolver
-                                .query(uri, null, null, null, null)
-                                ?.use { cursor ->
-                                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                                    if (cursor.moveToFirst() && idx >= 0) cursor.getString(idx) else null
-                                } ?: uri.lastPathSegment ?: "uploaded_${index}"
-                        val fileSize =
-                            context.contentResolver
-                                .query(uri, null, null, null, null)
-                                ?.use { cursor ->
-                                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
-                                    if (cursor.moveToFirst() && idx >= 0) cursor.getLong(idx) else 0L
-                                } ?: 0L
-                        var targetPath: String? = null
-                        var uploadOpen = false
-                        try {
-                            val stream =
-                                context.contentResolver.openInputStream(uri)
-                                    ?: throw IllegalStateException("Cannot open file")
-                            stream.use { input ->
-                                targetPath = vm.beginUpload(tabId, fileName)
-                                uploadOpen = true
-                                vm.setUploadProgress(
-                                    tabId,
-                                    UploadProgress(
-                                        fileName = fileName,
-                                        bytesWritten = 0,
-                                        totalBytes = fileSize,
-                                        fileIndex = index,
-                                        totalFiles = total,
-                                    ),
-                                )
-                                val buffer = ByteArray(65536)
-                                var bytesWritten = 0L
-                                var lastProgressBytes = 0L
-                                var read: Int
-                                while (input.read(buffer).also { read = it } != -1) {
-                                    currentCoroutineContext().ensureActive()
-                                    vm.writeUploadChunk(tabId, buffer.copyOf(read))
-                                    bytesWritten += read
-                                    if (
-                                        bytesWritten - lastProgressBytes >= 262144 ||
-                                            bytesWritten == fileSize
-                                    ) {
-                                        lastProgressBytes = bytesWritten
-                                        vm.setUploadProgress(
-                                            tabId,
-                                            UploadProgress(
-                                                fileName = fileName,
-                                                bytesWritten = bytesWritten,
-                                                totalBytes = fileSize,
-                                                fileIndex = index,
-                                                totalFiles = total,
-                                            ),
-                                        )
-                                    }
-                                }
-                                vm.finishUpload(tabId)
-                                uploadOpen = false
-                            }
-                            success++
-                        } catch (e: CancellationException) {
-                            if (uploadOpen && targetPath != null) {
-                                withContext(NonCancellable) {
-                                    runCatching { vm.abortUpload(tabId, targetPath) }
-                                }
-                            }
-                            throw e
-                        } catch (e: Exception) {
-                            if (uploadOpen && targetPath != null) {
-                                withContext(NonCancellable) {
-                                    runCatching { vm.abortUpload(tabId, targetPath) }
-                                }
-                            }
-                            failed++
-                            lastError = e.message ?: e.javaClass.simpleName
-                        } finally {
-                            vm.setUploadProgress(tabId, null)
-                        }
-                    }
-                    withContext(Dispatchers.Main) {
-                        val msg =
-                            when {
-                                failed == 0 ->
-                                    context.resources.getQuantityString(
-                                        R.plurals.terminal_uploaded_files,
-                                        success,
-                                        success,
-                                    )
-                                lastError != null ->
-                                    context.getString(
-                                        R.string.terminal_uploaded_some_failed_reason,
-                                        success,
-                                        failed,
-                                        lastError,
-                                    )
-                                else ->
-                                    context.getString(
-                                        R.string.terminal_uploaded_some_failed,
-                                        success,
-                                        failed,
-                                    )
-                            }
-                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                    }
-                } catch (e: CancellationException) {
-                    vm.setUploadProgress(tabId, null)
-                    withContext(NonCancellable) {
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(
-                                    context,
-                                    context.getString(R.string.terminal_transfer_cancelled),
-                                    Toast.LENGTH_SHORT,
-                                )
-                                .show()
-                        }
-                    }
-                    throw e
+                    task.run(reporter)
+                    outcomeDeferred.complete(null)
+                } catch (err: CancellationException) {
+                    outcomeDeferred.complete(err)
+                } catch (err: Throwable) {
+                    outcomeDeferred.complete(err)
                 }
             }
-        transferJob = job
+        activeJob = job
+        activeTaskId = task.id
+        val outcome = outcomeDeferred.await()
+        activeJob = null
+        activeTaskId = null
+        when (outcome) {
+            null -> {
+                updateItem(task.id) { it.copy(status = TransferStatus.Completed, message = null) }
+                if (task.successToast != null) {
+                    val message = task.successToast()
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                } else if (task.silentSummary) {
+                    synchronized(queueLock) { drainSilentSuccess++ }
+                }
+            }
+            is CancellationException -> {
+                updateItem(task.id) {
+                    it.copy(
+                        status = TransferStatus.Cancelled,
+                        message = null,
+                        canRetry =
+                            if (task.direction == TransferDirection.Download) false
+                            else task.canRetry,
+                    )
+                }
+            }
+            else -> {
+                val message =
+                    outcome.message?.takeIf { it.isNotBlank() }
+                        ?: outcome.javaClass.simpleName
+                updateItem(task.id) {
+                    it.copy(status = TransferStatus.Failed, message = message, canRetry = task.canRetry)
+                }
+                if (task.silentSummary) {
+                    synchronized(queueLock) {
+                        drainSilentFailure++
+                        drainLastError = message
+                    }
+                } else {
+                    val text =
+                        task.failureToast?.invoke(outcome)
+                            ?: context.getString(
+                                R.string.transfer_failed_toast,
+                                task.title,
+                                message,
+                            )
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelTransfer(id: Long) {
+        if (activeTaskId == id) {
+            activeJob?.cancel()
+        } else {
+            val removed = synchronized(queueLock) { pendingTasks.removeAll { it.id == id } }
+            if (removed) {
+                updateItem(id) { it.copy(status = TransferStatus.Cancelled, message = null) }
+            }
+        }
     }
 
     fun cancelTransfer() {
-        transferJob?.cancel()
+        activeTaskId?.let { cancelTransfer(it) }
     }
 
-    private fun runTransfer(
-        tabId: String,
-        block: suspend () -> Unit,
-        successMessage: () -> String,
-        failureMessage: (Throwable) -> String,
-    ) {
-        transferJob?.cancel()
-        val job =
-            scope.launch(Dispatchers.IO) {
-                try {
-                    block()
-                    vm.setUploadProgress(tabId, null)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, successMessage(), Toast.LENGTH_SHORT).show()
+    fun retryTransfer(id: Long) {
+        val task = retryTasks[id] ?: return
+        val item = _transfers.value.firstOrNull { it.id == id } ?: return
+        if (!item.canRetry) return
+        if (item.status != TransferStatus.Failed && item.status != TransferStatus.Cancelled) return
+        updateItem(id) {
+            it.copy(
+                status = TransferStatus.Queued,
+                bytesDone = 0L,
+                currentFile = null,
+                message = null,
+            )
+        }
+        var launchWorker = false
+        synchronized(queueLock) {
+            pendingTasks.addLast(task)
+            if (!workerActive) {
+                workerActive = true
+                launchWorker = true
+            }
+        }
+        if (launchWorker) {
+            scope.launch(Dispatchers.IO) { processQueue() }
+        }
+    }
+
+    fun clearFinishedTransfers() {
+        val removeIds =
+            _transfers.value
+                .filter {
+                    it.status == TransferStatus.Completed ||
+                        it.status == TransferStatus.Failed ||
+                        it.status == TransferStatus.Cancelled
+                }
+                .map { it.id }
+                .toSet()
+        if (removeIds.isEmpty()) return
+        removeIds.forEach { retryTasks.remove(it) }
+        _transfers.update { list -> list.filterNot { it.id in removeIds } }
+    }
+
+    internal fun onImportResult(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val tabId = vm.activeTabId.value ?: return
+        val targetDir = vm.currentDirectory(tabId)
+        scope.launch {
+            val files =
+                withContext(Dispatchers.IO) {
+                    uris.mapIndexedNotNull { index, uri ->
+                        val info = runCatching { queryDocumentInfo(uri) }.getOrNull()
+                        val name =
+                            info?.first?.takeIf { it.isNotBlank() }
+                                ?: uri.lastPathSegment?.substringAfterLast('/')
+                                ?: "uploaded_${index}"
+                        LocalUploadTree(
+                            name = name,
+                            isDirectory = false,
+                            uri = uri,
+                            sizeBytes = info?.second ?: 0L,
+                        )
                     }
-                } catch (e: CancellationException) {
-                    vm.setUploadProgress(tabId, null)
-                    withContext(NonCancellable) {
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(
-                                    context,
-                                    context.getString(R.string.terminal_transfer_cancelled),
-                                    Toast.LENGTH_SHORT,
-                                )
-                                .show()
-                        }
-                    }
-                    throw e
-                } catch (e: Exception) {
-                    vm.setUploadProgress(tabId, null)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, failureMessage(e), Toast.LENGTH_LONG).show()
-                    }
-                } finally {
-                    vm.setUploadProgress(tabId, null)
+                }
+            if (files.isEmpty()) return@launch
+            val existingEntries =
+                withContext(Dispatchers.IO) {
+                    runCatching { vm.listRemoteEntries(tabId, targetDir) }
+                        .getOrNull()
+                        .orEmpty()
+                        .filter { !it.name.endsWith(SFTP_PARTIAL_SUFFIX) }
+                        .associateBy { it.name }
+                }
+            val conflicting = files.map { it.name }.filter { it in existingEntries }
+            val plan =
+                PendingUploadPlan(
+                    tabId = tabId,
+                    targetDir = targetDir,
+                    files = files,
+                    folder = null,
+                    existingEntries = existingEntries,
+                    conflictingNames = conflicting,
+                )
+            withContext(Dispatchers.Main) {
+                if (conflicting.isEmpty()) {
+                    startUploadPlan(plan, UploadConflictResolution.Replace)
+                } else {
+                    uploadConflictState = plan
                 }
             }
-        transferJob = job
+        }
     }
+
+    internal fun onImportFolderResult(uri: Uri?) {
+        if (uri == null) return
+        val tabId = vm.activeTabId.value ?: return
+        val targetDir = vm.currentDirectory(tabId)
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        scope.launch {
+            try {
+                val folder =
+                    withContext(Dispatchers.IO) {
+                        val rootId = DocumentsContract.getTreeDocumentId(uri)
+                        val rootName =
+                            queryTreeRootName(uri)
+                                ?: uri.lastPathSegment?.substringAfterLast('/')
+                                ?: context.getString(R.string.files_default_upload_folder)
+                        LocalUploadTree(
+                            name = rootName,
+                            isDirectory = true,
+                            children = readTreeChildren(uri, rootId),
+                        )
+                    }
+                val existingEntries =
+                    withContext(Dispatchers.IO) {
+                        runCatching { vm.listRemoteEntries(tabId, targetDir) }
+                            .getOrNull()
+                            .orEmpty()
+                            .filter { !it.name.endsWith(SFTP_PARTIAL_SUFFIX) }
+                            .associateBy { it.name }
+                    }
+                val conflicting =
+                    if (folder.name in existingEntries) listOf(folder.name) else emptyList()
+                val plan =
+                    PendingUploadPlan(
+                        tabId = tabId,
+                        targetDir = targetDir,
+                        files = emptyList(),
+                        folder = folder,
+                        existingEntries = existingEntries,
+                        conflictingNames = conflicting,
+                    )
+                withContext(Dispatchers.Main) {
+                    if (conflicting.isEmpty()) {
+                        startUploadPlan(plan, UploadConflictResolution.Replace)
+                    } else {
+                        uploadConflictState = plan
+                    }
+                }
+            } catch (err: CancellationException) {
+                throw err
+            } catch (err: Throwable) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                            context,
+                            context.getString(
+                                R.string.files_upload_read_failed,
+                                err.message.orEmpty(),
+                            ),
+                            Toast.LENGTH_LONG,
+                        )
+                        .show()
+                }
+            }
+        }
+    }
+
+    fun resolveUploadConflict(resolution: UploadConflictResolution) {
+        val plan = uploadConflictState ?: return
+        uploadConflictState = null
+        startUploadPlan(plan, resolution)
+    }
+
+    fun cancelPendingUpload() {
+        uploadConflictState = null
+    }
+
+    private fun startUploadPlan(plan: PendingUploadPlan, resolution: UploadConflictResolution) {
+        val folder = plan.folder
+        if (folder != null) {
+            startFolderUpload(plan, folder, resolution)
+            return
+        }
+        val used = mutableSetOf<String>()
+        plan.files.forEach { file ->
+            val exists = file.name in plan.existingEntries || file.name in used
+            val finalName =
+                when (resolution) {
+                    UploadConflictResolution.Replace ->
+                        if (file.name in used) uniqueRemoteName(file.name, used, false) else file.name
+                    UploadConflictResolution.KeepBoth ->
+                        if (exists) {
+                            uniqueRemoteName(
+                                file.name,
+                                plan.existingEntries.keys + used,
+                                false,
+                            )
+                        } else {
+                            file.name
+                        }
+                    UploadConflictResolution.Skip -> if (exists) null else file.name
+                }
+            if (finalName != null) {
+                used.add(finalName)
+                enqueueFileUpload(plan.tabId, plan.targetDir, finalName, file, true)
+            }
+        }
+    }
+
+    private fun startFolderUpload(
+        plan: PendingUploadPlan,
+        folder: LocalUploadTree,
+        resolution: UploadConflictResolution,
+    ) {
+        val existingRoot = plan.existingEntries[folder.name]
+        val exists = existingRoot != null
+        if (resolution == UploadConflictResolution.Skip && exists) return
+        val rootName =
+            if (resolution == UploadConflictResolution.KeepBoth && exists) {
+                uniqueRemoteName(folder.name, plan.existingEntries.keys, true)
+            } else {
+                folder.name
+            }
+        val rootPath = remotePath(plan.targetDir, rootName)
+        val totalBytes = sumFileSizes(folder)
+        val completedFiles = mutableSetOf<String>()
+        val completedSizes = mutableMapOf<String, Long>()
+        enqueue(
+            direction = TransferDirection.Upload,
+            title = rootName,
+            totalBytes = totalBytes,
+            canRetry = true,
+            successToast = { context.getString(R.string.files_folder_uploaded, rootName) },
+            failureToast = null,
+            silentSummary = false,
+        ) { reporter ->
+            try {
+                if (
+                    resolution == UploadConflictResolution.Replace &&
+                        existingRoot != null &&
+                        existingRoot.type != FileEntryType.Directory
+                ) {
+                    vm.deleteRemotePath(plan.tabId, existingRoot.path, false)
+                }
+                uploadFolderNode(
+                    tabId = plan.tabId,
+                    targetPath = rootPath,
+                    relativePrefix = "",
+                    node = folder,
+                    resolution = resolution,
+                    completedFiles = completedFiles,
+                    completedSizes = completedSizes,
+                    totalBytes = totalBytes,
+                    reporter = reporter,
+                )
+            } finally {
+                runCatching { vm.refreshFiles(plan.tabId) }
+            }
+        }
+    }
+
+    private suspend fun uploadFolderNode(
+        tabId: String,
+        targetPath: String,
+        relativePrefix: String,
+        node: LocalUploadTree,
+        resolution: UploadConflictResolution,
+        completedFiles: MutableSet<String>,
+        completedSizes: MutableMap<String, Long>,
+        totalBytes: Long,
+        reporter: TransferReporter,
+    ) {
+        ensureRemoteDirectoryForUpload(tabId, targetPath, resolution)
+        node.children.forEach { child ->
+            currentCoroutineContext().ensureActive()
+            val childPath = remotePath(targetPath, child.name)
+            val relPath = if (relativePrefix.isEmpty()) child.name else "$relativePrefix/${child.name}"
+            if (child.isDirectory) {
+                uploadFolderNode(
+                    tabId = tabId,
+                    targetPath = childPath,
+                    relativePrefix = relPath,
+                    node = child,
+                    resolution = resolution,
+                    completedFiles = completedFiles,
+                    completedSizes = completedSizes,
+                    totalBytes = totalBytes,
+                    reporter = reporter,
+                )
+            } else {
+                if (relPath in completedFiles) return@forEach
+                val uri = child.uri ?: return@forEach
+                val baseBytes = completedSizes.values.sum()
+                uploadFileFromUri(
+                    tabId = tabId,
+                    uri = uri,
+                    sourceSize = child.sizeBytes,
+                    targetDir = targetPath,
+                    tempName = child.name + SFTP_PARTIAL_SUFFIX,
+                    tempPath = remotePath(targetPath, child.name + SFTP_PARTIAL_SUFFIX),
+                    finalPath = childPath,
+                    replaceExisting = true,
+                    baseBytes = baseBytes,
+                    totalBytes = totalBytes,
+                    reporter = reporter,
+                    currentLabel = relPath,
+                ) { uploadedSize ->
+                    completedFiles.add(relPath)
+                    completedSizes[relPath] = uploadedSize
+                }
+            }
+        }
+    }
+
+    private suspend fun ensureRemoteDirectoryForUpload(
+        tabId: String,
+        path: String,
+        resolution: UploadConflictResolution,
+    ) {
+        try {
+            vm.ensureRemoteDirectory(tabId, path)
+        } catch (err: CancellationException) {
+            throw err
+        } catch (first: Throwable) {
+            if (resolution != UploadConflictResolution.Replace) throw first
+            val parent = path.substringBeforeLast('/', "").ifBlank { "/" }
+            val name = path.substringAfterLast('/')
+            val existing =
+                runCatching { vm.listRemoteEntries(tabId, parent) }
+                    .getOrNull()
+                    ?.firstOrNull { it.name == name }
+            if (existing != null && existing.type != FileEntryType.Directory) {
+                vm.deleteRemotePath(tabId, existing.path, false)
+            }
+            vm.ensureRemoteDirectory(tabId, path)
+        }
+    }
+
+    private fun enqueueFileUpload(
+        tabId: String,
+        targetDir: String,
+        finalName: String,
+        file: LocalUploadTree,
+        replaceExisting: Boolean,
+    ) {
+        val tempName = finalName + SFTP_PARTIAL_SUFFIX
+        enqueue(
+            direction = TransferDirection.Upload,
+            title = finalName,
+            totalBytes = file.sizeBytes,
+            canRetry = true,
+            successToast = null,
+            failureToast = null,
+            silentSummary = true,
+        ) { reporter ->
+            val uri = file.uri ?: error("Missing file")
+            try {
+                uploadFileFromUri(
+                    tabId = tabId,
+                    uri = uri,
+                    sourceSize = file.sizeBytes,
+                    targetDir = targetDir,
+                    tempName = tempName,
+                    tempPath = remotePath(targetDir, tempName),
+                    finalPath = remotePath(targetDir, finalName),
+                    replaceExisting = replaceExisting,
+                    baseBytes = 0L,
+                    totalBytes = file.sizeBytes,
+                    reporter = reporter,
+                    currentLabel = finalName,
+                ) {}
+            } finally {
+                runCatching { vm.refreshFiles(tabId) }
+            }
+        }
+    }
+
+    private suspend fun uploadFileFromUri(
+        tabId: String,
+        uri: Uri,
+        sourceSize: Long,
+        targetDir: String,
+        tempName: String,
+        tempPath: String,
+        finalPath: String,
+        replaceExisting: Boolean,
+        baseBytes: Long,
+        totalBytes: Long,
+        reporter: TransferReporter,
+        currentLabel: String,
+        onUploaded: (Long) -> Unit,
+    ) {
+        val existingTempSize = vm.remoteFileSize(tabId, targetDir, tempName) ?: 0L
+        if (sourceSize > 0 && existingTempSize == sourceSize) {
+            reporter.progress(baseBytes + sourceSize, totalBytes, currentLabel)
+            vm.commitUpload(tabId, tempPath, finalPath, replaceExisting)
+            onUploaded(sourceSize)
+            return
+        }
+        val offset =
+            if (sourceSize > 0 && existingTempSize in 1 until sourceSize) existingTempSize else 0L
+        reporter.progress(baseBytes + offset, totalBytes, currentLabel)
+        val input =
+            context.contentResolver.openInputStream(uri)
+                ?: error(context.getString(R.string.files_upload_open_failed))
+        var uploadOpen = false
+        try {
+            input.use { stream ->
+                skipFully(stream, offset)
+                vm.beginUploadAt(tabId, tempPath, offset)
+                uploadOpen = true
+                val buffer = ByteArray(65536)
+                var written = offset
+                var lastReport = written
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = stream.read(buffer)
+                    if (read < 0) break
+                    if (read == 0) continue
+                    vm.writeUploadChunk(tabId, if (read == buffer.size) buffer else buffer.copyOf(read))
+                    written += read
+                    if (
+                        written - lastReport >= 262144 ||
+                            (sourceSize > 0 && written == sourceSize)
+                    ) {
+                        lastReport = written
+                        reporter.progress(baseBytes + written, totalBytes, currentLabel)
+                    }
+                }
+                vm.closeUploadWrite(tabId)
+                uploadOpen = false
+                val finalSize = if (sourceSize > 0) sourceSize else written
+                reporter.progress(baseBytes + finalSize, totalBytes, currentLabel)
+                vm.commitUpload(tabId, tempPath, finalPath, replaceExisting)
+                onUploaded(finalSize)
+            }
+        } catch (err: CancellationException) {
+            withContext(NonCancellable) {
+                if (uploadOpen) {
+                    runCatching { vm.closeUploadWrite(tabId) }
+                }
+                runCatching { vm.deleteRemotePath(tabId, tempPath, false) }
+            }
+            throw err
+        } catch (err: Throwable) {
+            if (uploadOpen) {
+                withContext(NonCancellable) { runCatching { vm.closeUploadWrite(tabId) } }
+            }
+            throw err
+        }
+    }
+
+    private fun skipFully(input: InputStream, offset: Long) {
+        var remaining = offset
+        val scratch = ByteArray(8192)
+        while (remaining > 0) {
+            val skipped = input.skip(remaining)
+            if (skipped > 0) {
+                remaining -= skipped
+                continue
+            }
+            val want = minOf(scratch.size.toLong(), remaining).toInt()
+            val read = input.read(scratch, 0, want)
+            if (read < 0) throw IllegalStateException("Source file changed")
+            remaining -= read
+        }
+    }
+
+    private fun queryDocumentInfo(uri: Uri): Pair<String, Long>? {
+        return context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+            val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
+            val size =
+                if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                    cursor.getLong(sizeIdx).coerceAtLeast(0L)
+                } else {
+                    0L
+                }
+            if (name == null) null else name to size
+        }
+    }
+
+    private fun queryTreeRootName(treeUri: Uri): String? {
+        val docUri =
+            DocumentsContract.buildDocumentUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri),
+            )
+        val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        return context.contentResolver.query(docUri, projection, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }
+
+    private fun readTreeChildren(treeUri: Uri, parentDocumentId: String): List<LocalUploadTree> {
+        val childrenUri =
+            DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocumentId)
+        val projection =
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_SIZE,
+            )
+        val entries = mutableListOf<LocalUploadTree>()
+        val directoryIds = mutableListOf<Pair<String, String>>()
+        context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0) ?: continue
+                val name = cursor.getString(1) ?: continue
+                val mime = cursor.getString(2)
+                val size = if (!cursor.isNull(3)) cursor.getLong(3).coerceAtLeast(0L) else 0L
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    directoryIds.add(name to id)
+                } else {
+                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                    entries.add(
+                        LocalUploadTree(
+                            name = name,
+                            isDirectory = false,
+                            uri = docUri,
+                            sizeBytes = size,
+                        )
+                    )
+                }
+            }
+        }
+        directoryIds.forEach { (name, id) ->
+            entries.add(
+                LocalUploadTree(
+                    name = name,
+                    isDirectory = true,
+                    children = readTreeChildren(treeUri, id),
+                )
+            )
+        }
+        return entries
+    }
+
+    private fun uniqueRemoteName(name: String, taken: Set<String>, isDirectory: Boolean): String {
+        if (name !in taken) return name
+        val dot = if (isDirectory) -1 else name.lastIndexOf('.')
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        var index = 1
+        while (true) {
+            val candidate = "$base ($index)$ext"
+            if (candidate !in taken) return candidate
+            index++
+        }
+    }
+
+    private fun remotePath(parent: String, name: String): String {
+        val base = parent.trim().trimEnd('/').ifEmpty { "/" }
+        return if (base == "/") "/$name" else "$base/$name"
+    }
+
+    private fun sumFileSizes(node: LocalUploadTree): Long =
+        if (!node.isDirectory) {
+            node.sizeBytes.coerceAtLeast(0L)
+        } else {
+            node.children.sumOf { sumFileSizes(it) }
+        }
 
     fun copyEntries(tabId: String, entries: List<FileBrowserEntry>, destinationDir: String) {
         if (entries.isEmpty()) return
-        runTransfer(
-            tabId = tabId,
-            block = {
-                vm.copyEntries(tabId, entries, destinationDir) { progress ->
-                    vm.setUploadProgress(tabId, progress)
-                }
-            },
-            successMessage = { context.getString(R.string.files_copied_count, entries.size) },
-            failureMessage = { context.getString(R.string.files_copy_failed, it.message.orEmpty()) },
-        )
+        val title =
+            if (entries.size == 1) {
+                entries.first().name
+            } else {
+                context.getString(R.string.files_transfer_count, entries.size)
+            }
+        val totalBytes = entries.sumOf { it.sizeBytes ?: 0L }
+        enqueue(
+            direction = TransferDirection.Copy,
+            title = title,
+            totalBytes = totalBytes,
+            canRetry = false,
+            successToast = { context.getString(R.string.files_copied_count, entries.size) },
+            failureToast = { context.getString(R.string.files_copy_failed, it.message.orEmpty()) },
+        ) { reporter ->
+            vm.copyEntries(tabId, entries, destinationDir) { progress ->
+                reporter.progress(progress.bytesWritten, totalBytes, progress.fileName)
+            }
+        }
     }
 
     fun moveEntries(tabId: String, entries: List<FileBrowserEntry>, destinationDir: String) {
         if (entries.isEmpty()) return
-        runTransfer(
-            tabId = tabId,
-            block = {
-                vm.moveEntries(tabId, entries, destinationDir) { progress ->
-                    vm.setUploadProgress(tabId, progress)
-                }
-            },
-            successMessage = { context.getString(R.string.files_moved_count, entries.size) },
-            failureMessage = { context.getString(R.string.files_move_failed, it.message.orEmpty()) },
-        )
+        val title =
+            if (entries.size == 1) {
+                entries.first().name
+            } else {
+                context.getString(R.string.files_transfer_count, entries.size)
+            }
+        enqueue(
+            direction = TransferDirection.Move,
+            title = title,
+            totalBytes = entries.sumOf { it.sizeBytes ?: 0L },
+            canRetry = false,
+            successToast = { context.getString(R.string.files_moved_count, entries.size) },
+            failureToast = { context.getString(R.string.files_move_failed, it.message.orEmpty()) },
+        ) { reporter ->
+            vm.moveEntries(tabId, entries, destinationDir) { progress ->
+                reporter.progress(progress.bytesWritten, 0L, progress.fileName)
+            }
+        }
     }
 
     fun deleteEntries(tabId: String, entries: List<FileBrowserEntry>) {
         pendingDelete = emptyList()
         if (entries.isEmpty()) return
-        runTransfer(
-            tabId = tabId,
-            block = { vm.deleteEntries(tabId, entries) },
-            successMessage = { context.getString(R.string.files_deleted_count, entries.size) },
-            failureMessage = { context.getString(R.string.terminal_delete_failed, it.message.orEmpty()) },
-        )
+        val title =
+            if (entries.size == 1) {
+                entries.first().name
+            } else {
+                context.getString(R.string.files_transfer_count, entries.size)
+            }
+        enqueue(
+            direction = TransferDirection.Delete,
+            title = title,
+            canRetry = false,
+            successToast = { context.getString(R.string.files_deleted_count, entries.size) },
+            failureToast = {
+                context.getString(R.string.terminal_delete_failed, it.message.orEmpty())
+            },
+        ) { reporter ->
+            reporter.progress(0L, 0L, null)
+            vm.deleteEntries(tabId, entries)
+        }
     }
 
     fun openFile(tabId: String, entry: FileBrowserEntry) {
@@ -402,123 +1125,138 @@ internal class TerminalFileTransfers(
         pendingDownload = null
         if (uri == null || pending == null) return
         val (tabId, entry) = pending
-        transferJob?.cancel()
-        val job =
-            scope.launch(Dispatchers.IO) {
+        val name = pendingDownloadName
+        if (entry.type == FileEntryType.Directory) {
+            enqueueDirectoryDownload(tabId, entry, uri, name)
+        } else {
+            enqueueFileDownload(tabId, entry, uri, name)
+        }
+    }
+
+    private fun enqueueFileDownload(
+        tabId: String,
+        entry: FileBrowserEntry,
+        uri: Uri,
+        name: String,
+    ) {
+        val state = DownloadResumeState()
+        val total = entry.sizeBytes ?: 0L
+        enqueue(
+            direction = TransferDirection.Download,
+            title = name,
+            totalBytes = total,
+            canRetry = true,
+            successToast = { context.getString(R.string.terminal_downloaded, name) },
+            failureToast = {
+                context.getString(R.string.terminal_download_failed, it.message.orEmpty())
+            },
+        ) { reporter ->
+            var offset = state.offset
+            if (total > 0 && offset >= total) offset = 0L
+            val opened: Pair<java.io.OutputStream, Long> =
                 try {
-                    val totalBytes = entry.sizeBytes ?: 0L
-                    vm.setUploadProgress(
-                        tabId,
-                        UploadProgress(
-                            fileName = pendingDownloadName,
-                            bytesWritten = 0,
-                            totalBytes = totalBytes,
-                            fileIndex = 0,
-                            totalFiles = 1,
-                        ),
-                    )
-                    val output =
-                        context.contentResolver.openOutputStream(uri)
-                            ?: error("Cannot open destination")
-                    output.use { out ->
-                        if (entry.type == FileEntryType.Directory) {
-                            ZipOutputStream(out).use { zip ->
-                                zip.putNextEntry(ZipEntry(entry.name + "/"))
-                                zip.closeEntry()
-                                var written = 0L
-                                copyDirectoryToZip(
-                                    tabId = tabId,
-                                    directoryPath = entry.path,
-                                    zipPrefix = entry.name,
-                                    zip = zip,
-                                    totalBytes = totalBytes,
-                                    onBytes = { delta ->
-                                        written += delta
-                                        vm.setUploadProgress(
-                                            tabId,
-                                            UploadProgress(
-                                                fileName = pendingDownloadName,
-                                                bytesWritten = written,
-                                                totalBytes = totalBytes,
-                                                fileIndex = 0,
-                                                totalFiles = 1,
-                                            ),
-                                        )
-                                    },
-                                )
-                            }
-                        } else {
-                            var written = 0L
-                            vm.openDownload(tabId, entry.path)
-                            try {
-                                while (true) {
-                                    currentCoroutineContext().ensureActive()
-                                    val chunk = vm.readDownloadChunk(tabId)
-                                    if (chunk.isEmpty()) break
-                                    out.write(chunk)
-                                    written += chunk.size
-                                    vm.setUploadProgress(
-                                        tabId,
-                                        UploadProgress(
-                                            fileName = pendingDownloadName,
-                                            bytesWritten = written,
-                                            totalBytes = totalBytes,
-                                            fileIndex = 0,
-                                            totalFiles = 1,
-                                        ),
-                                    )
-                                }
-                            } finally {
-                                withContext(NonCancellable) {
-                                    runCatching { vm.closeDownload(tabId) }
-                                }
-                            }
-                        }
+                    if (offset > 0) {
+                        val out =
+                            context.contentResolver.openOutputStream(uri, "wa")
+                                ?: error("Cannot open destination")
+                        out to offset
+                    } else {
+                        val out =
+                            context.contentResolver.openOutputStream(uri, "w")
+                                ?: error("Cannot open destination")
+                        out to 0L
                     }
-                    vm.setUploadProgress(tabId, null)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.terminal_downloaded,
-                                    pendingDownloadName,
-                                ),
-                                Toast.LENGTH_SHORT,
-                            )
-                            .show()
+                } catch (err: CancellationException) {
+                    throw err
+                } catch (err: Throwable) {
+                    if (offset > 0) {
+                        val out =
+                            context.contentResolver.openOutputStream(uri, "w")
+                                ?: error("Cannot open destination")
+                        out to 0L
+                    } else {
+                        throw err
                     }
-                } catch (e: CancellationException) {
-                    vm.setUploadProgress(tabId, null)
-                    runCatching { context.contentResolver.delete(uri, null, null) }
-                    withContext(NonCancellable) {
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(
-                                    context,
-                                    context.getString(R.string.terminal_transfer_cancelled),
-                                    Toast.LENGTH_SHORT,
-                                )
-                                .show()
-                        }
-                    }
-                    throw e
-                } catch (e: Exception) {
-                    vm.setUploadProgress(tabId, null)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.terminal_download_failed,
-                                    e.message.orEmpty(),
-                                ),
-                                Toast.LENGTH_LONG,
-                            )
-                            .show()
-                    }
-                } finally {
-                    vm.setUploadProgress(tabId, null)
                 }
+            val (out, actualOffset) = opened
+            state.offset = actualOffset
+            try {
+                out.use { output ->
+                    vm.openDownloadAt(tabId, entry.path, actualOffset)
+                    try {
+                        var written = actualOffset
+                        reporter.progress(written, total, name)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val chunk = vm.readDownloadChunk(tabId)
+                            if (chunk.isEmpty()) break
+                            output.write(chunk)
+                            written += chunk.size
+                            state.offset = written
+                            reporter.progress(written, total, name)
+                        }
+                    } finally {
+                        withContext(NonCancellable) { runCatching { vm.closeDownload(tabId) } }
+                    }
+                    output.flush()
+                }
+                state.offset = 0L
+            } catch (err: CancellationException) {
+                deleteDestination(uri)
+                state.offset = 0L
+                throw err
             }
-        transferJob = job
+        }
+    }
+
+    private fun enqueueDirectoryDownload(
+        tabId: String,
+        entry: FileBrowserEntry,
+        uri: Uri,
+        name: String,
+    ) {
+        val totalBytes = entry.sizeBytes ?: 0L
+        enqueue(
+            direction = TransferDirection.Download,
+            title = name,
+            totalBytes = totalBytes,
+            canRetry = true,
+            successToast = { context.getString(R.string.terminal_downloaded, name) },
+            failureToast = {
+                context.getString(R.string.terminal_download_failed, it.message.orEmpty())
+            },
+        ) { reporter ->
+            try {
+                val output =
+                    context.contentResolver.openOutputStream(uri, "w")
+                        ?: error("Cannot open destination")
+                output.use { out ->
+                    ZipOutputStream(out).use { zip ->
+                        zip.putNextEntry(ZipEntry(entry.name + "/"))
+                        zip.closeEntry()
+                        var written = 0L
+                        copyDirectoryToZip(
+                            tabId = tabId,
+                            directoryPath = entry.path,
+                            zipPrefix = entry.name,
+                            zip = zip,
+                            totalBytes = totalBytes,
+                            onBytes = { delta ->
+                                written += delta
+                                reporter.progress(written, totalBytes, name)
+                            },
+                        )
+                    }
+                }
+            } catch (err: CancellationException) {
+                deleteDestination(uri)
+                throw err
+            }
+        }
+    }
+
+    private fun deleteDestination(uri: Uri) {
+        runCatching { context.contentResolver.delete(uri, null, null) }
     }
 
     private suspend fun copyDirectoryToZip(
@@ -803,6 +1541,12 @@ internal fun rememberTerminalFileTransfers(vm: TerminalViewModel): TerminalFileT
         ) { uris: List<Uri> ->
             transfers.onImportResult(uris)
         }
+    val folderImportLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocumentTree()
+        ) { uri: Uri? ->
+            transfers.onImportFolderResult(uri)
+        }
     val downloadLauncher =
         rememberLauncherForActivityResult(
             contract =
@@ -812,6 +1556,7 @@ internal fun rememberTerminalFileTransfers(vm: TerminalViewModel): TerminalFileT
         }
     transfers.attachLaunchers(
         onImport = { importFileLauncher.launch("*/*") },
+        onImportFolder = { folderImportLauncher.launch(null) },
         onDownload = { name -> downloadLauncher.launch(name) },
     )
     return transfers
@@ -828,59 +1573,86 @@ internal fun TerminalFilesPane(
 ) {
     val context = LocalContext.current
     val typography = DuduTypography.current
-    FileBrowserScreen(
-        state = state,
-        onGoUp = vm::goUpDirectory,
-        onRefresh = vm::refreshFileBrowser,
-        onSelectSort = vm::selectFileSort,
-        onOpenPath = vm::openPath,
-        onBackToTerminal = {
-            vm.selectConnectionTab(ConnectionTab.Terminal)
-        },
-        onCopyPath = { path ->
-            clipboard?.setPrimaryClip(
-                ClipData.newPlainText(
-                    context.getString(R.string.terminal_clipboard_path_label),
-                    path,
-                )
+    val transferItems by transfers.transfers.collectAsStateWithLifecycle()
+    var showTransferQueue by remember { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxSize()) {
+        if (transferItems.isNotEmpty()) {
+            TransferSummaryBar(
+                items = transferItems,
+                onOpen = { showTransferQueue = true },
             )
-            ClipboardHistoryRepository.getInstance(context).record(path)
-            Toast.makeText(
-                    context,
-                    context.getString(R.string.terminal_copied_path),
-                    Toast.LENGTH_SHORT,
+        }
+        FileBrowserScreen(
+            state = state,
+            onGoUp = vm::goUpDirectory,
+            onRefresh = vm::refreshFileBrowser,
+            onSelectSort = vm::selectFileSort,
+            onOpenPath = vm::openPath,
+            onBackToTerminal = {
+                vm.selectConnectionTab(ConnectionTab.Terminal)
+            },
+            onCopyPath = { path ->
+                clipboard?.setPrimaryClip(
+                    ClipData.newPlainText(
+                        context.getString(R.string.terminal_clipboard_path_label),
+                        path,
+                    )
                 )
-                .show()
-        },
-        onImportFile = { transfers.importFiles() },
-        onOpenFile = { entry ->
-            val tabId = activeTabId ?: return@FileBrowserScreen
-            transfers.openFile(tabId, entry)
-        },
-        onDeleteFile = { entry -> transfers.requestDelete(entry) },
-        onDeleteEntries = { entries -> transfers.requestDelete(entries) },
-        onCopyEntries = { entries, destination ->
-            val tabId = activeTabId ?: return@FileBrowserScreen
-            transfers.copyEntries(tabId, entries, destination)
-        },
-        onMoveEntries = { entries, destination ->
-            val tabId = activeTabId ?: return@FileBrowserScreen
-            transfers.moveEntries(tabId, entries, destination)
-        },
-        onDownloadFile = { entry ->
-            val tabId = activeTabId ?: return@FileBrowserScreen
-            transfers.downloadFile(tabId, entry)
-        },
-        onRenameFile = { entry -> transfers.requestRename(entry) },
-        onEditFile = { entry ->
-            val tabId = activeTabId ?: return@FileBrowserScreen
-            transfers.requestEdit(tabId, entry)
-        },
-        onNewFolder = { transfers.requestNewFolder() },
-        onNewFile = { transfers.requestNewFile() },
-        onChmodFile = { entry -> transfers.requestChmod(entry) },
-        modifier = modifier,
-    )
+                ClipboardHistoryRepository.getInstance(context).record(path)
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.terminal_copied_path),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+            },
+            onImportFile = { transfers.importFiles() },
+            onImportFolder = { transfers.importFolder() },
+            onOpenFile = { entry ->
+                val tabId = activeTabId ?: return@FileBrowserScreen
+                transfers.openFile(tabId, entry)
+            },
+            onDeleteFile = { entry -> transfers.requestDelete(entry) },
+            onDeleteEntries = { entries -> transfers.requestDelete(entries) },
+            onCopyEntries = { entries, destination ->
+                val tabId = activeTabId ?: return@FileBrowserScreen
+                transfers.copyEntries(tabId, entries, destination)
+            },
+            onMoveEntries = { entries, destination ->
+                val tabId = activeTabId ?: return@FileBrowserScreen
+                transfers.moveEntries(tabId, entries, destination)
+            },
+            onDownloadFile = { entry ->
+                val tabId = activeTabId ?: return@FileBrowserScreen
+                transfers.downloadFile(tabId, entry)
+            },
+            onRenameFile = { entry -> transfers.requestRename(entry) },
+            onEditFile = { entry ->
+                val tabId = activeTabId ?: return@FileBrowserScreen
+                transfers.requestEdit(tabId, entry)
+            },
+            onNewFolder = { transfers.requestNewFolder() },
+            onNewFile = { transfers.requestNewFile() },
+            onChmodFile = { entry -> transfers.requestChmod(entry) },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+    }
+    if (showTransferQueue) {
+        TransferQueueDialog(
+            items = transferItems,
+            onCancel = transfers::cancelTransfer,
+            onRetry = transfers::retryTransfer,
+            onClearFinished = transfers::clearFinishedTransfers,
+            onDismiss = { showTransferQueue = false },
+        )
+    }
+    transfers.pendingUploadConflict?.let { plan ->
+        UploadConflictDialog(
+            plan = plan,
+            onResolve = transfers::resolveUploadConflict,
+            onDismiss = transfers::cancelPendingUpload,
+        )
+    }
     transfers.pendingDeleteEntries.let { entries ->
         if (entries.isNotEmpty()) {
             DuduDialog(
@@ -989,6 +1761,438 @@ internal fun TerminalFilesPane(
             },
             onDismiss = transfers::dismissChmod,
         )
+    }
+}
+
+@Composable
+private fun TransferSummaryBar(
+    items: List<TransferItem>,
+    onOpen: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val running = items.firstOrNull { it.status == TransferStatus.Running }
+    val queuedCount = items.count { it.status == TransferStatus.Queued }
+    val failedCount = items.count { it.status == TransferStatus.Failed }
+    val active = running ?: items.firstOrNull { it.status == TransferStatus.Queued }
+    val summary =
+        when {
+            running != null ->
+                stringResource(R.string.transfer_summary_running, running.title)
+            active != null && queuedCount > 1 ->
+                stringResource(R.string.transfer_summary_queued_count, queuedCount)
+            active != null -> stringResource(R.string.transfer_summary_queued, active.title)
+            failedCount > 0 -> stringResource(R.string.transfer_summary_failed, failedCount)
+            else -> stringResource(R.string.transfer_queue_title)
+        }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .clip(DuduShapes.medium)
+                .background(colors.surfaceVariant)
+                .border(1.dp, colors.border, DuduShapes.medium)
+                .clickable(onClick = onOpen)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                DuduText(
+                    text = summary,
+                    style = typography.label,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                )
+                val detail =
+                    when {
+                        running != null && running.currentFile != null ->
+                            running.currentFile
+                        running != null && running.bytesTotal > 0 ->
+                            "${formatFileSize(running.bytesDone)} / ${formatFileSize(running.bytesTotal)}"
+                        queuedCount > 0 && running != null ->
+                            stringResource(R.string.transfer_summary_queued_count, queuedCount)
+                        else -> null
+                    }
+                if (detail != null) {
+                    DuduText(
+                        text = detail,
+                        style = typography.labelSmall,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                    )
+                }
+            }
+            DuduButton(
+                onClick = onOpen,
+                variant = DuduButtonVariant.Ghost,
+                bracketed = true,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+            ) {
+                DuduText(
+                    stringResource(R.string.transfer_queue_open),
+                    style = typography.labelSmall,
+                    color = colors.accent,
+                )
+            }
+        }
+        if (running != null) {
+            TransferProgressBar(
+                percent = running.percent,
+                showIndeterminate = running.bytesTotal <= 0L,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransferQueueDialog(
+    items: List<TransferItem>,
+    onCancel: (Long) -> Unit,
+    onRetry: (Long) -> Unit,
+    onClearFinished: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val hasFinished =
+        items.any {
+            it.status == TransferStatus.Completed ||
+                it.status == TransferStatus.Failed ||
+                it.status == TransferStatus.Cancelled
+        }
+    DuduDialog(
+        title = stringResource(R.string.transfer_queue_title),
+        confirmLabel = stringResource(R.string.action_close),
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
+        dismissLabel = null,
+        showDismiss = false,
+    ) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (items.isEmpty()) {
+                DuduText(
+                    stringResource(R.string.transfer_queue_empty),
+                    style = typography.bodySmall,
+                    color = colors.textMuted,
+                )
+            }
+            items.forEach { item ->
+                TransferQueueRow(
+                    item = item,
+                    onCancel = { onCancel(item.id) },
+                    onRetry = { onRetry(item.id) },
+                )
+            }
+            if (hasFinished) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    DuduButton(
+                        onClick = onClearFinished,
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.transfer_queue_clear),
+                            style = typography.labelSmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransferQueueRow(
+    item: TransferItem,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val statusText =
+        when (item.status) {
+            TransferStatus.Queued -> stringResource(R.string.transfer_queue_queued)
+            TransferStatus.Running -> stringResource(R.string.transfer_queue_running)
+            TransferStatus.Completed -> stringResource(R.string.transfer_queue_completed)
+            TransferStatus.Failed -> stringResource(R.string.transfer_queue_failed)
+            TransferStatus.Cancelled -> stringResource(R.string.transfer_queue_cancelled)
+        }
+    val directionText =
+        when (item.direction) {
+            TransferDirection.Upload -> stringResource(R.string.transfer_direction_upload)
+            TransferDirection.Download -> stringResource(R.string.transfer_direction_download)
+            TransferDirection.Copy -> stringResource(R.string.transfer_direction_copy)
+            TransferDirection.Move -> stringResource(R.string.transfer_direction_move)
+            TransferDirection.Delete -> stringResource(R.string.transfer_direction_delete)
+        }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(DuduShapes.medium)
+                .background(colors.surfaceVariant)
+                .border(1.dp, colors.border, DuduShapes.medium)
+                .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                DuduText(
+                    text = item.title,
+                    style = typography.label,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                )
+                val detail =
+                    buildString {
+                        append(directionText)
+                        append(" · ")
+                        append(statusText)
+                        if (item.status == TransferStatus.Running && item.bytesTotal > 0) {
+                            append(" · ")
+                            append(item.percent)
+                            append('%')
+                        }
+                    }
+                DuduText(
+                    text = detail,
+                    style = typography.labelSmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                )
+            }
+            when {
+                item.status == TransferStatus.Running || item.status == TransferStatus.Queued -> {
+                    DuduButton(
+                        onClick = onCancel,
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.transfer_queue_cancel),
+                            style = typography.labelSmall,
+                            color = colors.error,
+                        )
+                    }
+                }
+                item.canRetry && item.status != TransferStatus.Completed -> {
+                    val canResume = item.status == TransferStatus.Failed && item.bytesDone > 0L
+                    DuduButton(
+                        onClick = onRetry,
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
+                    ) {
+                        DuduText(
+                            stringResource(
+                                if (canResume) R.string.transfer_queue_resume
+                                else R.string.transfer_queue_retry
+                            ),
+                            style = typography.labelSmall,
+                            color = colors.accent,
+                        )
+                    }
+                }
+            }
+        }
+        if (item.status == TransferStatus.Running) {
+            TransferProgressBar(
+                percent = item.percent,
+                showIndeterminate = item.bytesTotal <= 0L,
+            )
+            val currentFile = item.currentFile
+            if (currentFile != null && currentFile != item.title) {
+                DuduText(
+                    text = currentFile,
+                    style = typography.labelSmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                )
+            }
+            val progressText =
+                if (item.bytesTotal > 0) {
+                    "${formatFileSize(item.bytesDone)} / ${formatFileSize(item.bytesTotal)}"
+                } else if (item.bytesDone > 0) {
+                    formatFileSize(item.bytesDone)
+                } else {
+                    null
+                }
+            if (progressText != null) {
+                DuduText(
+                    text = progressText,
+                    style = typography.labelSmall,
+                    color = colors.textMuted,
+                )
+            }
+        }
+        if (item.status == TransferStatus.Failed && !item.message.isNullOrBlank()) {
+            DuduText(
+                text = item.message,
+                style = typography.labelSmall,
+                color = colors.error,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransferProgressBar(
+    percent: Int,
+    showIndeterminate: Boolean,
+) {
+    val colors = DuduColors.current
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(6.dp)
+                .background(colors.surface)
+                .border(1.dp, colors.border),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (showIndeterminate) {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(0.25f).fillMaxHeight().background(colors.accent)
+            )
+        } else {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(percent.coerceIn(0, 100) / 100f)
+                        .fillMaxHeight()
+                        .background(colors.accent)
+            )
+        }
+    }
+}
+
+@Composable
+private fun UploadConflictDialog(
+    plan: PendingUploadPlan,
+    onResolve: (UploadConflictResolution) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val shape = DuduShapes.dialog
+    val isFolder = plan.folder != null
+    val title =
+        stringResource(
+            if (isFolder) R.string.upload_conflict_folder_title
+            else R.string.upload_conflict_title
+        )
+    val message =
+        when {
+            plan.folder != null ->
+                stringResource(R.string.upload_conflict_message, plan.folder.name)
+            plan.conflictingNames.size == 1 ->
+                stringResource(R.string.upload_conflict_message, plan.conflictingNames.first())
+            else -> {
+                val names =
+                    plan.conflictingNames.take(3).joinToString(", ") +
+                        if (plan.conflictingNames.size > 3) "…" else ""
+                stringResource(
+                    R.string.upload_conflict_message_many,
+                    plan.conflictingNames.size,
+                    names,
+                )
+            }
+        }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(),
+    ) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clip(shape)
+                    .background(colors.surface, shape)
+                    .border(BorderStroke(1.dp, colors.border), shape)
+                    .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DuduText(text = title, style = typography.title)
+            DuduText(text = message, style = typography.body, color = colors.textSecondary)
+            DuduButton(
+                onClick = { onResolve(UploadConflictResolution.Replace) },
+                modifier = Modifier.fillMaxWidth(),
+                variant = DuduButtonVariant.Outlined,
+                bracketed = true,
+            ) {
+                DuduText(
+                    stringResource(
+                        if (isFolder) R.string.upload_conflict_replace_folder
+                        else R.string.upload_conflict_replace
+                    ),
+                    style = typography.label,
+                    color = colors.textPrimary,
+                )
+            }
+            DuduButton(
+                onClick = { onResolve(UploadConflictResolution.KeepBoth) },
+                modifier = Modifier.fillMaxWidth(),
+                variant = DuduButtonVariant.Filled,
+                bracketed = true,
+            ) {
+                DuduText(
+                    stringResource(R.string.upload_conflict_keep_both),
+                    style = typography.label,
+                    color = colors.onAccent,
+                )
+            }
+            DuduButton(
+                onClick = { onResolve(UploadConflictResolution.Skip) },
+                modifier = Modifier.fillMaxWidth(),
+                variant = DuduButtonVariant.Outlined,
+                bracketed = true,
+            ) {
+                DuduText(
+                    stringResource(
+                        if (isFolder) R.string.upload_conflict_skip_folder
+                        else R.string.upload_conflict_skip
+                    ),
+                    style = typography.label,
+                    color = colors.textPrimary,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                DuduButton(
+                    onClick = onDismiss,
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    borderColor = colors.textMuted,
+                ) {
+                    DuduText(
+                        stringResource(R.string.action_cancel),
+                        style = typography.label,
+                        color = colors.textMuted,
+                    )
+                }
+            }
+        }
     }
 }
 

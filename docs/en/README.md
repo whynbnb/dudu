@@ -16,7 +16,7 @@ A modern, native Android SSH client powered by libghostty.
 - Responsive settings: two-pane sidebar on tablets and two-layer category tabs on phones; appearance holds theme and language, while terminal display holds the theme preview, terminal font, font size, and input options
 - Multi-session tabs with a responsive tab strip/dropdown (including home and settings shortcuts), command palette, terminal exit/disconnect detection with reconnect, tab restore after restart, and side-by-side terminal/files split view on tablets
 - Bounded clipboard history recallable from the clipboard panel
-- SFTP file browser with upload, streaming download, recursive folder ZIP export, rename, new folder/file, text editing, delete, permissions, multi-select copy/move, and cancellable transfers
+- SFTP file browser with a background transfer queue, queued progress/retry/cancel, resumable upload/download, recursive folder upload, conflict handling (replace/keep both/skip), streaming download, recursive folder ZIP export, rename, new folder/file, text editing, delete, permissions, and multi-select copy/move
 - Local and remote port forwarding plus SOCKS5 dynamic forwarding
 - Known hosts management and import, OpenSSH config import, IPv4-only and reconnect-attempt tuning, Android Keystore encryption for saved passwords/private keys/passphrases, and opt-in diagnostic logging with share from error screens
 - Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption; optional local diagnostic logging with share/clear

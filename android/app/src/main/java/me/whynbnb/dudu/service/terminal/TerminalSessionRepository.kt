@@ -945,6 +945,10 @@ class TerminalSessionRepository private constructor(application: Application) {
         withSftpSession(tabId) { it.sftpOpenWrite(path) }
     }
 
+    suspend fun sftpOpenWriteAt(tabId: String, path: String, offset: Long) {
+        withSftpSession(tabId) { it.sftpOpenWriteAt(path, offset) }
+    }
+
     suspend fun sftpWriteChunk(data: ByteArray): Int = activeSftpEngine()?.sftpWriteChunk(data) ?: 0
 
     suspend fun sftpWriteChunk(tabId: String, data: ByteArray): Int =
@@ -960,6 +964,10 @@ class TerminalSessionRepository private constructor(application: Application) {
 
     suspend fun sftpOpenRead(tabId: String, path: String) {
         withSftpSession(tabId) { it.sftpOpenRead(path) }
+    }
+
+    suspend fun sftpOpenReadAt(tabId: String, path: String, offset: Long) {
+        withSftpSession(tabId) { it.sftpOpenReadAt(path, offset) }
     }
 
     suspend fun sftpReadChunk(tabId: String, maxBytes: Int = 32768): ByteArray =

@@ -434,6 +434,20 @@ class NativeSshService(
         }
     }
 
+    fun sftpOpenWriteAt(path: String, offset: Long) {
+        check(handle != 0L) { "Not connected" }
+        if (!bridge.nativeSftpInit(handle)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP init failed"
+            )
+        }
+        if (!bridge.nativeSftpOpenWriteAt(handle, path, offset)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP open failed"
+            )
+        }
+    }
+
     fun sftpWriteChunk(data: ByteArray): Int {
         check(handle != 0L) { "Not connected" }
         val written = bridge.nativeSftpWriteChunk(handle, data)
@@ -462,6 +476,20 @@ class NativeSshService(
             )
         }
         if (!bridge.nativeSftpOpenRead(handle, path)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP open read failed"
+            )
+        }
+    }
+
+    fun sftpOpenReadAt(path: String, offset: Long) {
+        check(handle != 0L) { "Not connected" }
+        if (!bridge.nativeSftpInit(handle)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP init failed"
+            )
+        }
+        if (!bridge.nativeSftpOpenReadAt(handle, path, offset)) {
             throw IllegalStateException(
                 bridge.nativeGetLastError(handle) ?: "Native SFTP open read failed"
             )

@@ -119,11 +119,15 @@ class NativeSshBridge {
 
     external fun nativeSftpOpenWrite(handle: Long, path: String): Boolean
 
+    external fun nativeSftpOpenWriteAt(handle: Long, path: String, offset: Long): Boolean
+
     external fun nativeSftpWriteChunk(handle: Long, data: ByteArray): Int
 
     external fun nativeSftpCloseWrite(handle: Long): Boolean
 
     external fun nativeSftpOpenRead(handle: Long, path: String): Boolean
+
+    external fun nativeSftpOpenReadAt(handle: Long, path: String, offset: Long): Boolean
 
     external fun nativeSftpReadChunk(handle: Long, maxBytes: Int): ByteArray?
 

@@ -575,9 +575,6 @@ internal fun TerminalConnectedContent(
         }
     }
 
-    fileBrowserState.uploadProgress?.let { progress ->
-        UploadProgressDialog(progress = progress, onCancel = transfers::cancelTransfer)
-    }
     if (ui.showTabSheet) {
         TerminalCommandPaletteSheet(
             vm = vm,

@@ -26,7 +26,9 @@
 Dudu supports SSH, Mosh, and Tailscale SSH with password/key/OpenSSH certificate/
 keyboard-interactive auth and chained jump hosts, quick connect with stored keys
 and recent connections, host multi-select actions, SFTP browsing and editing with
-multi-select copy/move, streaming/zip downloads, transfer cancel, and new files,
+multi-select copy/move, a background transfer queue with resume/retry, recursive
+folder upload and conflict handling, streaming/zip downloads, transfer cancel, and
+new files,
 SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts, terminal
 scrollback search, adjustable scrollback and bell feedback, session transcript
 recording, an English/Simplified Chinese interface, multi-session tabs with

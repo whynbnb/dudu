@@ -60,6 +60,7 @@ fun FileBrowserScreen(
     onBackToTerminal: () -> Unit,
     onCopyPath: (String) -> Unit,
     onImportFile: () -> Unit,
+    onImportFolder: () -> Unit = {},
     onOpenFile: (FileBrowserEntry) -> Unit,
     onDownloadFile: (FileBrowserEntry) -> Unit,
     onDeleteFile: (FileBrowserEntry) -> Unit,
@@ -643,8 +644,22 @@ fun FileBrowserScreen(
                     variant = DuduButtonVariant.Ghost,
                     bracketed = true,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    contentDescription = stringResource(R.string.files_upload_files),
                 ) {
                     DuduText("\u2191", style = typography.label, color = colors.textSecondary)
+                }
+                DuduButton(
+                    onClick = onImportFolder,
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    contentDescription = stringResource(R.string.files_upload_folder),
+                ) {
+                    DuduText(
+                        stringResource(R.string.files_upload_folder_short),
+                        style = typography.labelSmall,
+                        color = colors.textSecondary,
+                    )
                 }
             }
 

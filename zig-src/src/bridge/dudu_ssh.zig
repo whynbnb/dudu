@@ -1674,6 +1674,32 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpOpenWrite(e
     return c.JNI_TRUE;
 }
 
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpOpenWriteAt(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, path: c.jstring, offset: c.jlong) callconv(.c) c.jboolean {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const sftp = ensureSftp(session) orelse return c.JNI_FALSE;
+    const path_bytes = jniDupString(env, path) orelse return c.JNI_FALSE;
+    defer allocator.free(path_bytes);
+    const path_z = dupSentinel(path_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(path_z);
+
+    if (session.upload_handle) |stale| {
+        _ = closeSftpHandle(session, stale, "SFTP close stale upload");
+        session.upload_handle = null;
+    }
+
+    const seeking = offset > 0;
+    var flags: c_ulong = c.LIBSSH2_FXF_WRITE | c.LIBSSH2_FXF_CREAT;
+    if (!seeking) flags |= c.LIBSSH2_FXF_TRUNC;
+    const mode: c_long = c.LIBSSH2_SFTP_S_IRUSR | c.LIBSSH2_SFTP_S_IWUSR | c.LIBSSH2_SFTP_S_IRGRP | c.LIBSSH2_SFTP_S_IROTH;
+    const file = sftpOpenFile(session, sftp, path_z, flags, mode) orelse return c.JNI_FALSE;
+    if (seeking) {
+        c.libssh2_sftp_seek64(file, @intCast(offset));
+    }
+    session.upload_handle = file;
+    return c.JNI_TRUE;
+}
+
 export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpWriteChunk(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, data: c.jbyteArray) callconv(.c) c.jint {
     _ = thiz;
     const session = sessionFromHandle(handle) orelse return -1;
@@ -1733,6 +1759,28 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpOpenRead(en
     }
 
     const file = sftpOpenFile(session, sftp, path_z, c.LIBSSH2_FXF_READ, 0) orelse return c.JNI_FALSE;
+    session.download_handle = file;
+    return c.JNI_TRUE;
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpOpenReadAt(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, path: c.jstring, offset: c.jlong) callconv(.c) c.jboolean {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const sftp = ensureSftp(session) orelse return c.JNI_FALSE;
+    const path_bytes = jniDupString(env, path) orelse return c.JNI_FALSE;
+    defer allocator.free(path_bytes);
+    const path_z = dupSentinel(path_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(path_z);
+
+    if (session.download_handle) |stale| {
+        _ = closeSftpHandle(session, stale, "SFTP close stale download");
+        session.download_handle = null;
+    }
+
+    const file = sftpOpenFile(session, sftp, path_z, c.LIBSSH2_FXF_READ, 0) orelse return c.JNI_FALSE;
+    if (offset > 0) {
+        c.libssh2_sftp_seek64(file, @intCast(offset));
+    }
     session.download_handle = file;
     return c.JNI_TRUE;
 }

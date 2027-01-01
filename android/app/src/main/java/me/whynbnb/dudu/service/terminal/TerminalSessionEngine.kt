@@ -593,6 +593,9 @@ class TerminalSessionEngine(
     suspend fun sftpOpenWrite(path: String) =
         withContext(dispatcher) { nativeSsh.sftpOpenWrite(path) }
 
+    suspend fun sftpOpenWriteAt(path: String, offset: Long) =
+        withContext(dispatcher) { nativeSsh.sftpOpenWriteAt(path, offset) }
+
     suspend fun sftpWriteChunk(data: ByteArray): Int =
         withContext(dispatcher) { nativeSsh.sftpWriteChunk(data) }
 
@@ -601,6 +604,9 @@ class TerminalSessionEngine(
 
     suspend fun sftpOpenRead(path: String) =
         withContext(dispatcher) { nativeSsh.sftpOpenRead(path) }
+
+    suspend fun sftpOpenReadAt(path: String, offset: Long) =
+        withContext(dispatcher) { nativeSsh.sftpOpenReadAt(path, offset) }
 
     suspend fun sftpReadChunk(maxBytes: Int = 32768): ByteArray =
         withContext(dispatcher) { nativeSsh.sftpReadChunk(maxBytes) }

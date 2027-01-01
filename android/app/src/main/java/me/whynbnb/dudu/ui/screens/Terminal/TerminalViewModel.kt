@@ -642,7 +642,8 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
                     val rows = sessionRepository.sftpListDirectory(tabId, targetPath)
                     if (!isActive) return@launch
                     val entries =
-                        rows.map { row ->
+                        rows.filter { !it.substringBefore('\t').endsWith(SFTP_PARTIAL_SUFFIX) }
+                            .map { row ->
                             val parts = row.split('\t')
                             val name = parts.getOrNull(0).orEmpty()
                             val kind = parts.getOrNull(1).orEmpty()
@@ -700,12 +701,21 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         refreshJob.invokeOnCompletion { fileBrowserRefreshJobs.remove(tabId, refreshJob) }
     }
 
-    suspend fun beginUpload(tabId: String, fileName: String): String {
+    fun currentDirectory(tabId: String): String {
         val current = _fileBrowserStateByTab.value[tabId] ?: FileBrowserUiState()
-        val base = current.currentPath.trimEnd('/').ifEmpty { "/" }
-        val targetPath = if (base == "/") "/$fileName" else "$base/$fileName"
+        val base = current.currentPath.trim().trimEnd('/')
+        return if (base.isEmpty()) "/" else base
+    }
+
+    suspend fun beginUpload(tabId: String, fileName: String): String {
+        val base = currentDirectory(tabId)
+        val targetPath = remoteChild(base, fileName)
         sessionRepository.sftpOpenWrite(tabId, targetPath)
         return targetPath
+    }
+
+    suspend fun beginUploadAt(tabId: String, targetPath: String, offset: Long) {
+        sessionRepository.sftpOpenWriteAt(tabId, targetPath, offset)
     }
 
     suspend fun writeUploadChunk(tabId: String, data: ByteArray) {
@@ -714,6 +724,60 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
 
     suspend fun finishUpload(tabId: String) {
         sessionRepository.sftpCloseWrite(tabId)
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
+    }
+
+    suspend fun closeUploadWrite(tabId: String) {
+        sessionRepository.sftpCloseWrite(tabId)
+    }
+
+    suspend fun refreshFiles(tabId: String) {
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
+    }
+
+    suspend fun remoteFileSize(tabId: String, directory: String, name: String): Long? {
+        val rows =
+            try {
+                sessionRepository.sftpListDirectory(tabId, directory)
+            } catch (err: CancellationException) {
+                throw err
+            } catch (_: Exception) {
+                return null
+            }
+        val row = rows.firstOrNull { it.substringBefore('\t') == name } ?: return null
+        return row.split('\t').getOrNull(2)?.toLongOrNull()?.takeIf { it >= 0L }
+    }
+
+    suspend fun commitUpload(
+        tabId: String,
+        tempPath: String,
+        finalPath: String,
+        replaceExisting: Boolean,
+    ) {
+        if (replaceExisting) {
+            val parent = finalPath.substringBeforeLast('/', "").ifBlank { "/" }
+            val name = finalPath.substringAfterLast('/')
+            val existing =
+                runCatching { listRemoteEntries(tabId, parent) }.getOrNull()
+                    ?.firstOrNull { it.name == name }
+            if (existing != null) {
+                deleteEntryRecursive(tabId, existing)
+            }
+        }
+        sessionRepository.sftpRename(tabId, tempPath, finalPath)
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
+    }
+
+    suspend fun deleteRemotePath(tabId: String, path: String, isDirectory: Boolean) {
+        val name = path.substringAfterLast('/').ifBlank { path }
+        deleteEntryRecursive(
+            tabId,
+            FileBrowserEntry(
+                name = name,
+                path = path,
+                type = if (isDirectory) FileEntryType.Directory else FileEntryType.File,
+            ),
+        )
         withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
     }
 
@@ -741,7 +805,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         return absolute.trimEnd('/').ifEmpty { "/" }
     }
 
-    private suspend fun ensureRemoteDirectory(tabId: String, path: String) {
+    suspend fun ensureRemoteDirectory(tabId: String, path: String) {
         try {
             sessionRepository.sftpMkdir(tabId, path)
         } catch (err: CancellationException) {
@@ -769,7 +833,16 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
                     "link" -> FileEntryType.Symlink
                     else -> FileEntryType.Other
                 }
-            FileBrowserEntry(name = name, path = remoteChild(parent, name), type = type)
+            val size = parts.getOrNull(2)?.toLongOrNull()
+            val mtime = parts.getOrNull(3)?.toLongOrNull()
+            FileBrowserEntry(
+                name = name,
+                path = remoteChild(parent, name),
+                type = type,
+                sizeBytes = if (size == null || size <= 0L) null else size,
+                modifiedAtText = mtime?.takeIf { it > 0L }?.let { formatMtime(it) },
+                permissions = parts.getOrNull(4)?.toIntOrNull(),
+            )
         }
 
     private suspend fun copyRemoteFile(
@@ -1021,6 +1094,10 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
 
     suspend fun openDownload(tabId: String, path: String) {
         sessionRepository.sftpOpenRead(tabId, path)
+    }
+
+    suspend fun openDownloadAt(tabId: String, path: String, offset: Long) {
+        sessionRepository.sftpOpenReadAt(tabId, path, offset)
     }
 
     suspend fun readDownloadChunk(tabId: String, maxBytes: Int = 32768): ByteArray =
