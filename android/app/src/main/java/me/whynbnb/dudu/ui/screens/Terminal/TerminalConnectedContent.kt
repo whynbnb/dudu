@@ -129,6 +129,8 @@ internal fun TerminalConnectedContent(
     toolboxMode: TerminalToolboxMode = TerminalToolboxMode.Floating,
     floatingToolboxX: Float,
     floatingToolboxY: Float,
+    toolboxOrder: List<String> = TerminalToolboxStore.defaultOrder,
+    toolboxHiddenIds: Set<String> = emptySet(),
     onFloatingToolboxPositionChange: (Float, Float) -> Unit,
     onSetFloatingControlsMode: (Boolean) -> Unit,
     tabStripHidden: Boolean,
@@ -728,6 +730,8 @@ internal fun TerminalConnectedContent(
                 onActionClick = ::dispatchCustomAction,
                 filteredActions = ui.fabFilteredActions,
                 onClearFilter = { ui.fabFilteredActions = null },
+                toolboxOrder = toolboxOrder,
+                toolboxHiddenIds = toolboxHiddenIds,
             )
         val showFloatingToolbox =
             floatingToolboxEnabled && toolboxMode == TerminalToolboxMode.Floating

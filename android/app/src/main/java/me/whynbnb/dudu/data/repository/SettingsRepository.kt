@@ -9,6 +9,7 @@ import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxStore
 import me.whynbnb.dudu.ui.terminal.BuiltinShortcutStore
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
 import me.whynbnb.dudu.ui.theme.AppLanguage
@@ -74,6 +75,14 @@ class SettingsRepository(context: Context) {
             parseToolboxMode(prefs.getString(KEY_TOOLBOX_MODE, TerminalToolboxMode.Floating.name)),
         )
     val terminalToolboxMode: StateFlow<TerminalToolboxMode> = _terminalToolboxMode.asStateFlow()
+
+    private val _toolboxOrder =
+        MutableStateFlow(TerminalToolboxStore.parseOrder(prefs.getString(KEY_TOOLBOX_ORDER, null)))
+    val toolboxOrder: StateFlow<List<String>> = _toolboxOrder.asStateFlow()
+
+    private val _toolboxHiddenIds =
+        MutableStateFlow(TerminalToolboxStore.parseHidden(prefs.getString(KEY_TOOLBOX_HIDDEN, null)))
+    val toolboxHiddenIds: StateFlow<Set<String>> = _toolboxHiddenIds.asStateFlow()
 
     private val _tabStripHidden = MutableStateFlow(prefs.getBoolean(KEY_TAB_STRIP_HIDDEN, false))
     val tabStripHidden: StateFlow<Boolean> = _tabStripHidden.asStateFlow()
@@ -233,6 +242,10 @@ class SettingsRepository(context: Context) {
         _floatingControlsMode.value = prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true)
         _terminalToolboxMode.value =
             parseToolboxMode(prefs.getString(KEY_TOOLBOX_MODE, TerminalToolboxMode.Floating.name))
+        _toolboxOrder.value =
+            TerminalToolboxStore.parseOrder(prefs.getString(KEY_TOOLBOX_ORDER, null))
+        _toolboxHiddenIds.value =
+            TerminalToolboxStore.parseHidden(prefs.getString(KEY_TOOLBOX_HIDDEN, null))
         _tabStripHidden.value = prefs.getBoolean(KEY_TAB_STRIP_HIDDEN, false)
         _floatingToolboxX.value =
             prefs.getFloat(KEY_FLOATING_TOOLBOX_X, DEFAULT_FLOATING_TOOLBOX_X).coerceIn(0f, 1f)
@@ -384,6 +397,34 @@ class SettingsRepository(context: Context) {
     fun setTerminalToolboxMode(mode: TerminalToolboxMode) {
         prefs.edit().putString(KEY_TOOLBOX_MODE, mode.name).apply()
         _terminalToolboxMode.value = mode
+    }
+
+    fun setToolboxOrder(ids: List<String>) {
+        val normalized = TerminalToolboxStore.normalizeOrder(ids)
+        prefs.edit()
+            .putString(KEY_TOOLBOX_ORDER, TerminalToolboxStore.serialize(normalized))
+            .apply()
+        _toolboxOrder.value = normalized
+    }
+
+    fun setToolboxItemHidden(id: String, hidden: Boolean) {
+        val updated =
+            TerminalToolboxStore.normalizeHidden(
+                if (hidden) _toolboxHiddenIds.value + id else _toolboxHiddenIds.value - id,
+            )
+        prefs.edit()
+            .putString(
+                KEY_TOOLBOX_HIDDEN,
+                TerminalToolboxStore.serialize(updated.sorted()),
+            )
+            .apply()
+        _toolboxHiddenIds.value = updated
+    }
+
+    fun resetToolboxCustomization() {
+        setToolboxOrder(TerminalToolboxStore.defaultOrder)
+        prefs.edit().remove(KEY_TOOLBOX_HIDDEN).apply()
+        _toolboxHiddenIds.value = emptySet()
     }
 
     fun setTabStripHidden(hidden: Boolean) {
@@ -628,6 +669,8 @@ class SettingsRepository(context: Context) {
         private const val KEY_FLOATING_TOOLBOX_ENABLED = "floating_toolbox_enabled"
         private const val KEY_FLOATING_CONTROLS_MODE = "floating_controls_mode"
         private const val KEY_TOOLBOX_MODE = "terminal_toolbox_mode"
+        private const val KEY_TOOLBOX_ORDER = "terminal_toolbox_order"
+        private const val KEY_TOOLBOX_HIDDEN = "terminal_toolbox_hidden"
         private const val KEY_TAB_STRIP_HIDDEN = "tab_strip_hidden"
         private const val KEY_FLOATING_TOOLBOX_X = "floating_toolbox_x"
         private const val KEY_FLOATING_TOOLBOX_Y = "floating_toolbox_y"

@@ -64,14 +64,11 @@ internal fun TerminalToolboxSidebarRail(
 ) {
     if (!mode.isSidebar) return
     val colors = DuduColors.current
-    val tabOnClick = {
-        if (panelExpanded) onDismissPanel()
-        actions.onOpenTabs()
-    }
     fun runOrDismiss(action: () -> Unit) {
         if (panelExpanded) onDismissPanel()
         action()
     }
+    val entries = resolveToolboxEntries(actions)
     val railContent: @Composable () -> Unit = {
         Column(
             modifier =
@@ -91,158 +88,15 @@ internal fun TerminalToolboxSidebarRail(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                ToolboxRailButton(
-                    icon = DuduIcon.Tabs,
-                    description = stringResource(R.string.tabs_header),
-                    onClick = tabOnClick,
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Add,
-                    description = stringResource(R.string.terminal_toolbox_new_connection),
-                    onClick = { runOrDismiss(actions.onNewSession) },
-                )
-                ToolboxRailButton(
-                    icon =
-                        if (actions.selectedTab == ConnectionTab.Files) {
-                            DuduIcon.Terminal
-                        } else {
-                            DuduIcon.Folder
-                        },
-                    description =
-                        stringResource(
-                            if (actions.selectedTab == ConnectionTab.Files) {
-                                R.string.terminal_toolbox_terminal
-                            } else {
-                                R.string.terminal_toolbox_files
-                            },
-                        ),
-                    active = actions.selectedTab == ConnectionTab.Files,
-                    onClick = { runOrDismiss(actions.onToggleFiles) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Clipboard,
-                    description = stringResource(R.string.terminal_toolbox_clipboard),
-                    onClick = { runOrDismiss(actions.onOpenClipboard) },
-                )
-
-                ToolboxRailDivider()
-
-                ToolboxRailButton(
-                    icon = DuduIcon.Edit,
-                    description = stringResource(R.string.terminal_toolbox_prompt),
-                    onClick = { runOrDismiss(actions.onOpenPromptComposer) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Snippet,
-                    description = stringResource(R.string.terminal_toolbox_snippets),
-                    onClick = { runOrDismiss(actions.onOpenSnippets) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Upload,
-                    description = stringResource(R.string.terminal_toolbox_attach),
-                    onClick = { runOrDismiss(actions.onAttachFile) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Image,
-                    description = stringResource(R.string.terminal_toolbox_paste_image),
-                    onClick = { runOrDismiss(actions.onPasteImage) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Broadcast,
-                    description = stringResource(R.string.terminal_toolbox_broadcast),
-                    active = actions.broadcastEnabled,
-                    onClick = { runOrDismiss(actions.onToggleBroadcast) },
-                )
-
-                ToolboxRailDivider()
-
-                ToolboxRailButton(
-                    icon = DuduIcon.Link,
-                    description = stringResource(R.string.terminal_toolbox_links),
-                    onClick = { runOrDismiss(actions.onOpenQuickSelect) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Git,
-                    description = stringResource(R.string.terminal_toolbox_git),
-                    onClick = { runOrDismiss(actions.onOpenGitReview) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Bell,
-                    description = stringResource(R.string.terminal_toolbox_agent),
-                    active = actions.agentAttentionCount > 0,
-                    badge = actions.agentAttentionCount > 0,
-                    onClick = { runOrDismiss(actions.onOpenAgentInbox) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Search,
-                    description = stringResource(R.string.terminal_toolbox_search),
-                    onClick = { runOrDismiss(actions.onOpenSearch) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Refresh,
-                    description = stringResource(R.string.terminal_toolbox_refresh),
-                    onClick = { runOrDismiss(actions.onRefreshTerminal) },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Record,
-                    description =
-                        stringResource(
-                            if (actions.transcriptActive) {
-                                R.string.terminal_toolbox_log_stop
-                            } else {
-                                R.string.terminal_toolbox_log
-                            },
-                        ),
-                    active = actions.transcriptActive,
-                    onClick = { runOrDismiss(actions.onToggleTranscript) },
-                )
-
-                if (actions.showTabStripToggle ||
-                    !actions.accessoryBarHidden ||
-                    actions.floatingControlsMode
-                ) {
-                    ToolboxRailDivider()
-                }
-                if (actions.showTabStripToggle) {
+                entries.forEach { entry ->
                     ToolboxRailButton(
-                        icon = DuduIcon.TabBar,
-                        description = stringResource(R.string.terminal_toolbox_tab_strip),
-                        active = actions.tabStripVisible,
-                        onClick = {
-                            runOrDismiss {
-                                actions.onSetTabStripHidden(actions.tabStripVisible)
-                            }
-                        },
+                        icon = entry.icon,
+                        description = entry.label,
+                        active = entry.active,
+                        badge = entry.badge != null,
+                        onClick = { runOrDismiss(entry.onClick) },
                     )
                 }
-                ToolboxRailButton(
-                    icon = DuduIcon.Keyboard,
-                    description = stringResource(R.string.terminal_toolbox_accessory),
-                    active = !actions.accessoryBarHidden,
-                    onClick = {
-                        runOrDismiss {
-                            actions.onSetAccessoryBarHidden(!actions.accessoryBarHidden)
-                        }
-                    },
-                )
-                ToolboxRailButton(
-                    icon = DuduIcon.Floating,
-                    description = stringResource(R.string.terminal_toolbox_float),
-                    active = actions.floatingControlsMode,
-                    onClick = {
-                        runOrDismiss {
-                            actions.onSetFloatingControlsMode(!actions.floatingControlsMode)
-                        }
-                    },
-                )
-
-                ToolboxRailDivider()
-
-                ToolboxRailButton(
-                    icon = DuduIcon.Settings,
-                    description = stringResource(R.string.settings_title),
-                    onClick = { runOrDismiss(actions.onOpenSettings) },
-                )
             }
             ToolboxRailDivider()
             Box(modifier = Modifier.padding(bottom = 4.dp)) {

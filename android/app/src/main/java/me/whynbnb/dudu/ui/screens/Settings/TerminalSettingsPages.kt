@@ -515,6 +515,11 @@ internal fun TerminalFloatingSettingsPage(
     onFloatingControlsModeChanged: (Boolean) -> Unit,
     toolboxMode: TerminalToolboxMode = TerminalToolboxMode.Floating,
     onToolboxModeChanged: (TerminalToolboxMode) -> Unit = {},
+    toolboxOrder: List<String> = me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxStore.defaultOrder,
+    toolboxHiddenIds: Set<String> = emptySet(),
+    onToolboxOrderChanged: (List<String>) -> Unit = {},
+    onToolboxItemHiddenChanged: (String, Boolean) -> Unit = { _, _ -> },
+    onResetToolboxCustomization: () -> Unit = {},
 ) {
     val toolboxModeLabels =
         mapOf(
@@ -545,6 +550,23 @@ internal fun TerminalFloatingSettingsPage(
             description = stringResource(R.string.settings_floating_controls_mode_hint),
             checked = floatingControlsMode,
             onCheckedChange = onFloatingControlsModeChanged,
+        )
+    }
+    SettingsGroup(
+        title = stringResource(R.string.settings_toolbox_items),
+        description = stringResource(R.string.settings_toolbox_items_hint),
+    ) {
+        TerminalToolboxItemsCustomizer(
+            order = toolboxOrder,
+            hiddenIds = toolboxHiddenIds,
+            onOrderChange = onToolboxOrderChanged,
+            onHiddenChange = onToolboxItemHiddenChanged,
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.settings_toolbox_reset),
+            description = stringResource(R.string.settings_toolbox_reset_hint),
+            actionLabel = stringResource(R.string.action_reset),
+            onAction = onResetToolboxCustomization,
         )
     }
 }

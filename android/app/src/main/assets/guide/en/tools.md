@@ -3,13 +3,13 @@ The terminal toolbox can be a draggable floating key or a docked icon-only sideb
 
 In Floating mode the key is the small draggable button over the terminal. Tap it to open Terminal controls. Drag it to another corner if it blocks output; its position is kept.
 
-The toolbox starts with four primary tiles:
+The first four visible buttons appear as primary tiles, followed by More tools for the rest. By default these are:
 - Tabs: open the tab manager.
 - New: open another connection to the current host.
 - Files / Terminal: switch between SFTP files and the terminal.
 - Clipboard: open clipboard history and paste actions.
 
-Expand More tools to reach grouped actions with icons. Long-press a tool to show its description without keeping every row tall. The list adapts when you hide the accessory bar or tab strip: the corresponding toggles remain available here.
+Customize which buttons appear and their order under Settings > Terminal > Floating controls > Toolbox buttons. Every button except Settings can be hidden, and long-pressing its grip lets you drag it into a new position. The floating panel and docked sidebar share the same ordered list. Long-press a tool row to show its description without keeping every row tall. The list adapts when you hide the accessory bar or tab strip: the corresponding toggles remain available here.
 
 ## Accessory bar
 Configure the keys in Settings > Terminal > Keys & actions:

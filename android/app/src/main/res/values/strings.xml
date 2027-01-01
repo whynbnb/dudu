@@ -572,6 +572,13 @@
     <string name="settings_toolbox_mode_floating">Floating</string>
     <string name="settings_toolbox_mode_left">Left</string>
     <string name="settings_toolbox_mode_right">Right</string>
+    <string name="settings_toolbox_items">Toolbox buttons</string>
+    <string name="settings_toolbox_items_hint">Show or hide buttons in the floating panel and sidebar. Long-press the grip and drag to reorder; Settings is always shown.</string>
+    <string name="settings_toolbox_item_always_visible">Always shown</string>
+    <string name="settings_toolbox_item_files">Files / terminal</string>
+    <string name="settings_toolbox_drag_handle">Drag to reorder: %1$s</string>
+    <string name="settings_toolbox_reset">Restore default buttons</string>
+    <string name="settings_toolbox_reset_hint">Reset button order and visibility for the floating panel and sidebar</string>
     <string name="settings_floating_controls_mode">overlay bars on terminal</string>
     <string name="settings_floating_controls_mode_hint">overlay the tab strip and accessory bar on the terminal without taking up terminal space; independent of the toolbox style</string>
     <string name="settings_one_shot_modifiers">one-shot modifiers</string>

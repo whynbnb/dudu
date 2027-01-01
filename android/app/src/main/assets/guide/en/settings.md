@@ -35,6 +35,7 @@ Settings adapts to screen size: phones use category chips with secondary chips f
 - Terminal toolbox: show or hide the toolbox entirely.
 - Toolbox style: Floating uses the draggable key; Left or Right docks an icon-only sidebar that reserves space and opens the labelled panel from its More button.
 - Overlay bars on terminal: overlay the tab strip and accessory bar on the terminal instead of reserving space; this is separate from the toolbox style.
+- Toolbox buttons: show or hide buttons in the floating panel and sidebar, and long-press the grip to drag them into a new order. Settings always stays visible.
 
 ## Terminal > Clipboard
 - Allow remote clipboard writes (OSC 52).

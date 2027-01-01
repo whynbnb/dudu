@@ -8,6 +8,7 @@ import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxStore
 import me.whynbnb.dudu.ui.theme.AppLocale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -108,6 +109,26 @@ class SettingsRepositoryTest {
         assertEquals(true, reloaded.tabStripHidden.first())
         assertEquals(0.25f, reloaded.floatingToolboxX.first())
         assertEquals(0.75f, reloaded.floatingToolboxY.first())
+    }
+
+    @Test
+    fun `toolbox order and hidden items persist and reset`() = runBlocking {
+        clearPrefs()
+        val repo = newRepository()
+        assertEquals(TerminalToolboxStore.defaultOrder, repo.toolboxOrder.first())
+        assertEquals(emptySet<String>(), repo.toolboxHiddenIds.first())
+
+        repo.setToolboxOrder(listOf("search", "tabs"))
+        repo.setToolboxItemHidden("tabs", true)
+        repo.setToolboxItemHidden("settings", true)
+
+        val reloaded = newRepository()
+        assertEquals("search", reloaded.toolboxOrder.first().first())
+        assertEquals(setOf("tabs"), reloaded.toolboxHiddenIds.first())
+
+        reloaded.resetToolboxCustomization()
+        assertEquals(TerminalToolboxStore.defaultOrder, reloaded.toolboxOrder.first())
+        assertEquals(emptySet<String>(), reloaded.toolboxHiddenIds.first())
     }
 
     @Test

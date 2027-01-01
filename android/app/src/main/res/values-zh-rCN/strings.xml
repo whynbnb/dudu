@@ -551,6 +551,13 @@
     <string name="settings_toolbox_mode_floating">悬浮</string>
     <string name="settings_toolbox_mode_left">左侧</string>
     <string name="settings_toolbox_mode_right">右侧</string>
+    <string name="settings_toolbox_items">工具箱按钮</string>
+    <string name="settings_toolbox_items_hint">自定义悬浮面板和侧栏中显示哪些按钮；长按拖动手柄可调整顺序，设置入口始终保留。</string>
+    <string name="settings_toolbox_item_always_visible">始终显示</string>
+    <string name="settings_toolbox_item_files">文件 / 终端</string>
+    <string name="settings_toolbox_drag_handle">拖动排序：%1$s</string>
+    <string name="settings_toolbox_reset">恢复默认按钮</string>
+    <string name="settings_toolbox_reset_hint">重置悬浮面板和侧栏的按钮顺序与显示状态</string>
     <string name="settings_floating_controls_mode">标签栏与按键栏叠加</string>
     <string name="settings_floating_controls_mode_hint">将标签栏和按键栏叠加显示在终端上，不占用终端空间；与工具箱样式相互独立</string>
     <string name="settings_one_shot_modifiers">单次修饰键</string>

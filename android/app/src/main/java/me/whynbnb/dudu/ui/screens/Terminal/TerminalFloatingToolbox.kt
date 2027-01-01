@@ -129,7 +129,212 @@ internal data class TerminalToolboxActions(
     val onActionClick: (TerminalCustomAction) -> Unit,
     val filteredActions: List<TerminalCustomAction>?,
     val onClearFilter: () -> Unit,
+    val toolboxOrder: List<String> = me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxStore.defaultOrder,
+    val toolboxHiddenIds: Set<String> = emptySet(),
 )
+
+internal data class TerminalToolboxItemUi(
+    val item: TerminalToolboxItem,
+    val icon: DuduIcon,
+    val label: String,
+    val description: String,
+    val active: Boolean = false,
+    val badge: String? = null,
+    val closePanelOnClick: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+@Composable
+internal fun resolveToolboxEntries(actions: TerminalToolboxActions): List<TerminalToolboxItemUi> {
+    val filesActive = actions.selectedTab == ConnectionTab.Files
+    return TerminalToolboxStore.visibleItems(actions.toolboxOrder, actions.toolboxHiddenIds)
+        .mapNotNull { item ->
+            when (item) {
+                TerminalToolboxItem.Tabs ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Tabs,
+                        label = stringResource(R.string.tabs_header),
+                        description = stringResource(R.string.terminal_toolbox_desc_tabs),
+                        badge = actions.tabItems.size.takeIf { it > 0 }?.toString(),
+                        onClick = actions.onOpenTabs,
+                    )
+                TerminalToolboxItem.NewConnection ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Add,
+                        label = stringResource(R.string.terminal_toolbox_new_connection),
+                        description = stringResource(R.string.terminal_toolbox_desc_new),
+                        onClick = actions.onNewSession,
+                    )
+                TerminalToolboxItem.Files ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = if (filesActive) DuduIcon.Terminal else DuduIcon.Folder,
+                        label =
+                            stringResource(
+                                if (filesActive) R.string.terminal_toolbox_terminal
+                                else R.string.terminal_toolbox_files,
+                            ),
+                        description =
+                            stringResource(
+                                if (filesActive) R.string.terminal_toolbox_desc_terminal
+                                else R.string.terminal_toolbox_desc_files,
+                            ),
+                        active = filesActive,
+                        onClick = actions.onToggleFiles,
+                    )
+                TerminalToolboxItem.Clipboard ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Clipboard,
+                        label = stringResource(R.string.terminal_toolbox_clipboard),
+                        description = stringResource(R.string.terminal_toolbox_desc_clipboard),
+                        onClick = actions.onOpenClipboard,
+                    )
+                TerminalToolboxItem.Prompt ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Edit,
+                        label = stringResource(R.string.terminal_toolbox_prompt),
+                        description = stringResource(R.string.terminal_toolbox_desc_prompt),
+                        onClick = actions.onOpenPromptComposer,
+                    )
+                TerminalToolboxItem.Snippets ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Snippet,
+                        label = stringResource(R.string.terminal_toolbox_snippets),
+                        description = stringResource(R.string.terminal_toolbox_desc_snippets),
+                        onClick = actions.onOpenSnippets,
+                    )
+                TerminalToolboxItem.AttachFile ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Upload,
+                        label = stringResource(R.string.terminal_toolbox_attach),
+                        description = stringResource(R.string.terminal_toolbox_desc_attach),
+                        onClick = actions.onAttachFile,
+                    )
+                TerminalToolboxItem.PasteImage ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Image,
+                        label = stringResource(R.string.terminal_toolbox_paste_image),
+                        description = stringResource(R.string.terminal_toolbox_desc_paste_image),
+                        onClick = actions.onPasteImage,
+                    )
+                TerminalToolboxItem.Broadcast ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Broadcast,
+                        label = stringResource(R.string.terminal_toolbox_broadcast),
+                        description = stringResource(R.string.terminal_toolbox_desc_broadcast),
+                        active = actions.broadcastEnabled,
+                        onClick = actions.onToggleBroadcast,
+                    )
+                TerminalToolboxItem.Links ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Link,
+                        label = stringResource(R.string.terminal_toolbox_links),
+                        description = stringResource(R.string.terminal_toolbox_desc_links),
+                        onClick = actions.onOpenQuickSelect,
+                    )
+                TerminalToolboxItem.Git ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Git,
+                        label = stringResource(R.string.terminal_toolbox_git),
+                        description = stringResource(R.string.terminal_toolbox_desc_git),
+                        onClick = actions.onOpenGitReview,
+                    )
+                TerminalToolboxItem.Agent ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Bell,
+                        label = stringResource(R.string.terminal_toolbox_agent),
+                        description = stringResource(R.string.terminal_toolbox_desc_agent),
+                        active = actions.agentAttentionCount > 0,
+                        badge = actions.agentAttentionCount.takeIf { it > 0 }?.toString(),
+                        onClick = actions.onOpenAgentInbox,
+                    )
+                TerminalToolboxItem.Search ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Search,
+                        label = stringResource(R.string.terminal_toolbox_search),
+                        description = stringResource(R.string.terminal_toolbox_desc_search),
+                        onClick = actions.onOpenSearch,
+                    )
+                TerminalToolboxItem.Refresh ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Refresh,
+                        label = stringResource(R.string.terminal_toolbox_refresh),
+                        description = stringResource(R.string.terminal_toolbox_desc_refresh),
+                        onClick = actions.onRefreshTerminal,
+                    )
+                TerminalToolboxItem.Transcript ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Record,
+                        label =
+                            stringResource(
+                                if (actions.transcriptActive) R.string.terminal_toolbox_log_stop
+                                else R.string.terminal_toolbox_log,
+                            ),
+                        description = stringResource(R.string.terminal_toolbox_desc_log),
+                        active = actions.transcriptActive,
+                        onClick = actions.onToggleTranscript,
+                    )
+                TerminalToolboxItem.TabStrip ->
+                    if (!actions.showTabStripToggle) {
+                        null
+                    } else {
+                        TerminalToolboxItemUi(
+                            item = item,
+                            icon = DuduIcon.TabBar,
+                            label = stringResource(R.string.terminal_toolbox_tab_strip),
+                            description = stringResource(R.string.terminal_toolbox_desc_tab_strip),
+                            active = actions.tabStripVisible,
+                            closePanelOnClick = false,
+                            onClick = { actions.onSetTabStripHidden(actions.tabStripVisible) },
+                        )
+                    }
+                TerminalToolboxItem.AccessoryBar ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Keyboard,
+                        label = stringResource(R.string.terminal_toolbox_accessory),
+                        description = stringResource(R.string.terminal_toolbox_desc_accessory),
+                        active = !actions.accessoryBarHidden,
+                        closePanelOnClick = false,
+                        onClick = { actions.onSetAccessoryBarHidden(!actions.accessoryBarHidden) },
+                    )
+                TerminalToolboxItem.OverlayLayout ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Floating,
+                        label = stringResource(R.string.terminal_toolbox_float),
+                        description = stringResource(R.string.terminal_toolbox_desc_float),
+                        active = actions.floatingControlsMode,
+                        closePanelOnClick = false,
+                        onClick = {
+                            actions.onSetFloatingControlsMode(!actions.floatingControlsMode)
+                        },
+                    )
+                TerminalToolboxItem.Settings ->
+                    TerminalToolboxItemUi(
+                        item = item,
+                        icon = DuduIcon.Settings,
+                        label = stringResource(R.string.settings_title),
+                        description = stringResource(R.string.terminal_toolbox_desc_settings),
+                        onClick = actions.onOpenSettings,
+                    )
+            }
+        }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -393,39 +598,13 @@ internal fun ToolboxPanelContent(
     val typography = DuduTypography.current
     val tabItems = actions.tabItems
     val activeTabId = actions.activeTabId
-    val tabStripVisible = actions.tabStripVisible
-    val showTabStripToggle = actions.showTabStripToggle
-    val onSetTabStripHidden = actions.onSetTabStripHidden
     val onSelectTab = actions.onSelectTab
-    val selectedTab = actions.selectedTab
-    val accessoryBarHidden = actions.accessoryBarHidden
-    val floatingControlsMode = actions.floatingControlsMode
-    val onOpenTabs = actions.onOpenTabs
-    val onNewSession = actions.onNewSession
-    val onToggleFiles = actions.onToggleFiles
-    val onOpenClipboard = actions.onOpenClipboard
-    val onOpenSnippets = actions.onOpenSnippets
-    val onAttachFile = actions.onAttachFile
-    val onPasteImage = actions.onPasteImage
-    val onOpenPromptComposer = actions.onOpenPromptComposer
-    val onOpenQuickSelect = actions.onOpenQuickSelect
-    val onOpenGitReview = actions.onOpenGitReview
-    val broadcastEnabled = actions.broadcastEnabled
-    val onToggleBroadcast = actions.onToggleBroadcast
-    val agentAttentionCount = actions.agentAttentionCount
-    val onOpenAgentInbox = actions.onOpenAgentInbox
-    val onOpenSearch = actions.onOpenSearch
-    val onRefreshTerminal = actions.onRefreshTerminal
-    val transcriptActive = actions.transcriptActive
-    val onToggleTranscript = actions.onToggleTranscript
-    val onSetAccessoryBarHidden = actions.onSetAccessoryBarHidden
-    val onSetFloatingControlsMode = actions.onSetFloatingControlsMode
-    val onOpenSettings = actions.onOpenSettings
     val customKeyGroups = actions.customKeyGroups
     val showCustomActions = actions.showCustomActions
     val onActionClick = actions.onActionClick
     val filteredActions = actions.filteredActions
     val onClearFilter = actions.onClearFilter
+    val entries = resolveToolboxEntries(actions)
     var selectedGroupKey by remember { mutableStateOf<String?>(null) }
     var tabListExpanded by remember { mutableStateOf(false) }
     var showMoreActions by remember { mutableStateOf(filteredActions != null) }
@@ -442,454 +621,237 @@ internal fun ToolboxPanelContent(
         }
     }
 
+    val primaryActions =
+        entries.take(PrimaryToolboxTileCount).map { entry ->
+            ToolboxPrimaryAction(
+                icon = entry.icon,
+                label = entry.label,
+                active = entry.active,
+                badge = entry.badge,
+                onClick = {
+                    if (entry.closePanelOnClick) onClose()
+                    selectedGroupKey = null
+                    entry.onClick()
+                },
+            )
+        }
+    val moreEntries = entries.drop(PrimaryToolboxTileCount)
+
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DuduIcon(
-                            icon = DuduIcon.Tune,
-                            color = colors.accent,
-                            size = 15.dp,
-                        )
-                        DuduText(
-                            stringResource(R.string.terminal_toolbox_title),
-                            style = typography.labelSmall,
-                            color = colors.textSecondary,
-                        )
-                    }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuduIcon(
+                icon = DuduIcon.Tune,
+                color = colors.accent,
+                size = 15.dp,
+            )
+            DuduText(
+                stringResource(R.string.terminal_toolbox_title),
+                style = typography.labelSmall,
+                color = colors.textSecondary,
+            )
+        }
 
-                    if (tabItems.isNotEmpty()) {
-                        val activeTab =
-                            tabItems.firstOrNull { it.id == activeTabId } ?: tabItems.first()
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (tabItems.isNotEmpty()) {
+            val activeTab = tabItems.firstOrNull { it.id == activeTabId } ?: tabItems.first()
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(DuduShapes.small)
+                            .background(colors.surfaceVariant)
+                            .clickable { tabListExpanded = !tabListExpanded }
+                            .heightIn(min = 44.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    DuduText(
+                        text = activeTab.label,
+                        style = typography.labelSmall,
+                        color = colors.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DuduText(
+                        text = "${tabItems.size}",
+                        style = typography.labelSmall,
+                        color = colors.textMuted,
+                    )
+                    DuduText(
+                        text = if (tabListExpanded) "▴" else "▾",
+                        style = typography.labelSmall,
+                        color = colors.textMuted,
+                    )
+                }
+                if (tabListExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        tabItems.forEach { tab ->
+                            val isActive = tab.id == activeTabId
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(DuduShapes.small)
-                                    .background(colors.surfaceVariant)
-                                    .clickable { tabListExpanded = !tabListExpanded }
-                                    .heightIn(min = 44.dp)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(DuduShapes.small)
+                                        .background(
+                                            if (isActive) colors.accent.copy(alpha = 0.16f)
+                                            else Color.Transparent,
+                                        )
+                                        .clickable {
+                                            tabListExpanded = false
+                                            onClose()
+                                            selectedGroupKey = null
+                                            onSelectTab(tab.id)
+                                        }
+                                        .heightIn(min = 44.dp)
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 DuduText(
-                                    text = activeTab.label,
+                                    text = tab.label,
                                     style = typography.labelSmall,
-                                    color = colors.accent,
+                                    color = if (isActive) colors.accent else colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                DuduText(
-                                    text = "${tabItems.size}",
-                                    style = typography.labelSmall,
-                                    color = colors.textMuted,
-                                )
-                                DuduText(
-                                    text = if (tabListExpanded) "▴" else "▾",
-                                    style = typography.labelSmall,
-                                    color = colors.textMuted,
-                                )
-                            }
-                            if (tabListExpanded) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    tabItems.forEach { tab ->
-                                        val isActive = tab.id == activeTabId
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(DuduShapes.small)
-                                                .background(
-                                                    if (isActive) colors.accent.copy(alpha = 0.16f)
-                                                    else Color.Transparent,
-                                                )
-                                                .clickable {
-                                                    tabListExpanded = false
-                                                    onClose()
-                                                    selectedGroupKey = null
-                                                    onSelectTab(tab.id)
-                                                }
-                                                .heightIn(min = 44.dp)
-                                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            DuduText(
-                                                text = tab.label,
-                                                style = typography.labelSmall,
-                                                color = if (isActive) colors.accent else colors.textPrimary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            if (isActive) {
-                                                DuduText(
-                                                    text = "✓",
-                                                    style = typography.labelSmall,
-                                                    color = colors.accent,
-                                                )
-                                            }
-                                        }
-                                    }
+                                if (isActive) {
+                                    DuduText(
+                                        text = "✓",
+                                        style = typography.labelSmall,
+                                        color = colors.accent,
+                                    )
                                 }
                             }
                         }
                     }
+                }
+            }
+        }
 
-                    val primaryActions =
-                        listOf(
-                            ToolboxPrimaryAction(
-                                icon = DuduIcon.Tabs,
-                                label = stringResource(R.string.tabs_header),
-                                badge = tabItems.size.takeIf { it > 0 }?.toString(),
-                                onClick = {
-                                    onClose()
-                                    selectedGroupKey = null
-                                    onOpenTabs()
-                                },
-                            ),
-                            ToolboxPrimaryAction(
-                                icon = DuduIcon.Add,
-                                label = stringResource(R.string.terminal_toolbox_new_connection),
-                                onClick = {
-                                    onClose()
-                                    selectedGroupKey = null
-                                    onNewSession()
-                                },
-                            ),
-                            ToolboxPrimaryAction(
-                                icon =
-                                    if (selectedTab == ConnectionTab.Files) {
-                                        DuduIcon.Terminal
-                                    } else {
-                                        DuduIcon.Folder
-                                    },
-                                label =
-                                    stringResource(
-                                        if (selectedTab == ConnectionTab.Files) {
-                                            R.string.terminal_toolbox_terminal
-                                        } else {
-                                            R.string.terminal_toolbox_files
-                                        },
-                                    ),
-                                active = selectedTab == ConnectionTab.Files,
-                                onClick = {
-                                    onClose()
-                                    selectedGroupKey = null
-                                    onToggleFiles()
-                                },
-                            ),
-                            ToolboxPrimaryAction(
-                                icon = DuduIcon.Clipboard,
-                                label = stringResource(R.string.terminal_toolbox_clipboard),
-                                onClick = {
-                                    onClose()
-                                    selectedGroupKey = null
-                                    onOpenClipboard()
-                                },
-                            ),
-                        )
-                    ToolboxPrimaryGrid(primaryActions)
+        if (primaryActions.isNotEmpty()) {
+            ToolboxPrimaryGrid(primaryActions)
+        }
 
-                    if (filteredActions != null) {
-                        ToolboxSectionHeader(stringResource(R.string.settings_custom_actions))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            filteredActions.forEach { action ->
-                                ToolboxRow(
-                                    icon = DuduIcon.Play,
-                                    label = action.label,
-                                    description = "",
-                                    onClick = {
-                                        onActionClick(action)
-                                        onClearFilter()
-                                        onClose()
-                                        selectedGroupKey = null
-                                    },
-                                )
-                            }
-                            ToolboxRow(
-                                icon = DuduIcon.Back,
-                                label = stringResource(R.string.action_back),
-                                description = "",
-                                onClick = {
-                                    onClearFilter()
-                                    selectedGroupKey = null
-                                },
-                            )
-                        }
-                    } else if (showCustomActions && customKeyGroups.isNotEmpty()) {
-                        ToolboxSectionHeader(stringResource(R.string.settings_custom_actions))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (selectedGroup == null) {
-                                customKeyGroups.forEach { group ->
-                                    ToolboxRow(
-                                        icon = DuduIcon.Play,
-                                        label = group.keyLabel,
-                                        description =
-                                            if (group.actions.size > 1) {
-                                                stringResource(
-                                                    R.string.terminal_toolbox_actions_count,
-                                                    group.actions.size,
-                                                )
-                                            } else {
-                                                group.actions.firstOrNull()?.label.orEmpty()
-                                            },
-                                        onClick = {
-                                            if (group.actions.size == 1) {
-                                                onActionClick(group.actions.first())
-                                                onClose()
-                                                selectedGroupKey = null
-                                            } else {
-                                                selectedGroupKey = group.keyLabel
-                                            }
-                                        },
-                                    )
-                                }
-                            } else {
-                                selectedGroup.actions.forEach { action ->
-                                    ToolboxRow(
-                                        icon = DuduIcon.Play,
-                                        label = action.label,
-                                        description = "",
-                                        onClick = {
-                                            onActionClick(action)
-                                            onClose()
-                                            selectedGroupKey = null
-                                        },
-                                    )
-                                }
-                                ToolboxRow(
-                                    icon = DuduIcon.Back,
-                                    label = stringResource(R.string.action_back),
-                                    description = "",
-                                    onClick = { selectedGroupKey = null },
-                                )
-                            }
-                        }
-                    }
-
-                    ToolboxMoreButton(
-                        expanded = showMoreActions,
+        if (filteredActions != null) {
+            ToolboxSectionHeader(stringResource(R.string.settings_custom_actions))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                filteredActions.forEach { action ->
+                    ToolboxRow(
+                        icon = DuduIcon.Play,
+                        label = action.label,
+                        description = "",
                         onClick = {
-                            showMoreActions = !showMoreActions
+                            onActionClick(action)
+                            onClearFilter()
+                            onClose()
                             selectedGroupKey = null
                         },
                     )
-
-                    if (showMoreActions) {
-                        val inputActions =
-                            listOf(
-                                ToolboxEntry(
-                                    icon = DuduIcon.Edit,
-                                    label = stringResource(R.string.terminal_toolbox_prompt),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_prompt),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onOpenPromptComposer()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Snippet,
-                                    label = stringResource(R.string.terminal_toolbox_snippets),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_snippets),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onOpenSnippets()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Upload,
-                                    label = stringResource(R.string.terminal_toolbox_attach),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_attach),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onAttachFile()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Image,
-                                    label = stringResource(R.string.terminal_toolbox_paste_image),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_paste_image),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onPasteImage()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Broadcast,
-                                    label = stringResource(R.string.terminal_toolbox_broadcast),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_broadcast),
-                                    active = broadcastEnabled,
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onToggleBroadcast()
-                                    },
-                                ),
-                            )
-                        val toolActions =
-                            listOf(
-                                ToolboxEntry(
-                                    icon = DuduIcon.Link,
-                                    label = stringResource(R.string.terminal_toolbox_links),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_links),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onOpenQuickSelect()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Git,
-                                    label = stringResource(R.string.terminal_toolbox_git),
-                                    description = stringResource(R.string.terminal_toolbox_desc_git),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onOpenGitReview()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Bell,
-                                    label = stringResource(R.string.terminal_toolbox_agent),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_agent),
-                                    active = agentAttentionCount > 0,
-                                    badge =
-                                        agentAttentionCount.takeIf { it > 0 }?.toString(),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onOpenAgentInbox()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Search,
-                                    label = stringResource(R.string.terminal_toolbox_search),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_search),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onOpenSearch()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Refresh,
-                                    label = stringResource(R.string.terminal_toolbox_refresh),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_refresh),
-                                    onClick = {
-                                        onClose()
-                                        selectedGroupKey = null
-                                        onRefreshTerminal()
-                                    },
-                                ),
-                                ToolboxEntry(
-                                    icon = DuduIcon.Record,
-                                    label =
+                }
+                ToolboxRow(
+                    icon = DuduIcon.Back,
+                    label = stringResource(R.string.action_back),
+                    description = "",
+                    onClick = {
+                        onClearFilter()
+                        selectedGroupKey = null
+                    },
+                )
+            }
+        } else {
+            if (showCustomActions && customKeyGroups.isNotEmpty()) {
+                ToolboxSectionHeader(stringResource(R.string.settings_custom_actions))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (selectedGroup == null) {
+                        customKeyGroups.forEach { group ->
+                            ToolboxRow(
+                                icon = DuduIcon.Play,
+                                label = group.keyLabel,
+                                description =
+                                    if (group.actions.size > 1) {
                                         stringResource(
-                                            if (transcriptActive) {
-                                                R.string.terminal_toolbox_log_stop
-                                            } else {
-                                                R.string.terminal_toolbox_log
-                                            },
-                                        ),
-                                    description =
-                                        stringResource(R.string.terminal_toolbox_desc_log),
-                                    active = transcriptActive,
-                                    onClick = {
+                                            R.string.terminal_toolbox_actions_count,
+                                            group.actions.size,
+                                        )
+                                    } else {
+                                        group.actions.firstOrNull()?.label.orEmpty()
+                                    },
+                                onClick = {
+                                    if (group.actions.size == 1) {
+                                        onActionClick(group.actions.first())
                                         onClose()
                                         selectedGroupKey = null
-                                        onToggleTranscript()
-                                    },
-                                ),
+                                    } else {
+                                        selectedGroupKey = group.keyLabel
+                                    }
+                                },
                             )
-                        val displayActions =
-                            buildList {
-                                if (showTabStripToggle) {
-                                    add(
-                                        ToolboxEntry(
-                                            icon = DuduIcon.TabBar,
-                                            label =
-                                                stringResource(
-                                                    R.string.terminal_toolbox_tab_strip
-                                                ),
-                                            description =
-                                                stringResource(
-                                                    R.string.terminal_toolbox_desc_tab_strip
-                                                ),
-                                            active = tabStripVisible,
-                                            onClick = {
-                                                onSetTabStripHidden(tabStripVisible)
-                                            },
-                                        )
-                                    )
-                                }
-                                add(
-                                    ToolboxEntry(
-                                        icon = DuduIcon.Keyboard,
-                                        label =
-                                            stringResource(R.string.terminal_toolbox_accessory),
-                                        description =
-                                            stringResource(
-                                                R.string.terminal_toolbox_desc_accessory
-                                            ),
-                                        active = !accessoryBarHidden,
-                                        onClick = {
-                                            onSetAccessoryBarHidden(!accessoryBarHidden)
-                                        },
-                                    )
-                                )
-                                add(
-                                    ToolboxEntry(
-                                        icon = DuduIcon.Floating,
-                                        label =
-                                            stringResource(R.string.terminal_toolbox_float),
-                                        description =
-                                            stringResource(R.string.terminal_toolbox_desc_float),
-                                        active = floatingControlsMode,
-                                        onClick = {
-                                            onSetFloatingControlsMode(!floatingControlsMode)
-                                        },
-                                    )
-                                )
-                                add(
-                                    ToolboxEntry(
-                                        icon = DuduIcon.Settings,
-                                        label = stringResource(R.string.settings_title),
-                                        description =
-                                            stringResource(R.string.terminal_toolbox_desc_settings),
-                                        onClick = {
-                                            onClose()
-                                            selectedGroupKey = null
-                                            onOpenSettings()
-                                        },
-                                    )
-                                )
-                            }
-                        ToolboxSection(stringResource(R.string.terminal_toolbox_section_input), inputActions)
-                        ToolboxSection(stringResource(R.string.terminal_toolbox_section_tools), toolActions)
-                        ToolboxSection(stringResource(R.string.terminal_toolbox_section_display), displayActions)
+                        }
+                    } else {
+                        selectedGroup.actions.forEach { action ->
+                            ToolboxRow(
+                                icon = DuduIcon.Play,
+                                label = action.label,
+                                description = "",
+                                onClick = {
+                                    onActionClick(action)
+                                    onClose()
+                                    selectedGroupKey = null
+                                },
+                            )
+                        }
+                        ToolboxRow(
+                            icon = DuduIcon.Back,
+                            label = stringResource(R.string.action_back),
+                            description = "",
+                            onClick = { selectedGroupKey = null },
+                        )
                     }
+                }
+            }
+
+            if (moreEntries.isNotEmpty()) {
+                ToolboxMoreButton(
+                    expanded = showMoreActions,
+                    onClick = {
+                        showMoreActions = !showMoreActions
+                        selectedGroupKey = null
+                    },
+                )
+                if (showMoreActions) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        moreEntries.forEach { entry ->
+                            ToolboxRow(
+                                icon = entry.icon,
+                                label = entry.label,
+                                description = entry.description,
+                                active = entry.active,
+                                badge = entry.badge,
+                                onClick = {
+                                    if (entry.closePanelOnClick) onClose()
+                                    selectedGroupKey = null
+                                    entry.onClick()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
+
+private const val PrimaryToolboxTileCount = 4
 
 private data class ToolboxPrimaryAction(
     val icon: DuduIcon,

@@ -56,6 +56,7 @@ import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxStore
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduLayout
@@ -111,6 +112,8 @@ fun SettingsScreen(
     floatingToolboxEnabled: Boolean = true,
     floatingControlsMode: Boolean = true,
     toolboxMode: TerminalToolboxMode = TerminalToolboxMode.Floating,
+    toolboxOrder: List<String> = TerminalToolboxStore.defaultOrder,
+    toolboxHiddenIds: Set<String> = emptySet(),
     tabStripHidden: Boolean = false,
     accessoryOneShotModifiers: Boolean,
     currentTerminalCustomKeyGroups: List<TerminalCustomKeyGroup>,
@@ -152,6 +155,9 @@ fun SettingsScreen(
     onFloatingToolboxEnabledChanged: (Boolean) -> Unit = {},
     onFloatingControlsModeChanged: (Boolean) -> Unit = {},
     onToolboxModeChanged: (TerminalToolboxMode) -> Unit = {},
+    onToolboxOrderChanged: (List<String>) -> Unit = {},
+    onToolboxItemHiddenChanged: (String, Boolean) -> Unit = { _, _ -> },
+    onResetToolboxCustomization: () -> Unit = {},
     onTabStripHiddenChanged: (Boolean) -> Unit = {},
     onAccessoryOneShotModifiersChanged: (Boolean) -> Unit,
     currentTerminalFontSize: Float = 14f,
@@ -305,6 +311,11 @@ fun SettingsScreen(
                             onFloatingControlsModeChanged = onFloatingControlsModeChanged,
                             toolboxMode = toolboxMode,
                             onToolboxModeChanged = onToolboxModeChanged,
+                            toolboxOrder = toolboxOrder,
+                            toolboxHiddenIds = toolboxHiddenIds,
+                            onToolboxOrderChanged = onToolboxOrderChanged,
+                            onToolboxItemHiddenChanged = onToolboxItemHiddenChanged,
+                            onResetToolboxCustomization = onResetToolboxCustomization,
                         )
                     TerminalSettingsPage.Clipboard ->
                         TerminalClipboardSettingsPage(
@@ -688,6 +699,7 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_floating_toolbox, R.string.settings_floating_toolbox_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_toolbox_style, R.string.settings_toolbox_style_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_floating_controls_mode, R.string.settings_floating_controls_mode_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
+        entry(R.string.settings_toolbox_items, R.string.settings_toolbox_items_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_allow_remote_clipboard, R.string.settings_allow_remote_clipboard_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
         entry(R.string.settings_clipboard_history, R.string.settings_clipboard_history_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
         entry(R.string.settings_clipboard_auto_clear, R.string.settings_clipboard_auto_clear_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
