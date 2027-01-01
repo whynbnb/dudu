@@ -50,8 +50,8 @@ internal fun QuickSelectOverlay(
         Column(
             modifier =
                 Modifier.padding(horizontal = 16.dp)
-                    .fillMaxWidth()
                     .widthIn(max = 560.dp)
+                    .fillMaxWidth()
                     .clip(DuduShapes.dialog)
                     .background(colors.surface, DuduShapes.dialog)
                     .border(1.dp, colors.border, DuduShapes.dialog)

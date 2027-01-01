@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -99,6 +100,7 @@ import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.components.TuiBadge
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduLayout
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import me.whynbnb.dudu.ui.theme.hostColorTagColor
@@ -247,9 +249,11 @@ fun ServerListScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = DuduLayout.ListMaxWidth)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
@@ -887,7 +891,7 @@ private fun RecentConnectionsRow(
                     border = colors.border.copy(alpha = 0.35f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1337,7 +1341,7 @@ private fun HostRow(
                     if (dragEnabled) {
                         Box(
                             modifier =
-                                Modifier.size(24.dp)
+                                Modifier.size(32.dp)
                                     .clip(DuduShapes.small)
                                     .pointerInput(host.id) {
                                         detectDragGestures(
@@ -1364,8 +1368,8 @@ private fun HostRow(
                         contentDescription = stringResource(R.string.action_edit),
                         onClick = onEdit,
                         tint = colors.textMuted,
-                        buttonSize = 34.dp,
-                        iconSize = 18.dp,
+                        buttonSize = 40.dp,
+                        iconSize = 19.dp,
                         modifier = Modifier.semantics { testTag = "host_edit_${host.id}" },
                     )
                     if (isConnected) {
@@ -1433,6 +1437,7 @@ private fun HostSectionHeader(
             .then(
                 if (collapsible) {
                     Modifier
+                        .heightIn(min = 40.dp)
                         .clip(DuduShapes.small)
                         .combinedClickable(onClick = onToggle)
                 } else {

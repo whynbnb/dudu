@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -33,26 +34,33 @@ fun DuduSwitch(
     val borderColor = if (checked) colors.accent else colors.border
     val thumbOffset by animateDpAsState(if (checked) 22.dp else 2.dp, label = "dudu-switch")
 
+    // Keep the 44x24 visual track but give it a full 48dp touch target in every row.
     Box(
         modifier = modifier
-            .size(width = 44.dp, height = 24.dp)
-            .clip(DuduShapes.pill)
-            .background(trackColor)
-            .border(1.dp, borderColor, DuduShapes.pill)
-            .alpha(if (enabled) 1f else 0.5f)
+            .size(48.dp)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = { onCheckedChange(!checked) },
-            ),
+            )
+            .alpha(if (enabled) 1f else 0.5f),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset, y = 2.dp)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(thumbColor),
-        )
+                .size(width = 44.dp, height = 24.dp)
+                .clip(DuduShapes.pill)
+                .background(trackColor)
+                .border(1.dp, borderColor, DuduShapes.pill),
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset, y = 2.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(thumbColor),
+            )
+        }
     }
 }

@@ -80,7 +80,7 @@ import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import kotlin.math.roundToInt
 
-private val FloatingKeySize = 38.dp
+private val FloatingKeySize = 44.dp
 
 internal data class FloatingTabItem(val id: String, val label: String)
 
@@ -473,6 +473,7 @@ internal fun ToolboxPanelContent(
                                     .clip(DuduShapes.small)
                                     .background(colors.surfaceVariant)
                                     .clickable { tabListExpanded = !tabListExpanded }
+                                    .heightIn(min = 44.dp)
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -514,6 +515,7 @@ internal fun ToolboxPanelContent(
                                                     selectedGroupKey = null
                                                     onSelectTab(tab.id)
                                                 }
+                                                .heightIn(min = 44.dp)
                                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),

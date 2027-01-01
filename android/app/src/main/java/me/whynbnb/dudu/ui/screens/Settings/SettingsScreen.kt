@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -57,6 +58,7 @@ import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduLayout
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import me.whynbnb.dudu.ui.theme.ThemeMode
@@ -70,8 +72,8 @@ enum class SettingsCategory(@StringRes val labelRes: Int) {
     Help(R.string.settings_category_help),
 }
 
-private val SettingsWideLayoutBreakpoint = 640.dp
-private val SettingsContentMaxWidth = 760.dp
+private val SettingsWideLayoutBreakpoint = DuduLayout.SettingsWideBreakpoint
+private val SettingsContentMaxWidth = DuduLayout.ContentMaxWidth
 
 @Composable
 fun SettingsScreen(
@@ -455,21 +457,28 @@ fun SettingsScreen(
                             } else {
                                 stringResource(selectedCategory.labelRes)
                             }
-                        DuduText(
-                            text = pageTitle,
-                            style = typography.headline,
-                            modifier = Modifier.padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                top = 14.dp,
-                                bottom = 4.dp,
-                            ),
-                        )
-                        SettingsSearchBar(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 6.dp),
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .widthIn(max = SettingsContentMaxWidth)
+                                        .fillMaxWidth(),
+                            ) {
+                                DuduText(
+                                    text = pageTitle,
+                                    style = typography.headline,
+                                    modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+                                )
+                                SettingsSearchBar(
+                                    query = searchQuery,
+                                    onQueryChange = { searchQuery = it },
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                )
+                            }
+                        }
                         SettingsPageList(
                             pageKey =
                                 if (trimmedSearch.isNotEmpty()) {
@@ -735,8 +744,8 @@ private fun SettingsSearchBar(
                 icon = DuduIcon.Close,
                 contentDescription = stringResource(R.string.action_cancel),
                 onClick = { onQueryChange("") },
-                buttonSize = 32.dp,
-                iconSize = 16.dp,
+                buttonSize = 40.dp,
+                iconSize = 18.dp,
             )
         }
     }
@@ -817,7 +826,7 @@ private fun SettingsPageList(
     ) {
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = SettingsContentMaxWidth),
+                modifier = Modifier.widthIn(max = SettingsContentMaxWidth).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 content()
@@ -846,7 +855,7 @@ private fun SettingsSidebar(
                 icon = DuduIcon.Back,
                 contentDescription = stringResource(R.string.action_back),
                 onClick = onBack,
-                buttonSize = 36.dp,
+                buttonSize = 40.dp,
                 iconSize = 20.dp,
             )
             DuduText(
@@ -895,6 +904,7 @@ private fun SettingsSidebarItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 44.dp)
             .clip(DuduShapes.pill)
             .background(if (selected) colors.accent.copy(alpha = 0.16f) else Color.Transparent)
             .clickable(onClick = onClick)

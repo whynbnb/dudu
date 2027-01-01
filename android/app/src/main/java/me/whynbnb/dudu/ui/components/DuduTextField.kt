@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -85,6 +86,7 @@ fun DuduTextField(
                         Modifier.border(BorderStroke(1.dp, colors.border.copy(alpha = 0.55f)), shape)
                     },
                 )
+                .defaultMinSize(minHeight = 44.dp)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             singleLine = singleLine,
             textStyle = typography.body.copy(color = colors.textPrimary, textAlign = textAlign),

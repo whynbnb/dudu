@@ -521,7 +521,7 @@ fun DuduIconButton(
     modifier: Modifier = Modifier,
     tint: Color = DuduColors.current.textSecondary,
     enabled: Boolean = true,
-    buttonSize: Dp = 40.dp,
+    buttonSize: Dp = 44.dp,
     iconSize: Dp = 22.dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }

@@ -238,11 +238,11 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | UI-05 | Tablet two-pane settings | Implemented | |
 | UI-06 | Phone two-layer settings categories | Implemented | |
 | UI-07 | Notification quick actions | Implemented | |
-| UI-08 | Accessibility (large text/screen reader) | Partial | Responsive layouts exist; accessibility audit pending |
+| UI-08 | Accessibility (large text/screen reader) | Partial | Responsive layouts and larger touch targets improved; full accessibility audit pending |
 | UI-09 | Predictive back and edge-to-edge polish | Partial | |
 | UI-10 | 16 KB page-size native compatibility | Partial | Needs explicit build/runtime verification |
 | UI-11 | Android 17 local-network permission readiness | Missing | targetSdk is 36; permission flow not implemented |
-| UI-12 | Desktop windowing / DeX / Chromebook layout | Partial | Tablet layouts exist; desktop windowing not tuned |
+| UI-12 | Desktop windowing / DeX / Chromebook layout | Partial | Tablet layouts and centered wide-window content improved; desktop windowing not fully tuned |
 | UI-13 | In-app user guide | Implemented | Offline bilingual beginner/advanced guide with topic search; open it from Settings > Help & guide or the server list help button |
 
 ## Deferred: direct AI/MCP integration

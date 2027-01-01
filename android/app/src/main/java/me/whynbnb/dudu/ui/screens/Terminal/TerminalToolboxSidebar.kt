@@ -46,8 +46,8 @@ import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 
-private val ToolboxRailWidth = 44.dp
-private val ToolboxRailButtonSize = 36.dp
+private val ToolboxRailWidth = 48.dp
+private val ToolboxRailButtonSize = 44.dp
 
 /**
  * Docked, icon-only vertical toolbox rail. The rail reserves layout width instead of
@@ -290,7 +290,7 @@ private fun ToolboxRailDivider() {
         modifier =
             Modifier
                 .padding(vertical = 3.dp)
-                .width(22.dp)
+                .width(24.dp)
                 .height(1.dp)
                 .background(colors.border.copy(alpha = 0.55f)),
     )

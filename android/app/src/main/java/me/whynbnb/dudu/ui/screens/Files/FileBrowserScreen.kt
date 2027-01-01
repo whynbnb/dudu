@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -195,7 +196,7 @@ fun FileBrowserScreen(
                     onClick = onBackToTerminal,
                     variant = DuduButtonVariant.Ghost,
                     bracketed = false,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                 ) {
                     TerminalIcon(color = colors.success, modifier = Modifier.size(20.dp))
                 }
@@ -213,7 +214,7 @@ fun FileBrowserScreen(
                     onClick = onRefresh,
                     variant = DuduButtonVariant.Ghost,
                     bracketed = false,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 8.dp),
                 ) {
                     RefreshIcon(color = colors.textSecondary, modifier = Modifier.size(18.dp))
                 }
@@ -258,7 +259,7 @@ fun FileBrowserScreen(
                                                         else -> colors.surface
                                                     }
                                                 )
-                                                .defaultMinSize(minHeight = 44.dp)
+                                                .defaultMinSize(minHeight = 48.dp)
                                                 .combinedClickable(
                                                     onClick = {
                                                         if (selectionActive) {
@@ -346,7 +347,7 @@ fun FileBrowserScreen(
                                                 variant = DuduButtonVariant.Ghost,
                                                 bracketed = false,
                                                 contentPadding =
-                                                    PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                                                    PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                             ) {
                                                 CopyIcon(
                                                     color = colors.textMuted,
@@ -545,7 +546,12 @@ fun FileBrowserScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
             Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -662,10 +668,18 @@ fun FileBrowserScreen(
                     )
                 }
             }
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            DuduText(state.currentPath, style = typography.labelSmall, color = colors.textMuted)
+            DuduText(
+                state.currentPath,
+                style = typography.labelSmall,
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 

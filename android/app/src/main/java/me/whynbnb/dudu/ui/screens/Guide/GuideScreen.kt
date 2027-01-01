@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
@@ -163,8 +164,8 @@ fun GuideScreen(
                                     query = trimmedQuery,
                                     modifier =
                                         Modifier
-                                            .fillMaxWidth()
-                                            .widthIn(max = GuideContentMaxWidth),
+                                            .widthIn(max = GuideContentMaxWidth)
+                                            .fillMaxWidth(),
                                 )
                             }
                         }
@@ -205,8 +206,8 @@ fun GuideScreen(
                                 query = trimmedQuery,
                                 modifier =
                                     Modifier
-                                        .fillMaxWidth()
-                                        .widthIn(max = GuideContentMaxWidth),
+                                        .widthIn(max = GuideContentMaxWidth)
+                                        .fillMaxWidth(),
                             )
                         }
                     }
@@ -286,8 +287,8 @@ private fun GuideSearchBar(
                 icon = DuduIcon.Close,
                 contentDescription = stringResource(R.string.action_cancel),
                 onClick = { onQueryChange("") },
-                buttonSize = 32.dp,
-                iconSize = 16.dp,
+                buttonSize = 40.dp,
+                iconSize = 18.dp,
             )
         }
     }
@@ -317,7 +318,7 @@ private fun GuideSidebar(
                 icon = DuduIcon.Back,
                 contentDescription = stringResource(R.string.action_back),
                 onClick = onBack,
-                buttonSize = 36.dp,
+                buttonSize = 40.dp,
                 iconSize = 20.dp,
             )
             DuduText(
@@ -353,6 +354,7 @@ private fun GuideSidebar(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
                                     .clip(DuduShapes.pill)
                                     .background(
                                         if (item.topic.id == activeId) {
@@ -413,7 +415,7 @@ private fun GuideTopicList(
         if (query.isEmpty()) {
             item(key = "intro") {
                 DuduCard(
-                    modifier = Modifier.fillMaxWidth().widthIn(max = GuideContentMaxWidth),
+                    modifier = Modifier.widthIn(max = GuideContentMaxWidth).fillMaxWidth(),
                     background = colors.surfaceVariant,
                     border = colors.border.copy(alpha = 0.35f),
                 ) {
@@ -453,8 +455,8 @@ private fun GuideTopicList(
                         color = colors.textSecondary,
                         modifier =
                             Modifier
-                                .fillMaxWidth()
                                 .widthIn(max = GuideContentMaxWidth)
+                                .fillMaxWidth()
                                 .padding(start = 4.dp, top = 4.dp),
                     )
                 }
@@ -463,7 +465,7 @@ private fun GuideTopicList(
                         item = item,
                         snippet = if (query.isNotEmpty()) GuideSearch.snippet(item.body.orEmpty(), query) else null,
                         onClick = { onSelectTopic(item.topic.id) },
-                        modifier = Modifier.fillMaxWidth().widthIn(max = GuideContentMaxWidth),
+                        modifier = Modifier.widthIn(max = GuideContentMaxWidth).fillMaxWidth(),
                     )
                 }
             }

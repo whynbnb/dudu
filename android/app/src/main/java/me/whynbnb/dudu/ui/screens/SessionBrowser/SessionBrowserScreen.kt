@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -60,10 +63,11 @@ import me.whynbnb.dudu.service.terminal.ProgramIcons
 import me.whynbnb.dudu.ui.components.ProgramStatusMarker
 import me.whynbnb.dudu.ui.components.HostKeyPromptDialog
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduLayout
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
-private val HEADER_ACTION_SIZE = 28.dp
+private val HEADER_ACTION_SIZE = 40.dp
 
 // Where a row separator starts: the row's padding plus the ">_" glyph and its gap.
 private val ROW_SEPARATOR_INSET = 44.dp
@@ -101,15 +105,22 @@ fun SessionBrowserScreen(
     BackHandler(onBack = onBack)
     hostKeyPrompt?.let { prompt -> HostKeyPromptDialog(prompt, vm::onHostKeyDecision) }
 
-    Column(
+    Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .background(colors.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        Column(
+            modifier =
+                Modifier
+                    .widthIn(max = DuduLayout.SecondaryMaxWidth)
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -133,8 +144,8 @@ fun SessionBrowserScreen(
                     contentDescription = stringResource(R.string.session_browser_refresh),
                     onClick = vm::refresh,
                     enabled = !state.loading,
-                    buttonSize = 36.dp,
-                    iconSize = 19.dp,
+                    buttonSize = 40.dp,
+                    iconSize = 20.dp,
                 )
             }
         }
@@ -203,6 +214,7 @@ fun SessionBrowserScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -216,7 +228,10 @@ private fun GroupHeader(
     val colors = DuduColors.current
     val typography = DuduTypography.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -271,6 +286,7 @@ private fun ItemRow(item: BrowserItem, isOpen: Boolean, isFirst: Boolean, isLast
     Row(
         modifier =
             Modifier.fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .clip(DuduShapes.small)
                 .background(colors.surface)
                 .clickable(onClick = onClick)
@@ -323,6 +339,7 @@ private fun NewSessionRow(enabled: Boolean, onClick: () -> Unit, modifier: Modif
         modifier =
             modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .clip(DuduShapes.small)
                 .background(colors.surface)
                 .clickable(enabled = enabled, onClick = onClick)

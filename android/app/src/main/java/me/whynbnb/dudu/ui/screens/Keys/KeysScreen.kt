@@ -326,12 +326,11 @@ private fun KeyCard(
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val key = item.key
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -362,58 +361,64 @@ private fun KeyCard(
                 )
             }
         }
-        DuduIconButton(
-            icon = DuduIcon.Copy,
-            contentDescription = stringResource(R.string.action_copy),
-            tint = colors.textSecondary,
-            buttonSize = 34.dp,
-            iconSize = 18.dp,
-            onClick = {
-                ClipboardAutoClear.setPrimaryClip(
-                    context,
-                    context.getString(R.string.add_server_clipboard_label),
-                    key.authPublicKeyOpenSsh(),
-                )
-                ClipboardHistoryRepository.getInstance(context).record(key.authPublicKeyOpenSsh())
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.keys_public_key_copied),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            },
-        )
-        DuduIconButton(
-            icon = DuduIcon.Upload,
-            contentDescription = stringResource(R.string.keys_install_action),
-            tint = colors.textSecondary,
-            buttonSize = 34.dp,
-            iconSize = 18.dp,
-            onClick = onInstall,
-        )
-        DuduIconButton(
-            icon = DuduIcon.Key,
-            contentDescription = stringResource(R.string.keys_certificate_action),
-            tint = if (key.certificateOpenSsh.isNotBlank()) colors.accent else colors.textSecondary,
-            buttonSize = 34.dp,
-            iconSize = 18.dp,
-            onClick = onCertificate,
-        )
-        DuduIconButton(
-            icon = DuduIcon.Edit,
-            contentDescription = stringResource(R.string.action_rename),
-            tint = colors.textSecondary,
-            buttonSize = 34.dp,
-            iconSize = 18.dp,
-            onClick = onRename,
-        )
-        DuduIconButton(
-            icon = DuduIcon.Delete,
-            contentDescription = stringResource(R.string.action_delete),
-            tint = colors.error,
-            buttonSize = 34.dp,
-            iconSize = 18.dp,
-            onClick = onDelete,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuduIconButton(
+                icon = DuduIcon.Copy,
+                contentDescription = stringResource(R.string.action_copy),
+                tint = colors.textSecondary,
+                buttonSize = 40.dp,
+                iconSize = 19.dp,
+                onClick = {
+                    ClipboardAutoClear.setPrimaryClip(
+                        context,
+                        context.getString(R.string.add_server_clipboard_label),
+                        key.authPublicKeyOpenSsh(),
+                    )
+                    ClipboardHistoryRepository.getInstance(context).record(key.authPublicKeyOpenSsh())
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.keys_public_key_copied),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
+            DuduIconButton(
+                icon = DuduIcon.Upload,
+                contentDescription = stringResource(R.string.keys_install_action),
+                tint = colors.textSecondary,
+                buttonSize = 40.dp,
+                iconSize = 19.dp,
+                onClick = onInstall,
+            )
+            DuduIconButton(
+                icon = DuduIcon.Key,
+                contentDescription = stringResource(R.string.keys_certificate_action),
+                tint = if (key.certificateOpenSsh.isNotBlank()) colors.accent else colors.textSecondary,
+                buttonSize = 40.dp,
+                iconSize = 19.dp,
+                onClick = onCertificate,
+            )
+            DuduIconButton(
+                icon = DuduIcon.Edit,
+                contentDescription = stringResource(R.string.action_rename),
+                tint = colors.textSecondary,
+                buttonSize = 40.dp,
+                iconSize = 19.dp,
+                onClick = onRename,
+            )
+            DuduIconButton(
+                icon = DuduIcon.Delete,
+                contentDescription = stringResource(R.string.action_delete),
+                tint = colors.error,
+                buttonSize = 40.dp,
+                iconSize = 19.dp,
+                onClick = onDelete,
+            )
+        }
     }
 }
 

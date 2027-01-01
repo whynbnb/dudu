@@ -75,7 +75,7 @@ fun DuduButtonSurface(
             .clip(shape)
             .background(background, shape)
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
-            .defaultMinSize(minHeight = 36.dp)
+            .defaultMinSize(minHeight = 40.dp)
             .alpha(if (pressed && enabled) 0.82f else 1f)
             .padding(contentPadding),
         contentAlignment = Alignment.Center,

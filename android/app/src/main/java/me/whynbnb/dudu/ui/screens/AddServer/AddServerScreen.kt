@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -129,25 +130,35 @@ fun AddServerScreen(
                 .background(colors.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp).padding(end = 12.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = androidx.compose.ui.Alignment.TopCenter,
         ) {
-            DuduIconButton(
-                icon = DuduIcon.Back,
-                contentDescription = stringResource(R.string.action_back),
-                onClick = onBack,
-            )
-            DuduText(
-                text =
-                    when {
-                        form.id != null -> stringResource(R.string.add_server_title_edit)
-                        isJumpServer -> stringResource(R.string.add_server_title_jump)
-                        else -> stringResource(R.string.add_server_title_new)
-                    },
-                style = typography.headline,
-                modifier = Modifier.padding(start = 2.dp),
-            )
+            Row(
+                modifier =
+                    Modifier
+                        .widthIn(max = 760.dp)
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(end = 12.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                DuduIconButton(
+                    icon = DuduIcon.Back,
+                    contentDescription = stringResource(R.string.action_back),
+                    onClick = onBack,
+                )
+                DuduText(
+                    text =
+                        when {
+                            form.id != null -> stringResource(R.string.add_server_title_edit)
+                            isJumpServer -> stringResource(R.string.add_server_title_jump)
+                            else -> stringResource(R.string.add_server_title_new)
+                        },
+                    style = typography.headline,
+                    modifier = Modifier.padding(start = 2.dp),
+                )
+            }
         }
         Column(
             modifier =
@@ -725,11 +736,12 @@ private fun KeyAuthSection(
                     Row(
                         modifier =
                             Modifier.fillMaxWidth()
+                                .heightIn(min = 44.dp)
                                 .clickable {
                                     onSelectKey(key.id)
                                     pickerExpanded = false
                                 }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
@@ -800,7 +812,11 @@ private fun JumpHostOption(label: String, detail: String, isSelected: Boolean, o
     val colors = DuduColors.current
     val typography = DuduTypography.current
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .clickable(onClick = onClick)
+                .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
