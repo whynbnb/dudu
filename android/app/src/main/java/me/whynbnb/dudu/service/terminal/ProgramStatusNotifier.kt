@@ -83,6 +83,72 @@ class ProgramStatusNotifier(private val context: Context) {
         manager.cancel(notificationId(tabId))
     }
 
+    fun notifyDesktop(tabId: String, label: String, title: String, body: String) {
+        if (!manager.areNotificationsEnabled()) return
+        ensureDesktopChannel()
+        val id = desktopNotificationId(tabId)
+        val tapIntent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_TAB_ID, tabId)
+            }
+        val tap =
+            PendingIntent.getActivity(
+                context,
+                id,
+                tapIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val dismissIntent =
+            Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_DISMISS_PROGRAM
+                putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, id)
+            }
+        val dismissPending =
+            PendingIntent.getBroadcast(
+                context,
+                id,
+                dismissIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val titleText = title.ifBlank { label }
+        val bodyText = body.ifBlank { label }
+        val notification =
+            NotificationCompat.Builder(context, DESKTOP_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(titleText)
+                .setContentText(bodyText)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(bodyText))
+                .setAutoCancel(true)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setContentIntent(tap)
+                .addAction(0, context.getString(R.string.notification_action_open), tap)
+                .addAction(0, context.getString(R.string.notification_action_dismiss), dismissPending)
+                .build()
+        runCatching { manager.notify(id, notification) }
+    }
+
+    fun cancelDesktop(tabId: String) {
+        manager.cancel(desktopNotificationId(tabId))
+    }
+
+    private fun ensureDesktopChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val system = context.getSystemService(NotificationManager::class.java) ?: return
+        if (system.getNotificationChannel(DESKTOP_CHANNEL_ID) != null) return
+        val channel =
+            NotificationChannel(
+                DESKTOP_CHANNEL_ID,
+                context.getString(R.string.desktop_notification_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+        channel.description = context.getString(R.string.desktop_notification_channel_description)
+        system.createNotificationChannel(channel)
+    }
+
+    private fun desktopNotificationId(tabId: String): Int =
+        DESKTOP_NOTIFICATION_ID_BASE + (tabId.hashCode() and 0xffff)
+
     private fun describe(status: ProgramStatus): String {
         status.message?.let { return it }
         val program = status.app ?: status.title ?: context.getString(R.string.program_status_default_program)
@@ -121,7 +187,9 @@ class ProgramStatusNotifier(private val context: Context) {
      companion object {
         const val EXTRA_TAB_ID = "me.whynbnb.dudu.extra.PROGRAM_STATUS_TAB"
         private const val CHANNEL_ID = "program_status"
+        private const val DESKTOP_CHANNEL_ID = "desktop_notification"
         private const val NOTIFICATION_ID_BASE = 0x7501_0000
+        private const val DESKTOP_NOTIFICATION_ID_BASE = 0x7502_0000
         const val BLACK = 0xFF000000
     }
 }

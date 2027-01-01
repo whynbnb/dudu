@@ -45,6 +45,9 @@ const IMAGE_HEADER_BYTES = 52;
 const MAX_KITTY_IMAGES = 64;
 const MAX_OSC52_CLIPBOARD_BYTES = 1024 * 1024;
 const MAX_PROGRAM_STATUS_BYTES = 64 * 1024;
+const MAX_DESKTOP_NOTIFICATION_BYTES = 16 * 1024;
+const DESKTOP_NOTIFICATION_FIELD_SEPARATOR = 0x1f;
+const DESKTOP_NOTIFICATION_RECORD_SEPARATOR = 0x1e;
 const PROGRAM_STATUS_FIELD_SEPARATOR = 0x1f;
 const PROGRAM_STATUS_RECORD_SEPARATOR = 0x1e;
 const PROGRAM_STATUS_CLEAR_ALL = "clear\x1f\x1f\x1f\x1f\x1f\x1f\x1e";
@@ -142,6 +145,7 @@ const DuduTerminal = struct {
     clipboard_dirty: bool = false,
     bell_count: u32 = 0,
     program_status_reports: std.ArrayList(u8) = .empty,
+    desktop_notifications: std.ArrayList(u8) = .empty,
     snapshot_buffer: std.ArrayList(u8) = .empty,
     snapshot_extras_scratch: std.ArrayList(u32) = .empty,
     image_snapshot_buffer: std.ArrayList(u8) = .empty,
@@ -424,6 +428,23 @@ fn duduProgramStatus(handler: *ghostty.TerminalStream.Handler, report: ghostty.o
     queueProgramStatus(terminal, writer.buffered());
 }
 
+fn duduDesktopNotification(handler: *ghostty.TerminalStream.Handler, notification: ghostty.TerminalStream.Action.ShowDesktopNotification) void {
+    const terminal = terminalFromHandler(handler);
+    const title = std.mem.trim(u8, notification.title, " \t\r\n");
+    const body = std.mem.trim(u8, notification.body, " \t\r\n");
+    if (title.len == 0 and body.len == 0) return;
+    const list = &terminal.desktop_notifications;
+    const title_len = @min(title.len, 2048);
+    const body_len = @min(body.len, 4096);
+    if (list.items.len + title_len + body_len + 2 > MAX_DESKTOP_NOTIFICATION_BYTES) {
+        list.clearRetainingCapacity();
+    }
+    list.appendSlice(allocator, title[0..title_len]) catch return;
+    list.append(allocator, DESKTOP_NOTIFICATION_FIELD_SEPARATOR) catch return;
+    list.appendSlice(allocator, body[0..body_len]) catch return;
+    list.append(allocator, DESKTOP_NOTIFICATION_RECORD_SEPARATOR) catch return;
+}
+
 fn duduSemanticPrompt(handler: *ghostty.TerminalStream.Handler, event: ghostty.TerminalStream.Handler.SemanticPrompt) void {
     if (event.kind != .prompt_start or event.prompt_kind != .primary) return;
     queueProgramStatus(terminalFromHandler(handler), PROGRAM_STATUS_PROMPT);
@@ -582,6 +603,7 @@ fn attachStream(terminal: *DuduTerminal) void {
     handler.effects.render_hold = duduRenderHold;
     handler.effects.xtversion = duduXtversion;
     handler.effects.program_status = duduProgramStatus;
+    handler.effects.desktop_notification = duduDesktopNotification;
     handler.effects.semantic_prompt = duduSemanticPrompt;
     terminal.stream_handler = .{
         .owner = terminal,
@@ -630,6 +652,7 @@ export fn dudu_destroy_terminal(handle: c.jlong) callconv(.c) void {
     terminal.image_snapshot_buffer.deinit(allocator);
     terminal.pty_write_buffer.deinit(allocator);
     terminal.program_status_reports.deinit(allocator);
+    terminal.desktop_notifications.deinit(allocator);
     if (terminal.title) |buf| allocator.free(buf);
     if (terminal.pwd) |buf| allocator.free(buf);
     if (terminal.clipboard) |buf| allocator.free(buf);
@@ -787,6 +810,15 @@ export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeDrainProgram
     if (reports.items.len == 0) return null;
     defer reports.clearRetainingCapacity();
     return jniByteArrayFromBytes(env, reports.items);
+}
+
+export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeDrainDesktopNotification(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong) callconv(.c) c.jbyteArray {
+    _ = thiz;
+    const terminal = duduFromHandle(handle) orelse return null;
+    const notifications = &terminal.desktop_notifications;
+    if (notifications.items.len == 0) return null;
+    defer notifications.clearRetainingCapacity();
+    return jniByteArrayFromBytes(env, notifications.items);
 }
 
 export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeRenderHoldActive(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong) callconv(.c) c.jboolean {

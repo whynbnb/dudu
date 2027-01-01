@@ -164,6 +164,7 @@ class TerminalSessionRepository private constructor(application: Application) {
     private var mirroredGroup: MirrorKey? = null
     private val programStatusNotifier = ProgramStatusNotifier(appContext)
     private val programStates = mutableMapOf<String, Pair<String, ProgramState>?>()
+    private val desktopNotificationStates = mutableMapOf<String, Long?>()
     private val _agentAttention = MutableStateFlow<List<AgentAttentionItem>>(emptyList())
     val agentAttention: StateFlow<List<AgentAttentionItem>> = _agentAttention.asStateFlow()
     private val _broadcastEnabled = MutableStateFlow(false)
@@ -194,7 +195,14 @@ class TerminalSessionRepository private constructor(application: Application) {
                 }
         }
         scope.launch { activeTab.collect(::followBrowserGroup) }
-        scope.launch { _activeTabId.collect { id -> id?.let(programStatusNotifier::cancel) } }
+        scope.launch {
+            _activeTabId.collect { id ->
+                if (id != null) {
+                    programStatusNotifier.cancel(id)
+                    programStatusNotifier.cancelDesktop(id)
+                }
+            }
+        }
         scope.launch {
             _tabs
                 .flatMapLatest { tabs ->
@@ -207,6 +215,25 @@ class TerminalSessionRepository private constructor(application: Application) {
                     }
                 }
                 .collect(::notifyProgramStatus)
+        }
+        scope.launch {
+            _tabs
+                .flatMapLatest { tabs ->
+                    if (tabs.isEmpty()) {
+                        flowOf(emptyList())
+                    } else {
+                        combine(
+                            tabs.map { tab ->
+                                tab.desktopNotificationUpdates().map { notification ->
+                                    tab to notification
+                                }
+                            }
+                        ) {
+                            it.toList()
+                        }
+                    }
+                }
+                .collect(::notifyDesktopNotifications)
         }
         scope.launch {
             forwardingSpecs
@@ -240,12 +267,20 @@ class TerminalSessionRepository private constructor(application: Application) {
 
     fun attachClient() {
         attachedClients += 1
-        _activeTabId.value?.let(programStatusNotifier::cancel)
+        _activeTabId.value?.let { id ->
+            programStatusNotifier.cancel(id)
+            programStatusNotifier.cancelDesktop(id)
+        }
     }
 
     fun setVisible(isVisible: Boolean) {
         visible = isVisible
-        if (isVisible && attachedClients > 0) _activeTabId.value?.let(programStatusNotifier::cancel)
+        if (isVisible && attachedClients > 0) {
+            _activeTabId.value?.let { id ->
+                programStatusNotifier.cancel(id)
+                programStatusNotifier.cancelDesktop(id)
+            }
+        }
     }
 
     fun showTab(id: String) {
@@ -270,6 +305,36 @@ class TerminalSessionRepository private constructor(application: Application) {
         programStatus.distinctUntilChanged { old, new -> old?.identity() == new?.identity() }
 
     private fun ProgramStatus.identity(): Pair<String, ProgramState> = id to state
+
+    private fun TabSession.desktopNotificationUpdates(): Flow<DesktopNotification?> =
+        sessionState
+            .map { it.desktopNotification }
+            .distinctUntilChanged { old, new -> old?.id == new?.id }
+
+    private fun notifyDesktopNotifications(
+        tabs: List<Pair<TabSession, DesktopNotification?>>
+    ) {
+        val open = tabs.map { it.first.id }.toSet()
+        (desktopNotificationStates.keys - open).forEach { id ->
+            desktopNotificationStates.remove(id)
+            programStatusNotifier.cancelDesktop(id)
+        }
+        for ((tab, notification) in tabs) {
+            val previous = desktopNotificationStates.put(tab.id, notification?.id)
+            if (previous == notification?.id) continue
+            if (notification == null) {
+                programStatusNotifier.cancelDesktop(tab.id)
+                continue
+            }
+            if (visible && attachedClients > 0 && _activeTabId.value == tab.id) continue
+            programStatusNotifier.notifyDesktop(
+                tab.id,
+                tab.notificationTitle(),
+                notification.title,
+                notification.body,
+            )
+        }
+    }
 
     private fun notifyProgramStatus(tabs: List<Pair<TabSession, ProgramStatus?>>) {
         val open = tabs.map { it.first.id }.toSet()

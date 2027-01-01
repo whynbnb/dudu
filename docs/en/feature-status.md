@@ -77,7 +77,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | TERM-13 | OSC 133 semantic prompts | Partial | Prompt marks parsed; UI actions are incomplete |
 | TERM-14 | OSC 7501 program status parsing | Implemented | Feeds program badges and notifications |
 | TERM-15 | OSC 8 hyperlinks | Partial | Selected-URL action exists; cell hyperlinks are not exposed as tap targets |
-| TERM-16 | OSC 9/99/777 desktop notifications | Missing | |
+| TERM-16 | OSC 9/99/777 desktop notifications | Implemented | Program-requested notifications are drained from Ghostty and posted to an Android notification channel |
 | TERM-17 | Scrollback search | Implemented | |
 | TERM-18 | Open selected URL | Implemented | |
 | TERM-19 | Text selection, copy and paste | Implemented | |

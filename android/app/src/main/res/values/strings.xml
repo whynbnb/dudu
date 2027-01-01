@@ -383,6 +383,8 @@
     <string name="notification_title">Dudu connected</string>
     <string name="notification_default_label">Active session</string>
     <string name="notification_action_disconnect">Disconnect</string>
+    <string name="desktop_notification_channel_name">Terminal notifications</string>
+    <string name="desktop_notification_channel_description">Notifications requested by programs running in the terminal</string>
     <string name="program_status_channel_name">Program status</string>
     <string name="program_status_channel_description">Tells you when a program in another tab finishes, fails or needs you</string>
     <string name="program_status_default_program">A program</string>

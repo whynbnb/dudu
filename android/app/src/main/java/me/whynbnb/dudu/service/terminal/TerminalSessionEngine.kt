@@ -63,6 +63,12 @@ enum class SessionStatus {
     Error,
 }
 
+data class DesktopNotification(
+    val id: Long,
+    val title: String,
+    val body: String,
+)
+
 data class SessionState(
     val status: SessionStatus = SessionStatus.Disconnected,
     val sessionKey: String? = null,
@@ -71,6 +77,7 @@ data class SessionState(
     val pwd: String? = null,
     val bellCount: Int = 0,
     val programStatus: ProgramStatus? = null,
+    val desktopNotification: DesktopNotification? = null,
     val nativeVersion: String? = null,
     val reconnectAttempt: Int = 0,
     val error: String? = null,
@@ -157,6 +164,8 @@ class TerminalSessionEngine(
     private var title: String? = null
     private var pwd: String? = null
     private val programStatus = ProgramStatusRecords()
+    private var desktopNotification: DesktopNotification? = null
+    private var desktopNotificationCounter = 0L
     private var images: List<ImagePlacement> = emptyList()
     private var pendingColorScheme: Int? = null
     private var pendingDefaultColors: DefaultColors? = null
@@ -1723,6 +1732,26 @@ class TerminalSessionEngine(
             }
     }
 
+    private fun applyDesktopNotifications(raw: ByteArray) {
+        if (raw.isEmpty()) return
+        val text = raw.toString(Charsets.UTF_8)
+        val records = text.split('\u001e').filter { it.isNotEmpty() }
+        for (record in records) {
+            val separator = record.indexOf('\u001f')
+            if (separator < 0) continue
+            val title = record.substring(0, separator).trim()
+            val body = record.substring(separator + 1).trim()
+            if (title.isEmpty() && body.isEmpty()) continue
+            desktopNotificationCounter += 1
+            desktopNotification =
+                DesktopNotification(
+                    id = desktopNotificationCounter,
+                    title = title,
+                    body = body,
+                )
+        }
+    }
+
     private fun emitSnapshot() {
         if (handle == 0L) return
         try {
@@ -1735,6 +1764,7 @@ class TerminalSessionEngine(
             val nextClipboard = bridge.nativePollClipboard(handle)
             val bellCount = bridge.nativeDrainBellCount(handle)
             bridge.nativeDrainProgramStatus(handle)?.let(programStatus::apply)
+            bridge.nativeDrainDesktopNotification(handle)?.let(::applyDesktopNotifications)
             if (nextTitle != null) {
                 title = nextTitle
             }
@@ -1751,6 +1781,7 @@ class TerminalSessionEngine(
                     pwd = pwd,
                     bellCount = bellCount,
                     programStatus = programStatus.current,
+                    desktopNotification = desktopNotification,
                     nativeVersion = nativeVersion,
                     handle = handle,
                 )
