@@ -23,15 +23,17 @@
 
 ---
 
-Dudu supports SSH, Mosh, and Tailscale SSH with password/key/certificate/
-keyboard-interactive auth and chained jump hosts, quick connect with recent
-connections, SFTP browsing and editing with multi-select copy/move and transfer
-cancel, SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts,
-terminal scrollback search, adjustable scrollback and bell feedback, an
-English/Simplified Chinese interface, multi-session tabs with restart restore and
-tablet terminal/files split view, and full local backups with optional master-key
-protection. Saved secrets are encrypted with Android Keystore, and an optional
-local diagnostic log can be enabled for troubleshooting. It is a fork of
+Dudu supports SSH, Mosh, and Tailscale SSH with password/key/OpenSSH certificate/
+keyboard-interactive auth and chained jump hosts, quick connect with stored keys
+and recent connections, host multi-select actions, SFTP browsing and editing with
+multi-select copy/move, streaming/zip downloads, transfer cancel, and new files,
+SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts, terminal
+scrollback search, adjustable scrollback and bell feedback, session transcript
+recording, an English/Simplified Chinese interface, multi-session tabs with
+restart restore and tablet terminal/files split view, IPv4/reconnect tuning, and
+full local backups with optional master-key protection. Saved secrets are
+encrypted with Android Keystore, and an optional local diagnostic log can be
+enabled for troubleshooting. It is a fork of
 [Chuchu](https://github.com/jossephus/chuchu) by
 [jossephus](https://github.com/jossephus) and retains the MIT license in
 [LICENSE](./LICENSE).

@@ -16,7 +16,7 @@ To provide its core features, Dudu stores the following information on your devi
 - App settings such as theme, language, terminal font, accessory key layout, custom terminal actions, and lock preferences.
 - Recent clipboard history entries when clipboard history is enabled (stored locally, capped in size, and cleared when the feature is disabled).
 - Full backup files only when you explicitly export them; encrypted with a master key unless you choose to export without one.
-- Diagnostic logs only when you enable diagnostic logging; stored locally, bounded in size, and only shared when you explicitly choose to share them. Logs may contain host names and connection error details.
+- Diagnostic logs and terminal transcripts only when you enable/start them; stored locally, bounded where applicable, and only shared when you explicitly choose to share them. They may contain host names, terminal output, and connection error details.
 
 ## 2. How Dudu Uses Network Access
 
