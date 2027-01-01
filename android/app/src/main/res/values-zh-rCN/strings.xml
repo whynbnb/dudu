@@ -651,4 +651,18 @@
     <string name="files_invalid_destination">请选择其他目标文件夹</string>
     <string name="settings_restore_tabs">重启后恢复标签</string>
     <string name="settings_restore_tabs_hint">应用重启后再次打开之前的标签，需要手动重连</string>
+    <string name="backup_scheduled_title">定时备份</string>
+    <string name="backup_scheduled_hint">通过系统文件选择器（本地或云存储）定期写入备份文件。</string>
+    <string name="backup_scheduled_off">关闭</string>
+    <string name="backup_scheduled_daily">每天</string>
+    <string name="backup_scheduled_weekly">每周</string>
+    <string name="backup_scheduled_frequency">频率</string>
+    <string name="backup_scheduled_destination">目标文件</string>
+    <string name="backup_scheduled_choose">选择文件</string>
+    <string name="backup_scheduled_not_set">未选择</string>
+    <string name="backup_scheduled_protect">使用主密钥保护</string>
+    <string name="backup_scheduled_keep_passphrase">两项留空则保留已保存的口令</string>
+    <string name="backup_scheduled_invalid">请选择目标文件并输入有效的匹配口令</string>
+    <string name="backup_scheduled_last_ok">上次运行：%1$s</string>
+    <string name="backup_scheduled_last_failed">上次运行失败：%1$s</string>
 </resources>
