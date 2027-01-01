@@ -29,6 +29,7 @@ import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.terminal.KeyboardAccessoryBar
 import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.ResolvedAccessoryEntry
@@ -247,6 +248,8 @@ internal fun TerminalDisplaySettingsPage(
 internal fun TerminalTabsSettingsPage(
     currentTabMode: TerminalTabMode,
     onTabModeChanged: (TerminalTabMode) -> Unit,
+    currentTabPlacement: TerminalTabPlacement = TerminalTabPlacement.Top,
+    onTabPlacementChanged: (TerminalTabPlacement) -> Unit = {},
     tabStripHidden: Boolean,
     onTabStripHiddenChanged: (Boolean) -> Unit,
     currentSessionPickerStyle: SessionPickerStyle,
@@ -274,6 +277,24 @@ internal fun TerminalTabsSettingsPage(
                 selected = currentTabMode,
                 onSelect = onTabModeChanged,
             )
+        }
+        if (currentTabMode == TerminalTabMode.Strip) {
+            SettingsCustomRow(title = stringResource(R.string.settings_tab_position)) {
+                DuduSegmentedControl(
+                    options = TerminalTabPlacement.entries,
+                    labels =
+                        mapOf(
+                            TerminalTabPlacement.Top to
+                                stringResource(R.string.settings_tab_position_top),
+                            TerminalTabPlacement.Bottom to
+                                stringResource(R.string.settings_tab_position_bottom),
+                            TerminalTabPlacement.Sidebar to
+                                stringResource(R.string.settings_tab_position_sidebar),
+                        ),
+                    selected = currentTabPlacement,
+                    onSelect = onTabPlacementChanged,
+                )
+            }
         }
         SettingsSwitchRow(
             title = stringResource(R.string.settings_hide_tab_strip),

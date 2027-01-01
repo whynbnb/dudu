@@ -52,6 +52,7 @@ import me.whynbnb.dudu.ui.screens.Keys.KeysContent
 import me.whynbnb.dudu.ui.screens.Keys.KeysViewModel
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
@@ -115,6 +116,8 @@ fun SettingsScreen(
     onCommandSnippetsChanged: (List<me.whynbnb.dudu.ui.terminal.CommandSnippet>) -> Unit = {},
     currentTabMode: TerminalTabMode = TerminalTabMode.Strip,
     onTabModeChanged: (TerminalTabMode) -> Unit = {},
+    currentTabPlacement: TerminalTabPlacement = TerminalTabPlacement.Top,
+    onTabPlacementChanged: (TerminalTabPlacement) -> Unit = {},
     currentSessionPickerStyle: SessionPickerStyle = SessionPickerStyle.Panel,
     onSessionPickerStyleChanged: (SessionPickerStyle) -> Unit = {},
     themeMode: ThemeMode,
@@ -251,6 +254,8 @@ fun SettingsScreen(
                         TerminalTabsSettingsPage(
                             currentTabMode = currentTabMode,
                             onTabModeChanged = onTabModeChanged,
+                            currentTabPlacement = currentTabPlacement,
+                            onTabPlacementChanged = onTabPlacementChanged,
                             tabStripHidden = tabStripHidden,
                             onTabStripHiddenChanged = onTabStripHiddenChanged,
                             currentSessionPickerStyle = currentSessionPickerStyle,
@@ -625,6 +630,7 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_hide_navigation_bar, R.string.settings_hide_navigation_bar_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_disable_autocorrect, R.string.settings_disable_autocorrect_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_tab_interface, null, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),
+        entry(R.string.settings_tab_position, null, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),
         entry(R.string.settings_hide_tab_strip, R.string.settings_hide_tab_strip_hint, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),
         entry(R.string.settings_session_picker, R.string.settings_session_picker_hint, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),
         entry(R.string.settings_enable_local_shell, R.string.settings_enable_local_shell_hint, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),

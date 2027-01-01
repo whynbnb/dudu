@@ -3,7 +3,9 @@ package me.whynbnb.dudu.ui.screens.Terminal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +52,9 @@ internal fun TerminalEmptyTabsMessage(onNewConnection: () -> Unit) {
 @Composable
 internal fun TerminalDisconnectedContent(
     isStrip: Boolean,
+    tabPlacement: TerminalTabPlacement,
     tabStrip: @Composable () -> Unit,
+    verticalTabStrip: @Composable () -> Unit,
     errorMessage: String?,
     isMultiplexerPreflight: Boolean,
     dismissMultiplexerLabel: String,
@@ -92,14 +96,13 @@ internal fun TerminalDisconnectedContent(
         }
     }
     if (isStrip) {
-        Column(modifier = modifier.fillMaxSize()) {
-            tabStrip()
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                body()
-            }
+        TerminalStripScaffold(
+            placement = tabPlacement,
+            tabStrip = tabStrip,
+            verticalTabStrip = verticalTabStrip,
+            modifier = modifier,
+        ) { contentModifier ->
+            Box(modifier = contentModifier, contentAlignment = Alignment.Center) { body() }
         }
     } else {
         Column(
@@ -115,33 +118,34 @@ internal fun TerminalDisconnectedContent(
 @Composable
 internal fun TerminalConnectingContent(
     isStrip: Boolean,
+    tabPlacement: TerminalTabPlacement,
     tabStrip: @Composable () -> Unit,
+    verticalTabStrip: @Composable () -> Unit,
     hostLabel: String,
     modifier: Modifier = Modifier,
 ) {
     val typography = DuduTypography.current
+    val message = @Composable {
+        DuduText(
+            stringResource(R.string.terminal_connecting_to, hostLabel),
+            style = typography.body,
+        )
+    }
     if (isStrip) {
-        Column(modifier = modifier.fillMaxSize()) {
-            tabStrip()
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                DuduText(
-                    stringResource(R.string.terminal_connecting_to, hostLabel),
-                    style = typography.body,
-                )
-            }
+        TerminalStripScaffold(
+            placement = tabPlacement,
+            tabStrip = tabStrip,
+            verticalTabStrip = verticalTabStrip,
+            modifier = modifier,
+        ) { contentModifier ->
+            Box(modifier = contentModifier, contentAlignment = Alignment.Center) { message() }
         }
     } else {
         Column(
             modifier = modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            DuduText(
-                stringResource(R.string.terminal_connecting_to, hostLabel),
-                style = typography.body,
-            )
+            message()
         }
     }
 }
@@ -149,41 +153,66 @@ internal fun TerminalConnectingContent(
 @Composable
 internal fun TerminalPreparingContent(
     isStrip: Boolean,
+    tabPlacement: TerminalTabPlacement,
     tabStrip: @Composable () -> Unit,
+    verticalTabStrip: @Composable () -> Unit,
     isReconnecting: Boolean,
     hostForMessage: String,
     modifier: Modifier = Modifier,
 ) {
     val typography = DuduTypography.current
-    if (isStrip) {
-        Column(modifier = modifier.fillMaxSize()) {
-            tabStrip()
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                val message =
-                    if (isReconnecting) {
-                        stringResource(R.string.terminal_reconnecting_to, hostForMessage)
-                    } else {
-                        stringResource(R.string.terminal_preparing)
-                    }
-                DuduText(message, style = typography.body)
+    val message = @Composable {
+        val text =
+            if (isReconnecting) {
+                stringResource(R.string.terminal_reconnecting_to, hostForMessage)
+            } else {
+                stringResource(R.string.terminal_preparing)
             }
+        DuduText(text, style = typography.body)
+    }
+    if (isStrip) {
+        TerminalStripScaffold(
+            placement = tabPlacement,
+            tabStrip = tabStrip,
+            verticalTabStrip = verticalTabStrip,
+            modifier = modifier,
+        ) { contentModifier ->
+            Box(modifier = contentModifier, contentAlignment = Alignment.Center) { message() }
         }
     } else {
         Column(
             modifier = modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            val message =
-                if (isReconnecting) {
-                    stringResource(R.string.terminal_reconnecting_to, hostForMessage)
-                } else {
-                    stringResource(R.string.terminal_preparing)
-                }
-            DuduText(message, style = typography.body)
+            message()
         }
+    }
+}
+
+@Composable
+private fun TerminalStripScaffold(
+    placement: TerminalTabPlacement,
+    tabStrip: @Composable () -> Unit,
+    verticalTabStrip: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    when (placement) {
+        TerminalTabPlacement.Top ->
+            Column(modifier = modifier.fillMaxSize()) {
+                tabStrip()
+                content(Modifier.weight(1f).fillMaxWidth())
+            }
+        TerminalTabPlacement.Bottom ->
+            Column(modifier = modifier.fillMaxSize()) {
+                content(Modifier.weight(1f).fillMaxWidth())
+                tabStrip()
+            }
+        TerminalTabPlacement.Sidebar ->
+            Row(modifier = modifier.fillMaxSize()) {
+                verticalTabStrip()
+                content(Modifier.weight(1f).fillMaxHeight())
+            }
     }
 }
 

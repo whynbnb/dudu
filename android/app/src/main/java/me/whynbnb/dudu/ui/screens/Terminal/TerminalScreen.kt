@@ -257,6 +257,7 @@ fun TerminalScreen(
         lightThemeName = lightThemeName,
     )
     val tabMode by settingsRepo.terminalTabMode.collectAsStateWithLifecycle()
+    val tabPlacement by settingsRepo.terminalTabPlacement.collectAsStateWithLifecycle()
     val currentAccessoryLayoutIds by settingsRepo.accessoryLayoutIds.collectAsStateWithLifecycle()
     val useSingleRowAccessoryBar by settingsRepo.accessoryBarSingleRow.collectAsStateWithLifecycle()
     val accessoryBarOnlyWithKeyboard by
@@ -533,6 +534,19 @@ fun TerminalScreen(
             newTabPicker = newTabPicker,
         )
     }
+    val verticalTabStrip: @Composable () -> Unit = {
+        TerminalVerticalTabStrip(
+            tabs = tabs,
+            activeTabId = activeTabId,
+            onTabSelected = { id -> vm.selectTab(id) },
+            onCloseTab = { id -> vm.closeTab(id) },
+            onAddTab = { ui.showNewTabPicker = true },
+            onOpenManager = { ui.showGlobalTabManager = true },
+            onOpenHome = onOpenHome,
+            onOpenSettings = onOpenSettings,
+            newTabPicker = newTabPicker,
+        )
+    }
 
     var openTargetHandled by rememberSaveable { mutableStateOf(false) }
     var newConnectionHandled by rememberSaveable { mutableStateOf(false) }
@@ -728,7 +742,9 @@ fun TerminalScreen(
         SessionStatus.Error -> {
             TerminalDisconnectedContent(
                 isStrip = tabMode == TerminalTabMode.Strip,
+                tabPlacement = tabPlacement,
                 tabStrip = tabStrip,
+                verticalTabStrip = verticalTabStrip,
                 errorMessage = preflightError ?: sessionState.error,
                 isMultiplexerPreflight = preflightError != null,
                 dismissMultiplexerLabel = dismissMultiplexerLabel,
@@ -757,7 +773,9 @@ fun TerminalScreen(
             }
             TerminalConnectingContent(
                 isStrip = tabMode == TerminalTabMode.Strip,
+                tabPlacement = tabPlacement,
                 tabStrip = tabStrip,
+                verticalTabStrip = verticalTabStrip,
                 hostLabel = hostLabel,
                 modifier = screenInsetsModifier,
             )
@@ -775,6 +793,7 @@ fun TerminalScreen(
                     tabsForHost = tabsForHost,
                     activeTabId = activeTabId,
                     tabMode = tabMode,
+                    tabPlacement = tabPlacement,
                     selectedTab = selectedTab,
                     filesSupported = filesSupported,
                     fileBrowserState = fileBrowserState,
@@ -796,6 +815,7 @@ fun TerminalScreen(
                     activeTabUsesMultiplexer = activeTab?.spec?.usesRuntimeMultiplexer == true,
                     hostProduction = activeHostStyle.production,
                     tabStrip = tabStrip,
+                    verticalTabStrip = verticalTabStrip,
                     onNewConnection = openAnotherSessionForCurrentHost,
                     onShowLocalShellFilesUnsupported = { showLocalShellFilesUnsupported() },
                     onOpenSettings = onOpenSettings,
@@ -820,7 +840,9 @@ fun TerminalScreen(
                     }
                 TerminalPreparingContent(
                     isStrip = tabMode == TerminalTabMode.Strip,
+                    tabPlacement = tabPlacement,
                     tabStrip = tabStrip,
+                    verticalTabStrip = verticalTabStrip,
                     isReconnecting = isReconnecting,
                     hostForMessage = hostForMessage,
                     modifier = screenInsetsModifier,

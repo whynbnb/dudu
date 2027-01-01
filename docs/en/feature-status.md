@@ -101,7 +101,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | --- | --- | --- | --- |
 | SESS-01 | Multi-session tabs | Implemented | A connected host entry can open another independent SSH connection, with each connection kept as its own tab |
 | SESS-02 | Tab rename, color and pin | Implemented | |
-| SESS-03 | Responsive tab strip/dropdown modes | Implemented | |
+| SESS-03 | Responsive tab strip/dropdown modes | Implemented | Responsive wide/compact tab strip and dropdown; tab bar placement can switch between top (default), bottom, or a vertical left sidebar |
 | SESS-04 | Restore tabs after restart | Implemented | |
 | SESS-05 | Exit/disconnect detection | Implemented | Reopening an ended session from a host, shortcut, target or tab automatically starts a fresh connection instead of stopping on the Session ended screen |
 | SESS-06 | Foreground service keeping sessions alive | Implemented | |

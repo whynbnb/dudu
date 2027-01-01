@@ -7,6 +7,7 @@ import me.whynbnb.dudu.service.logging.DiagnosticLog
 import me.whynbnb.dudu.service.terminal.TabSessionPersistence
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.terminal.BuiltinShortcutStore
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
 import me.whynbnb.dudu.ui.theme.AppLanguage
@@ -153,6 +154,11 @@ class SettingsRepository(context: Context) {
     )
     val terminalTabMode: StateFlow<TerminalTabMode> = _terminalTabMode.asStateFlow()
 
+    private val _terminalTabPlacement = MutableStateFlow(
+        parseTabPlacement(prefs.getString(KEY_TAB_PLACEMENT, TerminalTabPlacement.Top.name)),
+    )
+    val terminalTabPlacement: StateFlow<TerminalTabPlacement> = _terminalTabPlacement.asStateFlow()
+
     private val _sessionPickerStyle = MutableStateFlow(
         parseSessionPickerStyle(prefs.getString(KEY_SESSION_PICKER_STYLE, null)),
     )
@@ -249,6 +255,8 @@ class SettingsRepository(context: Context) {
         _autoReconnectEnabled.value = prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false)
         _restoreTabsEnabled.value = prefs.getBoolean(KEY_RESTORE_TABS_ENABLED, true)
         _terminalTabMode.value = parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name))
+        _terminalTabPlacement.value =
+            parseTabPlacement(prefs.getString(KEY_TAB_PLACEMENT, TerminalTabPlacement.Top.name))
         _sessionPickerStyle.value =
             parseSessionPickerStyle(prefs.getString(KEY_SESSION_PICKER_STYLE, null))
         _themeMode.value = parseThemeMode(prefs.getString(KEY_THEME_MODE, DEFAULT_THEME_MODE.name))
@@ -409,6 +417,11 @@ class SettingsRepository(context: Context) {
     fun setTerminalTabMode(mode: TerminalTabMode) {
         prefs.edit().putString(KEY_TAB_MODE, mode.name).apply()
         _terminalTabMode.value = mode
+    }
+
+    fun setTerminalTabPlacement(placement: TerminalTabPlacement) {
+        prefs.edit().putString(KEY_TAB_PLACEMENT, placement.name).apply()
+        _terminalTabPlacement.value = placement
     }
 
     fun setSessionPickerStyle(style: SessionPickerStyle) {
@@ -611,6 +624,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_HIDE_ACCESSORY_BAR = "terminal_hide_accessory_bar"
         private const val KEY_ACCESSORY_ONE_SHOT_MODIFIERS = "terminal_accessory_one_shot_modifiers"
         private const val KEY_TAB_MODE = "terminal_tab_mode"
+        private const val KEY_TAB_PLACEMENT = "terminal_tab_placement"
         private const val KEY_SESSION_PICKER_STYLE = "session_picker_style"
         private const val KEY_MULTIPLEXER_OPEN_MODE_PREFIX = "multiplexer_open_mode_"
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
@@ -686,6 +700,9 @@ class SettingsRepository(context: Context) {
             } catch (_: IllegalArgumentException) {
                 TerminalTabMode.Strip
             }
+
+        private fun parseTabPlacement(value: String?): TerminalTabPlacement =
+            TerminalTabPlacement.entries.find { it.name == value } ?: TerminalTabPlacement.Top
 
     }
 }

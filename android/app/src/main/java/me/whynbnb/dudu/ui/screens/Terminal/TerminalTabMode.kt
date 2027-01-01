@@ -4,3 +4,9 @@ enum class TerminalTabMode {
     Classic,
     Strip,
 }
+
+enum class TerminalTabPlacement {
+    Top,
+    Bottom,
+    Sidebar,
+}

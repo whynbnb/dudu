@@ -514,6 +514,10 @@
     <string name="settings_tab_interface">Tab interface</string>
     <string name="settings_tab_mode_palette">Palette</string>
     <string name="settings_tab_mode_strip">Tab strip</string>
+    <string name="settings_tab_position">Tab bar position</string>
+    <string name="settings_tab_position_top">Top</string>
+    <string name="settings_tab_position_bottom">Bottom</string>
+    <string name="settings_tab_position_sidebar">Sidebar</string>
     <string name="settings_hide_tab_strip">Fold tab strip into floating key</string>
     <string name="settings_hide_tab_strip_hint">hide the top tab strip and switch tabs from the floating key panel</string>
     <string name="settings_auto_reconnect">auto-reconnect after disconnect</string>

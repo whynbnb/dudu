@@ -90,6 +90,7 @@ internal fun TerminalConnectedContent(
     tabsForHost: List<TabSession>,
     activeTabId: String?,
     tabMode: TerminalTabMode,
+    tabPlacement: TerminalTabPlacement,
     selectedTab: ConnectionTab,
     filesSupported: Boolean,
     fileBrowserState: FileBrowserUiState,
@@ -111,6 +112,7 @@ internal fun TerminalConnectedContent(
     activeTabUsesMultiplexer: Boolean,
     hostProduction: Boolean = false,
     tabStrip: @Composable () -> Unit,
+    verticalTabStrip: @Composable () -> Unit = tabStrip,
     onNewConnection: () -> Unit,
     onShowLocalShellFilesUnsupported: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -725,37 +727,65 @@ internal fun TerminalConnectedContent(
                     .then(blurModifier)
                     .imePadding(),
         ) {
+            val showTabStrip = tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden
             if (floatingControlsMode) {
-                content(Modifier.fillMaxSize())
-                if (tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden) {
+                if (showTabStrip && tabPlacement == TerminalTabPlacement.Sidebar) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        verticalTabStrip()
+                        content(Modifier.weight(1f).fillMaxHeight())
+                    }
+                } else {
+                    content(Modifier.fillMaxSize())
+                }
+                if (showTabStrip && tabPlacement == TerminalTabPlacement.Top) {
                     Box(
                         modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
                     ) {
                         tabStrip()
                     }
                 }
-                AnimatedVisibility(
-                    visible = !accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
-                    enter =
-                        fadeIn(tween(160)) +
-                            slideInVertically(tween(220)) { height -> height / 3 },
-                    exit =
-                        fadeOut(tween(120)) +
-                            slideOutVertically(tween(180)) { height -> height / 3 },
+                Column(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(colors.background.copy(alpha = 0.88f)),
+                    AnimatedVisibility(
+                        visible = !accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
+                        enter =
+                            fadeIn(tween(160)) +
+                                slideInVertically(tween(220)) { height -> height / 3 },
+                        exit =
+                            fadeOut(tween(120)) +
+                                slideOutVertically(tween(180)) { height -> height / 3 },
                     ) {
-                        bottomBarContent()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.background.copy(alpha = 0.88f)),
+                        ) {
+                            bottomBarContent()
+                        }
+                    }
+                    if (showTabStrip && tabPlacement == TerminalTabPlacement.Bottom) {
+                        tabStrip()
                     }
                 }
                 toolbox()
+            } else if (showTabStrip && tabPlacement == TerminalTabPlacement.Sidebar) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    verticalTabStrip()
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            content(Modifier.fillMaxSize())
+                            toolbox()
+                        }
+                        if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            bottomBarContent()
+                        }
+                    }
+                }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    if (tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden) {
+                    if (showTabStrip && tabPlacement == TerminalTabPlacement.Top) {
                         tabStrip()
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -765,6 +795,9 @@ internal fun TerminalConnectedContent(
                     if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
                         Spacer(modifier = Modifier.height(6.dp))
                         bottomBarContent()
+                    }
+                    if (showTabStrip && tabPlacement == TerminalTabPlacement.Bottom) {
+                        tabStrip()
                     }
                 }
             }

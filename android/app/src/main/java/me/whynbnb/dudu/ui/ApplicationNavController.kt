@@ -324,6 +324,7 @@ fun ApplicationNavController() {
             val builtinShortcuts by settingsRepo.builtinShortcuts.collectAsStateWithLifecycle()
             val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
             val tabMode by settingsRepo.terminalTabMode.collectAsStateWithLifecycle()
+            val tabPlacement by settingsRepo.terminalTabPlacement.collectAsStateWithLifecycle()
             val sessionPickerStyle by settingsRepo.sessionPickerStyle.collectAsStateWithLifecycle()
             val localShellEnabled by settingsRepo.localShellEnabled.collectAsStateWithLifecycle()
             val keepScreenAwake by settingsRepo.keepScreenAwake.collectAsStateWithLifecycle()
@@ -396,6 +397,8 @@ fun ApplicationNavController() {
                 onCommandSnippetsChanged = settingsRepo::setCommandSnippets,
                 currentTabMode = tabMode,
                 onTabModeChanged = settingsRepo::setTerminalTabMode,
+                currentTabPlacement = tabPlacement,
+                onTabPlacementChanged = settingsRepo::setTerminalTabPlacement,
                 currentSessionPickerStyle = sessionPickerStyle,
                 onSessionPickerStyleChanged = settingsRepo::setSessionPickerStyle,
                 themeMode = themeMode,

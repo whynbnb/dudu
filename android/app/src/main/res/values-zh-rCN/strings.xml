@@ -494,6 +494,10 @@
     <string name="settings_tab_interface">标签页样式</string>
     <string name="settings_tab_mode_palette">命令面板</string>
     <string name="settings_tab_mode_strip">顶部标签条</string>
+    <string name="settings_tab_position">标签栏位置</string>
+    <string name="settings_tab_position_top">顶部</string>
+    <string name="settings_tab_position_bottom">底部</string>
+    <string name="settings_tab_position_sidebar">侧边栏</string>
     <string name="settings_hide_tab_strip">折叠标签栏到悬浮键</string>
     <string name="settings_hide_tab_strip_hint">隐藏顶部标签栏，通过悬浮功能键面板切换标签页</string>
     <string name="settings_auto_reconnect">断开后自动重连</string>

@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
@@ -500,6 +502,121 @@ private fun CompactTabStrip(
             onOpenSettings = onOpenSettings,
             newTabPicker = newTabPicker,
         )
+    }
+}
+
+/** Vertical tab sidebar used when the user picks the sidebar tab placement. */
+@Composable
+internal fun TerminalVerticalTabStrip(
+    tabs: List<TabSession>,
+    activeTabId: String?,
+    onTabSelected: (String) -> Unit,
+    onCloseTab: (String) -> Unit,
+    onAddTab: () -> Unit,
+    onOpenManager: () -> Unit,
+    onOpenHome: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    newTabPicker: @Composable () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val labels = rememberTerminalTabLabels(tabs)
+    val programStatuses = tabs.map { tab ->
+        val status by tab.programStatus.collectAsStateWithLifecycle(initialValue = null)
+        status
+    }
+    val colorTags = tabs.map { tab ->
+        val tag by remember(tab) { tab.colorTag }.collectAsStateWithLifecycle()
+        tag
+    }
+    val pinnedTabs = tabs.map { tab ->
+        val pinned by remember(tab) { tab.pinned }.collectAsStateWithLifecycle()
+        pinned
+    }
+
+    Column(
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .width(156.dp)
+                .background(colors.surface)
+                .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            TabStripTrailingActions(
+                tabs = tabs,
+                onOpenManager = onOpenManager,
+                onAddTab = onAddTab,
+                onOpenHome = onOpenHome,
+                onOpenSettings = onOpenSettings,
+                newTabPicker = newTabPicker,
+            )
+        }
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                val isActive = tab.id == activeTabId
+                val label = labels[index]
+                val programStatus = programStatuses[index]
+                val description =
+                    programStatusDescription(programStatus)?.let { "$label, $it" } ?: label
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .defaultMinSize(minHeight = 36.dp)
+                            .clip(DuduShapes.small)
+                            .background(
+                                if (isActive) colors.accent.copy(alpha = 0.16f)
+                                else Color.Transparent
+                            )
+                            .semantics { contentDescription = description }
+                            .clickable { onTabSelected(tab.id) }
+                            .padding(start = 6.dp, end = 2.dp, top = 3.dp, bottom = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    colorTags.getOrNull(index)?.let { tag ->
+                        Box(
+                            modifier =
+                                Modifier.size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(tabColorTagColor(tag, colors))
+                        )
+                    }
+                    if (pinnedTabs.getOrNull(index) == true) {
+                        DuduIcon(
+                            icon = DuduIcon.Pin,
+                            color = colors.accent,
+                            size = 12.dp,
+                        )
+                    }
+                    ProgramStatusMarker(programStatus)
+                    DuduText(
+                        text = label,
+                        style = typography.labelSmall,
+                        color = if (isActive) colors.accent else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DuduIconButton(
+                        icon = DuduIcon.Close,
+                        contentDescription = stringResource(R.string.tabs_cd_close, label),
+                        onClick = { onCloseTab(tab.id) },
+                        tint = colors.textMuted,
+                        buttonSize = 24.dp,
+                        iconSize = 14.dp,
+                    )
+                }
+            }
+        }
     }
 }
 
