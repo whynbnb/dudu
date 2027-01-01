@@ -681,4 +681,10 @@
     <string name="terminal_transcript_empty">没有记录到内容</string>
     <string name="terminal_transcript_share_title">分享终端日志</string>
     <string name="terminal_transcript_share_failed">无法分享终端日志</string>
+    <string name="keys_certificate_key_id">密钥 ID：%1$s</string>
+    <string name="keys_certificate_principals">主体：%1$s</string>
+    <string name="keys_certificate_validity">有效期：%1$s</string>
+    <string name="keys_certificate_no_expiry">无过期时间</string>
+    <string name="keys_certificate_expired">证书已过期</string>
+    <string name="keys_certificate_not_yet_valid">证书尚未生效</string>
 </resources>

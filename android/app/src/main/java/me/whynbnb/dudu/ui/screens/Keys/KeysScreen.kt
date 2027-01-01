@@ -6,6 +6,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.authPublicKeyOpenSsh
+import me.whynbnb.dudu.service.ssh.OpenSshCertificate
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
@@ -484,6 +486,10 @@ private fun CertificateDialog(
     val colors = DuduColors.current
     val context = LocalContext.current
     var certificate by remember(key.id) { mutableStateOf(key.certificateOpenSsh) }
+    val certInfo = remember(certificate) { OpenSshCertificate.parseInfo(certificate) }
+    val dateFormat = remember {
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+    }
     val fileLauncher =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -544,6 +550,71 @@ private fun CertificateDialog(
                 autoFocus = false,
                 modifier = Modifier.fillMaxWidth(),
             )
+            certInfo?.let { info ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .background(colors.surface, me.whynbnb.dudu.ui.theme.DuduShapes.small)
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    DuduText(
+                        "${info.keyType} · ${info.certType}",
+                        style = typography.labelSmall,
+                        color = colors.accent,
+                    )
+                    if (info.keyId.isNotBlank()) {
+                        DuduText(
+                            stringResource(R.string.keys_certificate_key_id, info.keyId),
+                            style = typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    if (info.principals.isNotEmpty()) {
+                        DuduText(
+                            stringResource(
+                                R.string.keys_certificate_principals,
+                                info.principals.joinToString(", "),
+                            ),
+                            style = typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    val validity =
+                        if (info.validBeforeEpochSeconds != null) {
+                            val from =
+                                dateFormat.format(
+                                    java.util.Date(info.validAfterEpochSeconds * 1000L)
+                                )
+                            val until =
+                                dateFormat.format(
+                                    java.util.Date(info.validBeforeEpochSeconds * 1000L)
+                                )
+                            "$from → $until"
+                        } else {
+                            stringResource(R.string.keys_certificate_no_expiry)
+                        }
+                    DuduText(
+                        stringResource(R.string.keys_certificate_validity, validity),
+                        style = typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                    if (info.isExpired()) {
+                        DuduText(
+                            stringResource(R.string.keys_certificate_expired),
+                            style = typography.labelSmall,
+                            color = colors.error,
+                        )
+                    } else if (info.isNotYetValid()) {
+                        DuduText(
+                            stringResource(R.string.keys_certificate_not_yet_valid),
+                            style = typography.labelSmall,
+                            color = colors.warning,
+                        )
+                    }
+                }
+            }
             DuduText(
                 stringResource(R.string.keys_certificate_hint),
                 style = typography.bodySmall,
