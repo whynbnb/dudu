@@ -50,6 +50,7 @@ const NativeSshSession = struct {
     jump: ?*NativeSshSession = null,
     relay: ?*JumpRelay = null,
     forwarder: ?*PortForwarder = null,
+    keepalive_interval_s: c_int = 0,
 };
 
 fn sessionFromHandle(handle: c.jlong) ?*NativeSshSession {
@@ -579,6 +580,27 @@ fn readChannel(alloc: std.mem.Allocator, session: *NativeSshSession, max_bytes: 
         return alloc.dupe(u8, &.{}) catch null;
     }
     return alloc.dupe(u8, buf[0..total_read]) catch null;
+}
+
+fn sendKeepaliveIfDue(session: *NativeSshSession) bool {
+    if (session.keepalive_interval_s <= 0) return true;
+    const ssh_session = session.session orelse return true;
+    var seconds_to_next: c_int = 0;
+    const rc = c.libssh2_keepalive_send(ssh_session, &seconds_to_next);
+    if (rc == 0 or rc == c.LIBSSH2_ERROR_EAGAIN) return true;
+    setLibssh2Error(session, "Keepalive failed", rc);
+    return false;
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSetKeepalive(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, interval_seconds: c.jint) callconv(.c) void {
+    _ = env;
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return;
+    const interval = std.math.clamp(interval_seconds, 0, 3600);
+    session.keepalive_interval_s = interval;
+    if (session.session) |ssh_session| {
+        c.libssh2_keepalive_config(ssh_session, 1, @intCast(interval));
+    }
 }
 
 fn readJByteArray(env: *c.JNIEnv, array: c.jbyteArray) ?[]u8 {
@@ -1414,6 +1436,10 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeIpcExchange(env
 
     switch (frame.header.tag) {
         .Write => {
+            if (!sendKeepaliveIfDue(session)) {
+                appendErrorFrame(&response, session, "Keepalive failed");
+                return jniNewByteArrayOrNull(env, response.items);
+            }
             const written = writeChannel(session, frame.payload);
             if (written < 0) {
                 appendErrorFrame(&response, session, "Write failed");
@@ -1426,6 +1452,10 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeIpcExchange(env
             if (frame.payload.len != @sizeOf(u32)) {
                 setError(session, "Invalid read request payload", .{});
                 appendErrorFrame(&response, session, "Invalid read request payload");
+                return jniNewByteArrayOrNull(env, response.items);
+            }
+            if (!sendKeepaliveIfDue(session)) {
+                appendErrorFrame(&response, session, "Keepalive failed");
                 return jniNewByteArrayOrNull(env, response.items);
             }
             const max_bytes = std.mem.bytesToValue(u32, frame.payload[0..@sizeOf(u32)]);

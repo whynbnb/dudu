@@ -196,6 +196,12 @@ class SettingsRepository(context: Context) {
     )
     val reconnectMaxAttempts: StateFlow<Int> = _reconnectMaxAttempts.asStateFlow()
 
+    private val _sshKeepaliveSeconds = MutableStateFlow(
+        prefs.getInt(KEY_SSH_KEEPALIVE_SECONDS, DEFAULT_SSH_KEEPALIVE_SECONDS)
+            .coerceIn(0, 3600)
+    )
+    val sshKeepaliveSeconds: StateFlow<Int> = _sshKeepaliveSeconds.asStateFlow()
+
     /** Re-reads every setting from preferences, e.g. after importing a backup. */
     fun reload() {
         _themeName.value = prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
@@ -256,6 +262,9 @@ class SettingsRepository(context: Context) {
         _reconnectMaxAttempts.value =
             prefs.getInt(KEY_RECONNECT_MAX_ATTEMPTS, DEFAULT_RECONNECT_MAX_ATTEMPTS)
                 .coerceIn(1, 20)
+        _sshKeepaliveSeconds.value =
+            prefs.getInt(KEY_SSH_KEEPALIVE_SECONDS, DEFAULT_SSH_KEEPALIVE_SECONDS)
+                .coerceIn(0, 3600)
     }
 
     fun setTheme(name: String) {
@@ -482,6 +491,12 @@ class SettingsRepository(context: Context) {
         _reconnectMaxAttempts.value = clamped
     }
 
+    fun setSshKeepaliveSeconds(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 3600)
+        prefs.edit().putInt(KEY_SSH_KEEPALIVE_SECONDS, clamped).apply()
+        _sshKeepaliveSeconds.value = clamped
+    }
+
     fun setDiagnosticLoggingEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, enabled).apply()
         _diagnosticLoggingEnabled.value = enabled
@@ -576,6 +591,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled"
         private const val KEY_IPV4_ONLY = "ipv4_only"
         private const val KEY_RECONNECT_MAX_ATTEMPTS = "reconnect_max_attempts"
+        private const val KEY_SSH_KEEPALIVE_SECONDS = "ssh_keepalive_seconds"
         private const val KEY_APP_LOCK_DELAY_SECONDS = "app_lock_delay_seconds"
         private const val KEY_CLIPBOARD_AUTO_CLEAR_SECONDS = "clipboard_auto_clear_seconds"
         private const val KEY_COMMAND_SNIPPETS = "command_snippets"
@@ -600,6 +616,7 @@ class SettingsRepository(context: Context) {
         const val MIN_TERMINAL_SCROLLBACK_LINES = 200
         const val MAX_TERMINAL_SCROLLBACK_LINES = 10000
         const val DEFAULT_RECONNECT_MAX_ATTEMPTS = 8
+        const val DEFAULT_SSH_KEEPALIVE_SECONDS = 30
         const val DEFAULT_APP_LOCK_DELAY_SECONDS = 0
         const val DEFAULT_CLIPBOARD_AUTO_CLEAR_SECONDS = 0
 

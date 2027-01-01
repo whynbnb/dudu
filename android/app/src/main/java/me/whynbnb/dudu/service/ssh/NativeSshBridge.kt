@@ -59,6 +59,8 @@ class NativeSshBridge {
 
     external fun nativeIsPortForwardingRunning(handle: Long): Boolean
 
+    external fun nativeSetKeepalive(handle: Long, intervalSeconds: Int)
+
     external fun nativeGetPeerAddress(handle: Long): String?
 
     external fun nativeGetHostKey(handle: Long): ByteArray?

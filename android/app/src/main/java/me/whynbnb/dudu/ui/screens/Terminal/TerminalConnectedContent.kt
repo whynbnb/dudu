@@ -128,6 +128,7 @@ internal fun TerminalConnectedContent(
     val clipboardHistoryRepo = remember(context) { ClipboardHistoryRepository.getInstance(context) }
     val clipboardHistoryEnabled by settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
     val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
+    val agentAttention by vm.agentAttention.collectAsStateWithLifecycle()
     val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
     val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
     val bellTone =
@@ -534,6 +535,8 @@ internal fun TerminalConnectedContent(
                     },
                     onOpenClipboard = { ui.showClipboardHistory = true },
                     onOpenSnippets = { ui.showSnippets = true },
+                    agentAttentionCount = agentAttention.size,
+                    onOpenAgentInbox = { ui.showAgentInbox = true },
                     onOpenSearch = { ui.showSearch = true },
                     transcriptActive = activeTabRecording,
                     onToggleTranscript = ::toggleTranscript,
@@ -659,6 +662,20 @@ internal fun TerminalConnectedContent(
                 requestInputFocus()
             },
             onDismiss = { ui.showSnippets = false },
+        )
+    }
+    if (ui.showAgentInbox) {
+        AgentInboxOverlay(
+            items = agentAttention,
+            onOpenTab = { tabId ->
+                vm.selectTab(tabId)
+                ui.showAgentInbox = false
+            },
+            onSendInput = { tabId, text ->
+                vm.writeTextToTab(tabId, text)
+                ui.showAgentInbox = false
+            },
+            onDismiss = { ui.showAgentInbox = false },
         )
     }
     if (ui.showClipboardHistory) {

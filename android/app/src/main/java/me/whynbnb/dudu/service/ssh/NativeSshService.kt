@@ -113,12 +113,13 @@ class NativeSshService(
         privateKeyPem: String = "",
         keyPassphrase: String = "",
         ipv4Only: Boolean = false,
+        keepaliveSeconds: Int = 0,
         jumpHost: SshJumpHost? = null,
         direct: Boolean = false,
     ) {
         require(bridge.isLoaded()) { "Native SSH unavailable: ${bridge.nativeStatus()}" }
         close()
-        val jumpHandle = jumpHost?.let { connectJumpHost(it, ipv4Only) } ?: 0L
+        val jumpHandle = jumpHost?.let { connectJumpHost(it, ipv4Only, keepaliveSeconds) } ?: 0L
         handle = bridge.nativeCreateSession()
         if (handle == 0L) {
             destroyHandle(jumpHandle)
@@ -146,10 +147,21 @@ class NativeSshService(
             privateKeyPem,
             keyPassphrase,
         )
+        applyKeepalive(handle, keepaliveSeconds)
     }
 
-    private fun connectJumpHost(jumpHost: SshJumpHost, ipv4Only: Boolean): Long {
-        val parentHandle = jumpHost.parent?.let { connectJumpHost(it, ipv4Only) } ?: 0L
+    private fun applyKeepalive(target: Long, keepaliveSeconds: Int) {
+        if (keepaliveSeconds > 0) {
+            bridge.nativeSetKeepalive(target, keepaliveSeconds)
+        }
+    }
+
+    private fun connectJumpHost(
+        jumpHost: SshJumpHost,
+        ipv4Only: Boolean,
+        keepaliveSeconds: Int,
+    ): Long {
+        val parentHandle = jumpHost.parent?.let { connectJumpHost(it, ipv4Only, keepaliveSeconds) } ?: 0L
         val jumpHandle = bridge.nativeCreateSession()
         if (jumpHandle == 0L) {
             destroyHandle(parentHandle)
@@ -183,6 +195,7 @@ class NativeSshService(
                     jumpHost.privateKeyPem,
                     jumpHost.keyPassphrase,
                 )
+                applyKeepalive(jumpHandle, keepaliveSeconds)
             } catch (e: IllegalStateException) {
                 throw IllegalStateException("Jump host: ${e.message}", e)
             }

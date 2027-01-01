@@ -21,7 +21,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | CON-06 | Chained jump hosts | Implemented | Multi-hop jump chain |
 | CON-07 | IPv4-only mode | Implemented | Global setting |
 | CON-08 | Reconnect attempts tuning | Implemented | Configurable retry count |
-| CON-09 | TCP keepalive | Missing | Main SSH session has no keepalive |
+| CON-09 | SSH keepalive | Implemented | Configurable interval for SSH sessions and jump hosts |
 | CON-10 | Outbound HTTP/SOCKS5 proxy | Missing | Inbound forwarding exists, outbound proxy does not |
 | CON-11 | Telnet / raw TCP transport | Missing | |
 | CON-12 | USB/Bluetooth serial console | Missing | |
@@ -125,8 +125,8 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | --- | --- | --- | --- |
 | AGENT-01 | Program status badges and app icons | Implemented | TUI badges and program icons |
 | AGENT-02 | Local program-status notifications | Implemented | Open/dismiss quick actions |
-| AGENT-03 | Actionable agent notifications (reply/approve/deny/Esc) | Missing | Current notification actions are informational only |
-| AGENT-04 | Cross-host agent attention inbox | Missing | Aggregated needs-you/error/done/working queue |
+| AGENT-03 | Actionable agent notifications (reply/approve/deny/Esc) | Partial | Notification can send Enter/Esc and open the tab; explicit reply/approve cards are not implemented |
+| AGENT-04 | Cross-host agent attention inbox | Implemented | Floating-toolbox inbox aggregates needs-you/error/done/working statuses and offers open/Enter/Esc actions |
 | AGENT-05 | Agent CLI detection from command line/title | Partial | Icon mapping exists; detection relies on programs reporting OSC 7501 |
 | AGENT-06 | Multiline prompt composer with history | Missing | |
 | AGENT-07 | File attachment via SFTP with path insertion | Missing | |

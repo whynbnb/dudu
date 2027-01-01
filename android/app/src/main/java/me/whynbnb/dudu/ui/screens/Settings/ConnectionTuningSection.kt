@@ -13,12 +13,24 @@ internal fun ConnectionTuningSection(
     onIpv4OnlyChanged: (Boolean) -> Unit,
     reconnectAttempts: Int,
     onReconnectAttemptsChanged: (Int) -> Unit,
+    keepaliveSeconds: Int = SettingsRepository.DEFAULT_SSH_KEEPALIVE_SECONDS,
+    onKeepaliveSecondsChanged: (Int) -> Unit = {},
 ) {
     val options = remember { listOf(3, 5, 8, 12) }
     val labels = remember(options) { options.associateWith { it.toString() } }
     val selected =
         options.minByOrNull { kotlin.math.abs(it - reconnectAttempts) }
             ?: SettingsRepository.DEFAULT_RECONNECT_MAX_ATTEMPTS
+    val keepaliveOptions = remember { listOf(0, 15, 30, 60) }
+    val offLabel = stringResource(R.string.settings_ssh_keepalive_off)
+    val keepaliveLabels =
+        keepaliveOptions.associateWith { seconds ->
+            if (seconds == 0) offLabel
+            else stringResource(R.string.settings_ssh_keepalive_seconds, seconds)
+        }
+    val keepaliveSelected =
+        keepaliveOptions.minByOrNull { kotlin.math.abs(it - keepaliveSeconds) }
+            ?: SettingsRepository.DEFAULT_SSH_KEEPALIVE_SECONDS
     SettingsGroup(title = stringResource(R.string.settings_connection_header)) {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_ipv4_only),
@@ -35,6 +47,17 @@ internal fun ConnectionTuningSection(
                 labels = labels,
                 selected = selected,
                 onSelect = onReconnectAttemptsChanged,
+            )
+        }
+        SettingsCustomRow(
+            title = stringResource(R.string.settings_ssh_keepalive),
+            description = stringResource(R.string.settings_ssh_keepalive_hint),
+        ) {
+            DuduSegmentedControl(
+                options = keepaliveOptions,
+                labels = keepaliveLabels,
+                selected = keepaliveSelected,
+                onSelect = onKeepaliveSecondsChanged,
             )
         }
     }

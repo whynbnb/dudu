@@ -112,6 +112,8 @@ internal fun TerminalFloatingToolbox(
     onToggleFiles: () -> Unit,
     onOpenClipboard: () -> Unit,
     onOpenSnippets: () -> Unit = {},
+    agentAttentionCount: Int = 0,
+    onOpenAgentInbox: () -> Unit = {},
     onOpenSearch: () -> Unit,
     transcriptActive: Boolean,
     onToggleTranscript: () -> Unit,
@@ -436,6 +438,20 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenSnippets()
+                            },
+                        )
+                        ToolboxChip(
+                            label =
+                                if (agentAttentionCount > 0) {
+                                    "${stringResource(R.string.terminal_toolbox_agent)} $agentAttentionCount"
+                                } else {
+                                    stringResource(R.string.terminal_toolbox_agent)
+                                },
+                            active = agentAttentionCount > 0,
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onOpenAgentInbox()
                             },
                         )
                         ToolboxChip(

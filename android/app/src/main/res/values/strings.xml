@@ -714,6 +714,10 @@
     <string name="settings_ipv4_only_hint">Use IPv4 addresses for SSH connections and jump hosts</string>
     <string name="settings_reconnect_attempts">Auto-reconnect attempts</string>
     <string name="settings_reconnect_attempts_hint">How many times auto-reconnect tries before giving up</string>
+    <string name="settings_ssh_keepalive">SSH keepalive</string>
+    <string name="settings_ssh_keepalive_hint">Send keepalive packets so idle mobile connections stay alive</string>
+    <string name="settings_ssh_keepalive_off">Off</string>
+    <string name="settings_ssh_keepalive_seconds">%1$ds</string>
     <string name="quick_connect_use_key">Stored key</string>
     <string name="quick_connect_choose_key">Choose key</string>
     <string name="files_new_file">New file</string>
@@ -804,6 +808,11 @@
         <item quantity="other">%1$d snippets</item>
     </plurals>
     <string name="terminal_toolbox_snippets">Snippets</string>
+    <string name="terminal_toolbox_agent">Agents</string>
+    <string name="agent_inbox_title">Agent inbox</string>
+    <string name="agent_inbox_empty">No active agent or program status yet.</string>
+    <string name="agent_inbox_open">Open</string>
+    <string name="agent_inbox_close">Close</string>
     <string name="terminal_snippets_empty">No snippets yet. Add them in Settings → Terminal → Keys &amp; actions.</string>
     <string name="server_list_run_command">Run</string>
     <string name="batch_command_title">Run command on %1$d hosts</string>
@@ -821,6 +830,8 @@
     <string name="batch_command_exec_failed">Remote server did not open an exec channel</string>
     <string name="notification_action_files">Files</string>
     <string name="notification_action_open">Open</string>
+    <string name="notification_action_send_enter">Enter</string>
+    <string name="notification_action_send_escape">Esc</string>
     <string name="notification_action_dismiss">Dismiss</string>
     <string name="add_server_shortcut">Add home screen shortcut</string>
     <string name="add_server_shortcut_requested">Shortcut requested</string>

@@ -96,6 +96,8 @@ fun SettingsScreen(
     onIpv4OnlyChanged: (Boolean) -> Unit = {},
     reconnectMaxAttempts: Int = 8,
     onReconnectMaxAttemptsChanged: (Int) -> Unit = {},
+    sshKeepaliveSeconds: Int = 30,
+    onSshKeepaliveSecondsChanged: (Int) -> Unit = {},
     currentAccessoryLayoutIds: List<String>,
     accessoryBarSingleRow: Boolean,
     accessoryBarOnlyWithKeyboard: Boolean,
@@ -312,6 +314,8 @@ fun SettingsScreen(
                         onIpv4OnlyChanged = onIpv4OnlyChanged,
                         reconnectAttempts = reconnectMaxAttempts,
                         onReconnectAttemptsChanged = onReconnectMaxAttemptsChanged,
+                        keepaliveSeconds = sshKeepaliveSeconds,
+                        onKeepaliveSecondsChanged = onSshKeepaliveSecondsChanged,
                     )
                     TailnetSettingsSection()
                     SshConfigImportSection()
@@ -644,6 +648,7 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_category_keys, null, SettingsCategory.Keys),
         entry(R.string.settings_ipv4_only, R.string.settings_ipv4_only_hint, SettingsCategory.Network),
         entry(R.string.settings_reconnect_attempts, R.string.settings_reconnect_attempts_hint, SettingsCategory.Network),
+        entry(R.string.settings_ssh_keepalive, R.string.settings_ssh_keepalive_hint, SettingsCategory.Network),
         entry(R.string.settings_import_ssh_config_title, R.string.settings_import_ssh_config_hint, SettingsCategory.Network),
         entry(R.string.settings_tailnet_header, null, SettingsCategory.Network),
         entry(R.string.settings_diagnostic_logging, R.string.settings_diagnostic_logging_hint, SettingsCategory.Network),

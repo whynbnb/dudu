@@ -290,6 +290,8 @@ fun ApplicationNavController() {
             val ipv4Only by settingsRepo.ipv4Only.collectAsStateWithLifecycle()
             val reconnectMaxAttempts by
                 settingsRepo.reconnectMaxAttempts.collectAsStateWithLifecycle()
+            val sshKeepaliveSeconds by
+                settingsRepo.sshKeepaliveSeconds.collectAsStateWithLifecycle()
             val themeMode by settingsRepo.themeMode.collectAsStateWithLifecycle()
             val terminalFontSize by settingsRepo.terminalFontSize.collectAsStateWithLifecycle()
             val terminalScrollbackLines by
@@ -323,6 +325,8 @@ fun ApplicationNavController() {
                 onIpv4OnlyChanged = settingsRepo::setIpv4Only,
                 reconnectMaxAttempts = reconnectMaxAttempts,
                 onReconnectMaxAttemptsChanged = settingsRepo::setReconnectMaxAttempts,
+                sshKeepaliveSeconds = sshKeepaliveSeconds,
+                onSshKeepaliveSecondsChanged = settingsRepo::setSshKeepaliveSeconds,
                 currentAccessoryLayoutIds = accessoryLayoutIds,
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,

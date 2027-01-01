@@ -164,6 +164,8 @@ class TerminalSessionRepository private constructor(application: Application) {
     private var mirroredGroup: MirrorKey? = null
     private val programStatusNotifier = ProgramStatusNotifier(appContext)
     private val programStates = mutableMapOf<String, Pair<String, ProgramState>?>()
+    private val _agentAttention = MutableStateFlow<List<AgentAttentionItem>>(emptyList())
+    val agentAttention: StateFlow<List<AgentAttentionItem>> = _agentAttention.asStateFlow()
     private var visible = false
 
     private val forwardingSpecs: Flow<Map<Long, TabSpec>> =
@@ -273,6 +275,21 @@ class TerminalSessionRepository private constructor(application: Application) {
             programStates.remove(id)
             programStatusNotifier.cancel(id)
         }
+        _agentAttention.value =
+            tabs.mapNotNull { (tab, status) ->
+                    if (status == null || status.state == ProgramState.Idle) null
+                    else
+                        AgentAttentionItem(
+                            tabId = tab.id,
+                            label = tab.notificationTitle(),
+                            hostLabel = tab.spec.tabLabel,
+                            status = status,
+                        )
+                }
+                .sortedWith(
+                    compareByDescending<AgentAttentionItem> { it.status.state.urgency }
+                        .thenBy { it.label.lowercase() }
+                )
         for ((tab, status) in tabs) {
             val previous = programStates.put(tab.id, status?.identity())
             if (status?.identity() == previous) continue
@@ -434,6 +451,7 @@ class TerminalSessionRepository private constructor(application: Application) {
             scrollbackLines = { settingsRepository.terminalScrollbackLines.value },
             ipv4Only = { settingsRepository.ipv4Only.value },
             reconnectMaxAttempts = { settingsRepository.reconnectMaxAttempts.value },
+            keepaliveSeconds = { settingsRepository.sshKeepaliveSeconds.value },
         )
 
     private fun persistSessionTabs(tabs: List<TabSession>, activeId: String?) {
@@ -926,6 +944,12 @@ class TerminalSessionRepository private constructor(application: Application) {
 
     fun writePaste(text: String) {
         activeEngine()?.writePaste(text)
+    }
+
+    /** Sends raw terminal input to a specific tab, e.g. from notification actions. */
+    fun writeTextToTab(tabId: String, text: String) {
+        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
+        tab.engine.writeText(text)
     }
 
     fun sendFocusEvent(focused: Boolean) {

@@ -90,6 +90,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     val activeTabId: StateFlow<String?> = sessionRepository.activeTabId
     val activeTab: StateFlow<TabSession?> = sessionRepository.activeTab
     val sessionState: StateFlow<SessionState> = sessionRepository.sessionState
+    val agentAttention = sessionRepository.agentAttention
 
     /**
      * The session without its terminal snapshot. The snapshot changes on every frame of
@@ -1264,6 +1265,10 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         if (text.isEmpty()) return
         sessionRepository.scrollToActive()
         sessionRepository.writePaste(text)
+    }
+
+    fun writeTextToTab(tabId: String, text: String) {
+        sessionRepository.writeTextToTab(tabId, text)
     }
 
     fun onFocusChanged(focused: Boolean) {

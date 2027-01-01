@@ -99,6 +99,7 @@ class TerminalSessionEngine(
     private val scrollbackLines: () -> Int = { 1000 },
     private val ipv4Only: () -> Boolean = { false },
     private val reconnectMaxAttempts: () -> Int = { 8 },
+    private val keepaliveSeconds: () -> Int = { 30 },
 ) {
     private data class ConnectionParams(
         val host: String,
@@ -1235,6 +1236,7 @@ class TerminalSessionEngine(
             privateKeyPem = params.privateKeyPem,
             keyPassphrase = params.keyPassphrase,
             ipv4Only = ipv4Only(),
+            keepaliveSeconds = keepaliveSeconds(),
             jumpHost = params.jumpHost,
         )
         awaitInitialCanvasGeometry()

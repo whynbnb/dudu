@@ -122,6 +122,22 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `ssh keepalive interval defaults to 30 seconds and persists clamped values`() = runBlocking {
+        clearPrefs()
+        val repo = newRepository()
+        assertEquals(SettingsRepository.DEFAULT_SSH_KEEPALIVE_SECONDS, repo.sshKeepaliveSeconds.first())
+
+        repo.setSshKeepaliveSeconds(15)
+        assertEquals(15, repo.sshKeepaliveSeconds.first())
+        assertEquals(15, newRepository().sshKeepaliveSeconds.first())
+
+        repo.setSshKeepaliveSeconds(-5)
+        assertEquals(0, repo.sshKeepaliveSeconds.first())
+        repo.setSshKeepaliveSeconds(9999)
+        assertEquals(3600, repo.sshKeepaliveSeconds.first())
+    }
+
+    @Test
     fun `terminal font size is clamped to the supported range`() = runBlocking {
         clearPrefs()
         val repo = newRepository()

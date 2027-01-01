@@ -45,6 +45,22 @@ class ProgramStatusNotifier(private val context: Context) {
                 dismissIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
+        fun inputPending(action: String, requestOffset: Int): PendingIntent {
+            val inputIntent =
+                Intent(context, NotificationActionReceiver::class.java).apply {
+                    this.action = action
+                    putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId(tabId))
+                    putExtra(NotificationActionReceiver.EXTRA_TAB_ID, tabId)
+                }
+            return PendingIntent.getBroadcast(
+                context,
+                notificationId(tabId) + requestOffset,
+                inputIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+        val enterPending = inputPending(NotificationActionReceiver.ACTION_SEND_ENTER, 1)
+        val escapePending = inputPending(NotificationActionReceiver.ACTION_SEND_ESCAPE, 2)
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(icon?.drawable ?: R.drawable.ic_notification)
@@ -56,6 +72,8 @@ class ProgramStatusNotifier(private val context: Context) {
                 .setCategory(if (status.state == ProgramState.Error) NotificationCompat.CATEGORY_ERROR else NotificationCompat.CATEGORY_STATUS)
                 .setContentIntent(tap)
                 .addAction(0, context.getString(R.string.notification_action_open), tap)
+                .addAction(0, context.getString(R.string.notification_action_send_enter), enterPending)
+                .addAction(0, context.getString(R.string.notification_action_send_escape), escapePending)
                 .addAction(0, context.getString(R.string.notification_action_dismiss), dismissPending)
                 .build()
         runCatching { manager.notify(notificationId(tabId), notification) }
