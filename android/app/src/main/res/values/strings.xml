@@ -680,6 +680,17 @@
     <string name="files_invalid_destination">Choose a different destination folder</string>
     <string name="settings_restore_tabs">Restore tabs after restart</string>
     <string name="settings_restore_tabs_hint">Reopen tabs after the app is restarted; reconnect manually</string>
+    <string name="keys_install_action">Install key</string>
+    <string name="keys_install_title">Install %1$s on</string>
+    <string name="keys_install_hint">Appends the public key to ~/.ssh/authorized_keys on the selected server using its saved credentials.</string>
+    <string name="keys_install_no_servers">No SSH servers saved yet.</string>
+    <string name="keys_install_success">Installed %1$s on %2$s</string>
+    <string name="keys_install_already">Key was already installed on %1$s</string>
+    <string name="keys_install_failed_message">Install failed: %1$s</string>
+    <string name="keys_install_no_public_key">This key has no public key to install</string>
+    <string name="keys_install_exit_code">Server returned exit code %1$d</string>
+    <string name="keys_install_unexpected_output">Couldn\'t confirm the key was installed</string>
+    <string name="keys_install_missing">Key or server no longer exists</string>
     <string name="keys_certificate_action">Certificate</string>
     <string name="keys_certificate_title">Certificate for %1$s</string>
     <string name="keys_certificate_label">OpenSSH certificate (.pub)</string>

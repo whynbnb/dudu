@@ -658,6 +658,17 @@
     <string name="files_invalid_destination">请选择其他目标文件夹</string>
     <string name="settings_restore_tabs">重启后恢复标签</string>
     <string name="settings_restore_tabs_hint">应用重启后再次打开之前的标签，需要手动重连</string>
+    <string name="keys_install_action">安装密钥</string>
+    <string name="keys_install_title">将 %1$s 安装到</string>
+    <string name="keys_install_hint">使用所选服务器已保存的凭据，将公钥追加到该服务器的 ~/.ssh/authorized_keys。</string>
+    <string name="keys_install_no_servers">还没有保存 SSH 服务器。</string>
+    <string name="keys_install_success">已将 %1$s 安装到 %2$s</string>
+    <string name="keys_install_already">%1$s 上已存在该公钥</string>
+    <string name="keys_install_failed_message">安装失败：%1$s</string>
+    <string name="keys_install_no_public_key">此密钥没有可安装的公钥</string>
+    <string name="keys_install_exit_code">服务器返回退出码 %1$d</string>
+    <string name="keys_install_unexpected_output">无法确认公钥已安装</string>
+    <string name="keys_install_missing">密钥或服务器已不存在</string>
     <string name="keys_certificate_action">证书</string>
     <string name="keys_certificate_title">%1$s 的证书</string>
     <string name="keys_certificate_label">OpenSSH 证书（.pub）</string>

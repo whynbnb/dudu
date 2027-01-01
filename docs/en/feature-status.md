@@ -55,7 +55,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AUTH-17 | Post-quantum hybrid key exchange | Missing | |
 | AUTH-18 | ML-DSA key/certificate authentication | Missing | |
 | AUTH-19 | Crypto policy / weak-algorithm refusal | Missing | |
-| AUTH-20 | One-tap public-key installation | Missing | No `ssh-copy-id` flow |
+| AUTH-20 | One-tap public-key installation | Implemented | Install button appends the key idempotently to `~/.ssh/authorized_keys` over an SSH exec channel |
 | AUTH-21 | Key rotation and weak-key audit | Missing | |
 
 ## Terminal engine and input

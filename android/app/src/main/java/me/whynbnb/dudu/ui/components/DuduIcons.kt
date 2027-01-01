@@ -50,6 +50,7 @@ enum class DuduIcon {
     Refresh,
     Device,
     Play,
+    Upload,
     Star,
     StarFilled,
     Pin,
@@ -262,6 +263,17 @@ fun DuduIcon(
                 lineTo(19f * s, 12f * s)
                 lineTo(8f * s, 19f * s)
                 close()
+            }
+            DuduIcon.Upload -> {
+                line(12f, 16f, 12f, 5f)
+                line(8f, 9f, 12f, 5f)
+                line(16f, 9f, 12f, 5f)
+                path {
+                    moveTo(5f * s, 14f * s)
+                    lineTo(5f * s, 20f * s)
+                    lineTo(19f * s, 20f * s)
+                    lineTo(19f * s, 14f * s)
+                }
             }
             DuduIcon.Star,
             DuduIcon.StarFilled -> {

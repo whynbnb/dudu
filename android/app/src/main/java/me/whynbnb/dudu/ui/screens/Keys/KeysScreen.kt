@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +62,7 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
     var showGenerateDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
     var certificateTarget by remember { mutableStateOf<KeyListItem?>(null) }
+    var installTarget by remember { mutableStateOf<KeyListItem?>(null) }
 
     LaunchedEffect(vm) {
         vm.events.collect { event ->
@@ -106,6 +110,26 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
                 }
                 is KeysEvent.RenameFailed ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                is KeysEvent.Installed ->
+                    Toast.makeText(
+                        context,
+                        if (event.alreadyPresent) {
+                            context.getString(R.string.keys_install_already, event.hostName)
+                        } else {
+                            context.getString(
+                                R.string.keys_install_success,
+                                event.keyName,
+                                event.hostName,
+                            )
+                        },
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                is KeysEvent.InstallFailed ->
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.keys_install_failed_message, event.message),
+                        Toast.LENGTH_LONG,
+                    ).show()
                 KeysEvent.Deleted -> {
                     deleteTarget = null
                     Toast.makeText(
@@ -164,6 +188,7 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
                         onRename = { renameTarget = item },
                         onDelete = { deleteTarget = item },
                         onCertificate = { certificateTarget = item },
+                        onInstall = { installTarget = item },
                     )
                 }
             }
@@ -200,6 +225,18 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
         )
     }
 
+    installTarget?.let { target ->
+        InstallKeyDialog(
+            item = target,
+            hosts = state.hosts,
+            onConfirm = { hostId ->
+                vm.installKey(hostId, target.key.id)
+                installTarget = null
+            },
+            onDismiss = { installTarget = null },
+        )
+    }
+
     renameTarget?.let { target ->
         RenameKeyDialog(
             currentName = target.key.name,
@@ -223,6 +260,7 @@ private fun KeyCard(
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onCertificate: () -> Unit,
+    onInstall: () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -278,6 +316,14 @@ private fun KeyCard(
             },
         )
         DuduIconButton(
+            icon = DuduIcon.Upload,
+            contentDescription = stringResource(R.string.keys_install_action),
+            tint = colors.textSecondary,
+            buttonSize = 34.dp,
+            iconSize = 18.dp,
+            onClick = onInstall,
+        )
+        DuduIconButton(
             icon = DuduIcon.Key,
             contentDescription = stringResource(R.string.keys_certificate_action),
             tint = if (key.certificateOpenSsh.isNotBlank()) colors.accent else colors.textSecondary,
@@ -301,6 +347,82 @@ private fun KeyCard(
             iconSize = 18.dp,
             onClick = onDelete,
         )
+    }
+}
+
+@Composable
+private fun InstallKeyDialog(
+    item: KeyListItem,
+    hosts: List<me.whynbnb.dudu.model.HostProfile>,
+    onConfirm: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var selectedHostId by remember(item.key.id, hosts) {
+        mutableStateOf(hosts.firstOrNull()?.id)
+    }
+    DuduDialog(
+        title = stringResource(R.string.keys_install_title, item.key.name),
+        confirmLabel = stringResource(R.string.keys_install_action),
+        onConfirm = { selectedHostId?.let(onConfirm) },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DuduText(
+                stringResource(R.string.keys_install_hint),
+                style = typography.bodySmall,
+                color = colors.textMuted,
+            )
+            if (hosts.isEmpty()) {
+                DuduText(
+                    stringResource(R.string.keys_install_no_servers),
+                    style = typography.bodySmall,
+                    color = colors.textMuted,
+                )
+            } else {
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(max = 280.dp)
+                            .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    hosts.forEach { host ->
+                        val selected = host.id == selectedHostId
+                        DuduButton(
+                            onClick = { selectedHostId = host.id },
+                            variant =
+                                if (selected) DuduButtonVariant.Filled
+                                else DuduButtonVariant.Outlined,
+                            bracketed = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                DuduText(
+                                    host.name,
+                                    style = typography.label,
+                                    color = if (selected) colors.onAccent else colors.textPrimary,
+                                )
+                                DuduText(
+                                    "${host.username}@${host.host}:${host.port}",
+                                    style = typography.labelSmall,
+                                    color =
+                                        if (selected) colors.onAccent.copy(alpha = 0.8f)
+                                        else colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

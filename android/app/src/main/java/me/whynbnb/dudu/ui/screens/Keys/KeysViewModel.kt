@@ -13,8 +13,16 @@ import me.whynbnb.dudu.data.repository.CertificateResult
 import me.whynbnb.dudu.data.repository.ImportResult
 import me.whynbnb.dudu.data.repository.KeyGenerationResult
 import me.whynbnb.dudu.data.repository.RenameResult
+import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
+import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.SshKey
+import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.service.ssh.BatchCommandRunner
+import me.whynbnb.dudu.service.ssh.PublicKeyInstallResult
+import me.whynbnb.dudu.service.ssh.SshJumpHost
+import me.whynbnb.dudu.service.ssh.SshPublicKeyInstaller
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +30,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class KeysViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
@@ -40,17 +49,25 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getInstance(application)
     private val sshKeyRepository = SshKeyRepository(db.sshKeyDao())
     private val hostRepository = HostRepository(db.hostProfileDao())
+    private val settingsRepository = SettingsRepository.getInstance(application)
 
     val state: StateFlow<KeysUiState> =
-        combine(sshKeyRepository.observeAll(), hostRepository.observeKeyUsageCounts()) { keys, usage
-                ->
-                KeysUiState(
-                    keys =
-                        keys.map { key ->
-                            KeyListItem(key = key, usedByServers = usage[key.id] ?: 0)
-                        }
-                )
-            }
+        combine(
+            sshKeyRepository.observeAll(),
+            hostRepository.observeKeyUsageCounts(),
+            hostRepository.observeAll(),
+        ) { keys, usage, hosts ->
+            KeysUiState(
+                keys =
+                    keys.map { key ->
+                        KeyListItem(key = key, usedByServers = usage[key.id] ?: 0)
+                    },
+                hosts =
+                    hosts.filter {
+                        it.transport != Transport.LocalShell && it.transport != Transport.Plugin
+                    },
+            )
+        }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -152,9 +169,84 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
             _events.emit(KeysEvent.Deleted)
         }
     }
+
+    fun installKey(hostId: Long, keyId: Long) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val key = sshKeyRepository.getById(keyId)
+            val host = hostRepository.getById(hostId)
+            if (key == null || host == null) {
+                _events.emit(
+                    KeysEvent.InstallFailed(app.getString(R.string.keys_install_missing))
+                )
+                return@launch
+            }
+            val command = SshPublicKeyInstaller.installCommand(key.publicKeyOpenSsh)
+            if (command == null) {
+                _events.emit(
+                    KeysEvent.InstallFailed(app.getString(R.string.keys_install_no_public_key))
+                )
+                return@launch
+            }
+            val outcome =
+                withContext(Dispatchers.IO) {
+                    val hostKey = host.keyId?.let { sshKeyRepository.getById(it) }
+                    val jump = resolveJumpHost(host)
+                    BatchCommandRunner.run(
+                        context = app,
+                        host = host,
+                        key = hostKey,
+                        jumpHost = jump,
+                        command = command,
+                        ipv4Only = settingsRepository.ipv4Only.value,
+                    )
+                }
+            val result = SshPublicKeyInstaller.parseResult(outcome.output)
+            val event =
+                when {
+                    result != null ->
+                        KeysEvent.Installed(
+                            keyName = key.name,
+                            hostName = host.name,
+                            alreadyPresent = result == PublicKeyInstallResult.AlreadyPresent,
+                        )
+                    outcome.error != null -> KeysEvent.InstallFailed(outcome.error)
+                    outcome.exitCode != null && outcome.exitCode != 0 ->
+                        KeysEvent.InstallFailed(
+                            app.getString(R.string.keys_install_exit_code, outcome.exitCode)
+                        )
+                    else ->
+                        KeysEvent.InstallFailed(
+                            app.getString(R.string.keys_install_unexpected_output)
+                        )
+                }
+            _events.emit(event)
+        }
+    }
+
+    private suspend fun resolveJumpHost(host: HostProfile): SshJumpHost? {
+        val chain = mutableListOf<HostProfile>()
+        val visited = mutableSetOf(host.id)
+        var nextId = host.jumpHostId
+        while (nextId != null && visited.add(nextId) && chain.size < 8) {
+            val jump = hostRepository.getById(nextId) ?: break
+            chain.add(jump)
+            nextId = jump.jumpHostId
+        }
+        if (chain.isEmpty()) return null
+        var resolved: SshJumpHost? = null
+        for (profile in chain.asReversed()) {
+            val key = profile.keyId?.let { sshKeyRepository.getById(it) }
+            resolved = SshJumpHost.fromHostProfile(profile, key, resolved)
+        }
+        return resolved
+    }
 }
 
-data class KeysUiState(val keys: List<KeyListItem> = emptyList())
+data class KeysUiState(
+    val keys: List<KeyListItem> = emptyList(),
+    val hosts: List<HostProfile> = emptyList(),
+)
 
 data class KeyListItem(val key: SshKey, val usedByServers: Int)
 
@@ -174,6 +266,14 @@ sealed interface KeysEvent {
     data object Renamed : KeysEvent
 
     data class RenameFailed(val message: String) : KeysEvent
+
+    data class Installed(
+        val keyName: String,
+        val hostName: String,
+        val alreadyPresent: Boolean,
+    ) : KeysEvent
+
+    data class InstallFailed(val message: String) : KeysEvent
 
     data object Deleted : KeysEvent
 }
