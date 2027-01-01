@@ -1116,17 +1116,8 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** Uploads an attachment to the active session's current working directory. */
-    suspend fun uploadAttachmentToActiveTab(bytes: ByteArray, fileName: String): String? {
-        val tabId = activeTabId.value ?: return null
-        val tab = tabs.value.firstOrNull { it.id == tabId } ?: return null
-        if (!tab.spec.transport.supportsSftp) return null
-        val rawName = fileName.substringAfterLast('/').ifBlank { "attachment.bin" }
-        val safeName = rawName.filterNot { it.isISOControl() || it == '/' || it == '\\' }
-        val directory = normalizeRemoteDir(currentSessionPwd(tabId) ?: currentDirectory(tabId))
-        val target = remoteChild(directory, safeName.ifBlank { "attachment.bin" })
-        writeRemoteFile(tabId, target, bytes)
-        return target
-    }
+    suspend fun uploadAttachmentToActiveTab(bytes: ByteArray, fileName: String): String? =
+        sessionRepository.uploadAttachmentToActiveTab(bytes, fileName)
 
     fun quotedRemotePath(path: String): String = "'" + path.replace("'", "'\\''") + "'"
 

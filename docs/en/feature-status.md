@@ -158,7 +158,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | FILE-15 | Recursive folder ZIP export | Implemented | |
 | FILE-16 | Image/log/Markdown file preview | Implemented | In-app preview for images, Markdown (rendered/source toggle), and text/log files, with external open fallback |
 | FILE-17 | Syntax highlighting, find/replace, go-to-line | Missing | Plain text editing only |
-| FILE-18 | Share-sheet upload and path insertion | Missing | |
+| FILE-18 | Share-sheet upload and path insertion | Implemented | System share sheet uploads one or more files to the active session over SFTP and inserts shell-quoted paths |
 | FILE-19 | SFTP DocumentsProvider | Missing | |
 | FILE-20 | Folder mirror/sync | Missing | |
 | FILE-21 | WebDAV/S3/SMB/FTP protocols | Missing | |
@@ -188,7 +188,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | HOST-17 | Per-host appearance/theme/font | Missing | |
 | HOST-18 | Per-host color and production flag | Missing | |
 | HOST-19 | `ssh://` deep links | Implemented | Opens an existing matching host or prefills the add-host screen |
-| HOST-20 | Share target to session | Missing | |
+| HOST-20 | Share target to session | Implemented | Shared text is inserted into the active terminal; shared files upload over SFTP |
 | HOST-21 | Home-screen widgets / Quick Settings tile | Missing | |
 | HOST-22 | Per-network host rules | Missing | |
 | HOST-23 | CSV/PuTTY/session-file host import | Missing | |

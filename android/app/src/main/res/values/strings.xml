@@ -345,6 +345,13 @@
     <string name="terminal_copied_selection">Copied selection</string>
     <string name="terminal_copied_path">Copied path</string>
     <string name="terminal_open_with">Open with</string>
+    <string name="share_no_session">Open a session before sharing files</string>
+    <string name="share_upload_failed">Couldn\'t upload the shared file</string>
+    <string name="share_text_inserted">Shared text inserted</string>
+    <plurals name="share_upload_complete">
+        <item quantity="one">Uploaded %1$d file and inserted its path</item>
+        <item quantity="other">Uploaded %1$d files and inserted their paths</item>
+    </plurals>
     <string name="terminal_open_failed">Open failed: %1$s</string>
     <string name="terminal_download_failed">Download failed: %1$s</string>
     <string name="terminal_downloaded">Downloaded %1$s</string>

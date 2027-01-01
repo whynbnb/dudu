@@ -333,6 +333,12 @@
     <string name="terminal_copied_selection">已复制选中内容</string>
     <string name="terminal_copied_path">已复制路径</string>
     <string name="terminal_open_with">打开方式</string>
+    <string name="share_no_session">请先打开一个会话再分享文件</string>
+    <string name="share_upload_failed">无法上传分享的文件</string>
+    <string name="share_text_inserted">已插入分享的文本</string>
+    <plurals name="share_upload_complete">
+        <item quantity="other">已上传 %1$d 个文件并插入路径</item>
+    </plurals>
     <string name="terminal_open_failed">打开失败：%1$s</string>
     <string name="terminal_download_failed">下载失败：%1$s</string>
     <string name="terminal_downloaded">已下载 %1$s</string>

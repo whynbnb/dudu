@@ -1041,6 +1041,46 @@ class TerminalSessionRepository private constructor(application: Application) {
         tab.engine.writeText(text)
     }
 
+    /** Uploads a shared/attached file to the tab's current working directory over SFTP. */
+    suspend fun uploadAttachmentToActiveTab(bytes: ByteArray, fileName: String): String? {
+        val tabId = _activeTabId.value ?: return null
+        return uploadAttachmentToTab(tabId, bytes, fileName)
+    }
+
+    suspend fun uploadAttachmentToTab(
+        tabId: String,
+        bytes: ByteArray,
+        fileName: String,
+    ): String? {
+        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return null
+        if (!tab.spec.transport.supportsSftp) return null
+        val rawName = fileName.substringAfterLast('/').ifBlank { "attachment.bin" }
+        val safeName =
+            rawName
+                .filterNot { it.isISOControl() || it == '/' || it == '\\' }
+                .ifBlank { "attachment.bin" }
+        val pwd =
+            tab.sessionState.value.pwd?.takeIf { it.isNotBlank() }
+                ?: tab.engine.state.value.pwd?.takeIf { it.isNotBlank() }
+                ?: "/"
+        val directory =
+            if (pwd.startsWith("/")) pwd.trimEnd('/').ifEmpty { "/" }
+            else "/" + pwd.trim('/').trimEnd('/')
+        val target = if (directory == "/") "/$safeName" else "$directory/$safeName"
+        sftpOpenWrite(tabId, target)
+        try {
+            var offset = 0
+            while (offset < bytes.size) {
+                val end = minOf(offset + 32768, bytes.size)
+                sftpWriteChunk(tabId, bytes.copyOfRange(offset, end))
+                offset = end
+            }
+        } finally {
+            runCatching { sftpCloseWrite(tabId) }
+        }
+        return target
+    }
+
     fun sendFocusEvent(focused: Boolean) {
         activeEngine()?.sendFocusEvent(focused)
     }
