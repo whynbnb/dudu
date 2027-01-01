@@ -6,7 +6,7 @@
 
 ## 功能
 
-- SSH、Mosh 与 Tailscale SSH，支持密码、密钥、OpenSSH 证书（可查看详情与有效期）、keyboard-interactive 认证、加密私钥导入、未加密 PuTTY .ppk 导入以及多级跳板机
+- **在 Android 手机和平板上，随时连上任何主机：** 支持 SSH、Mosh 与 Tailscale SSH，覆盖密码、密钥、OpenSSH 证书（可查看详情与有效期）和 keyboard-interactive 认证，支持加密私钥与未加密 PuTTY .ppk 导入、主机密钥指纹校验以及多级跳板机，并针对手机和平板分别优化布局
 - 主机分组、置顶主机、拖拽排序、分组排序与折叠状态记忆、多选批量操作、批量执行命令、桌面快捷方式、快速连接（支持已存密钥）与最近连接、OpenSSH 配置导入
 - 支持 tmux、zmx 与 herdr 会话发现、自动接入和会话复用；可按主机选择复用已有会话或新建独立会话，并可在标签管理/命令面板中随时切换
 - 基于 libghostty 的原生终端渲染器（通过 JNI）

@@ -23,8 +23,11 @@
 
 ---
 
-Dudu supports SSH, Mosh, and Tailscale SSH with password/key/OpenSSH certificate/
-keyboard-interactive auth and chained jump hosts, quick connect with stored keys
+**Connect to any host, from anywhere—on your Android phone or tablet.** Dudu speaks
+SSH, Mosh, and Tailscale SSH, with password, key, OpenSSH certificate (including
+detail/expiry inspection), keyboard-interactive auth, encrypted key and PuTTY `.ppk`
+import, host-key fingerprint verification, and chained jump hosts—so even complex
+remote setups are one tap away on small screens and large tablet layouts alike. It also offers quick connect with stored keys
 and recent connections, host multi-select actions plus drag reordering and persistent
 group ordering/collapse state, SFTP browsing and editing with
 multi-select copy/move, a background transfer queue with resume/retry, recursive
