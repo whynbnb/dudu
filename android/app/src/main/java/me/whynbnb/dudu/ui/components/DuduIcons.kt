@@ -54,6 +54,19 @@ enum class DuduIcon {
     Star,
     StarFilled,
     Pin,
+    Tabs,
+    TabBar,
+    Folder,
+    Clipboard,
+    Snippet,
+    Image,
+    Link,
+    Git,
+    Broadcast,
+    Bell,
+    Record,
+    Keyboard,
+    Floating,
 }
 
 @Composable
@@ -300,6 +313,182 @@ fun DuduIcon(
                 drawCircle(color, radius = 4.2f * s, center = p(12f, 8f), style = stroke)
                 line(12f, 12.2f, 12f, 20.5f)
                 line(8.5f, 15.2f, 15.5f, 15.2f)
+            }
+            DuduIcon.Tabs -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(8f, 4f),
+                    size = Size(13f * s, 14f * s),
+                    cornerRadius = CornerRadius(2f * s),
+                    style = stroke,
+                )
+                path {
+                    moveTo(8f * s, 7f * s)
+                    lineTo(5f * s, 7f * s)
+                    lineTo(5f * s, 18f * s)
+                    lineTo(16f * s, 18f * s)
+                    lineTo(16f * s, 16f * s)
+                }
+            }
+            DuduIcon.TabBar -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(3f, 5f),
+                    size = Size(18f * s, 14f * s),
+                    cornerRadius = CornerRadius(2.2f * s),
+                    style = stroke,
+                )
+                line(3.5f, 9.5f, 20.5f, 9.5f)
+                line(6.5f, 7.2f, 10.5f, 7.2f)
+            }
+            DuduIcon.Folder -> path {
+                moveTo(3f * s, 7f * s)
+                lineTo(9f * s, 7f * s)
+                lineTo(11f * s, 9f * s)
+                lineTo(21f * s, 9f * s)
+                lineTo(21f * s, 19f * s)
+                lineTo(3f * s, 19f * s)
+                close()
+            }
+            DuduIcon.Clipboard -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(5f, 4.5f),
+                    size = Size(14f * s, 16.5f * s),
+                    cornerRadius = CornerRadius(2f * s),
+                    style = stroke,
+                )
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(9f, 3f),
+                    size = Size(6f * s, 3f * s),
+                    cornerRadius = CornerRadius(1f * s),
+                    style = stroke,
+                )
+                line(8f, 10f, 16f, 10f)
+                line(8f, 13.5f, 16f, 13.5f)
+                line(8f, 17f, 13f, 17f)
+            }
+            DuduIcon.Snippet -> path {
+                moveTo(8f * s, 8f * s)
+                lineTo(5f * s, 12f * s)
+                lineTo(8f * s, 16f * s)
+                moveTo(16f * s, 8f * s)
+                lineTo(19f * s, 12f * s)
+                lineTo(16f * s, 16f * s)
+                moveTo(13.5f * s, 6f * s)
+                lineTo(10.5f * s, 18f * s)
+            }
+            DuduIcon.Image -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(3f, 4f),
+                    size = Size(18f * s, 16f * s),
+                    cornerRadius = CornerRadius(2.2f * s),
+                    style = stroke,
+                )
+                drawCircle(color, radius = 1.8f * s, center = p(8f, 9f), style = stroke)
+                path {
+                    moveTo(4f * s, 18f * s)
+                    lineTo(9f * s, 13f * s)
+                    lineTo(13f * s, 16f * s)
+                    lineTo(16f * s, 13f * s)
+                    lineTo(20f * s, 17f * s)
+                }
+            }
+            DuduIcon.Link -> {
+                path {
+                    moveTo(10f * s, 14f * s)
+                    lineTo(8f * s, 16f * s)
+                    cubicTo(6.4f * s, 17.6f * s, 4f * s, 15.2f * s, 5.6f * s, 13.6f * s)
+                    lineTo(9f * s, 10.2f * s)
+                }
+                path {
+                    moveTo(14f * s, 10f * s)
+                    lineTo(16f * s, 8f * s)
+                    cubicTo(17.6f * s, 6.4f * s, 20f * s, 8.8f * s, 18.4f * s, 10.4f * s)
+                    lineTo(15f * s, 13.8f * s)
+                }
+                line(10f, 14f, 14f, 10f)
+            }
+            DuduIcon.Git -> {
+                drawCircle(color, radius = 2.2f * s, center = p(7f, 5f), style = stroke)
+                drawCircle(color, radius = 2.2f * s, center = p(7f, 19f), style = stroke)
+                drawCircle(color, radius = 2.2f * s, center = p(17f, 9f), style = stroke)
+                line(7f, 7.4f, 7f, 16.6f)
+                path {
+                    moveTo(17f * s, 11.4f * s)
+                    cubicTo(17f * s, 14f * s, 14.5f * s, 15f * s, 7.5f * s, 15f * s)
+                }
+            }
+            DuduIcon.Broadcast -> {
+                drawCircle(color, radius = 2.2f * s, center = p(12f, 12f))
+                drawArc(
+                    color = color,
+                    startAngle = 120f,
+                    sweepAngle = 120f,
+                    useCenter = false,
+                    topLeft = p(4f, 6f),
+                    size = Size(16f * s, 12f * s),
+                    style = stroke,
+                )
+                drawArc(
+                    color = color,
+                    startAngle = 300f,
+                    sweepAngle = 120f,
+                    useCenter = false,
+                    topLeft = p(4f, 6f),
+                    size = Size(16f * s, 12f * s),
+                    style = stroke,
+                )
+            }
+            DuduIcon.Bell -> {
+                path {
+                    moveTo(6f * s, 17f * s)
+                    lineTo(6f * s, 11f * s)
+                    cubicTo(6f * s, 7f * s, 8.5f * s, 4.5f * s, 12f * s, 4.5f * s)
+                    cubicTo(15.5f * s, 4.5f * s, 18f * s, 7f * s, 18f * s, 11f * s)
+                    lineTo(18f * s, 17f * s)
+                    lineTo(6f * s, 17f * s)
+                }
+                line(4.5f, 17f, 19.5f, 17f)
+                line(10f, 20f, 14f, 20f)
+                line(12f, 4.5f, 12f, 3f)
+            }
+            DuduIcon.Record -> {
+                drawCircle(color, radius = 6.5f * s, center = p(12f, 12f), style = stroke)
+                drawCircle(color, radius = 3f * s, center = p(12f, 12f))
+            }
+            DuduIcon.Keyboard -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(3f, 6f),
+                    size = Size(18f * s, 12f * s),
+                    cornerRadius = CornerRadius(2f * s),
+                    style = stroke,
+                )
+                line(6f, 10f, 6.1f, 10f)
+                line(9f, 10f, 9.1f, 10f)
+                line(12f, 10f, 12.1f, 10f)
+                line(15f, 10f, 15.1f, 10f)
+                line(18f, 10f, 18.1f, 10f)
+                line(8f, 14f, 16f, 14f)
+            }
+            DuduIcon.Floating -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(3f, 4f),
+                    size = Size(18f * s, 14f * s),
+                    cornerRadius = CornerRadius(2f * s),
+                    style = stroke,
+                )
+                drawRoundRect(
+                    color = color,
+                    topLeft = p(13f, 12f),
+                    size = Size(8f * s, 8f * s),
+                    cornerRadius = CornerRadius(2f * s),
+                    style = stroke,
+                )
             }
         }
     }

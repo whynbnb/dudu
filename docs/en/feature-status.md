@@ -86,7 +86,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | TERM-22 | Session transcript recording and sharing | Implemented | |
 | TERM-23 | Configurable accessory bar and custom keys | Implemented | |
 | TERM-24 | One-shot modifier keys | Implemented | |
-| TERM-25 | Floating toolbox and custom actions | Implemented | Includes Refresh to force a fresh snapshot and repaint, releasing stuck render holds |
+| TERM-25 | Floating toolbox and custom actions | Implemented | Includes Refresh; panel streamlined into four primary tiles plus expandable grouped tool list, with icons and short descriptions |
 | TERM-26 | Command snippets | Implemented | |
 | TERM-27 | Command palette | Implemented | |
 | TERM-28 | Voice dictation in terminal | Partial | Depends on IME; terminal input type may suppress it |
