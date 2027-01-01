@@ -22,6 +22,15 @@ interface MultiplexerProvider {
     fun parseSessions(output: String): List<RemoteMultiplexerSession>
 
     fun launchCommand(sessionName: String, createIfMissing: Boolean): String
+
+    /**
+     * Session to attach to when no target was chosen yet and a tab is being opened.
+     * Return null to let dudu allocate its usual dudu-N session.
+     */
+    fun preferredSessionName(
+        remoteSessions: Collection<RemoteMultiplexerSession>,
+        localSessionNames: Collection<String>,
+    ): String? = null
 }
 
 object Shell {

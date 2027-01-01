@@ -99,6 +99,25 @@ class HerdrMultiplexerTest {
     }
 
     @Test
+    fun prefersExistingRunningSessionWhenNoTargetWasChosen() {
+        val running =
+            listOf(
+                RemoteMultiplexerSession(name = "work", attached = false),
+                RemoteMultiplexerSession(name = "default", attached = false),
+            )
+        assertEquals("default", HerdrMultiplexer.preferredSessionName(running, emptySet()))
+        assertEquals(
+            "work",
+            HerdrMultiplexer.preferredSessionName(
+                listOf(RemoteMultiplexerSession(name = "work", attached = false)),
+                emptySet(),
+            ),
+        )
+        assertEquals("work", HerdrMultiplexer.preferredSessionName(running - running[1], emptySet()))
+        assertEquals("default", HerdrMultiplexer.preferredSessionName(emptyList(), emptySet()))
+    }
+
+    @Test
     fun skipsMalformedEntriesAndInvalidJson() {
         assertEquals(
             emptyList<RemoteMultiplexerSession>(),

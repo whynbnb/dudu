@@ -729,6 +729,10 @@ class TerminalSessionEngine(
             throw IllegalStateException("${type.label} session \"$existingName\" is no longer available")
         }
         if (reuseDetachedDuduSession) {
+            multiplexer.preferredSessionName(
+                remoteSessions = remoteSessions,
+                localSessionNames = localSessionNames,
+            )?.let { return@withContext it }
             MultiplexerSessionAllocator.reusableDetachedDuduSessionName(
                 remoteSessions = remoteSessions,
                 localSessionNames = localSessionNames,

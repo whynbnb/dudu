@@ -44,5 +44,14 @@ object HerdrMultiplexer : MultiplexerProvider {
             "else printf 'herdr session %s is no longer available\\n' $target; exec \"\${SHELL:-/bin/sh}\" -l; fi"
     }
 
+    override fun preferredSessionName(
+        remoteSessions: Collection<RemoteMultiplexerSession>,
+        localSessionNames: Collection<String>,
+    ): String? {
+        val running = remoteSessions.map { it.name }
+        if (DEFAULT_SESSION in running) return DEFAULT_SESSION
+        return running.firstOrNull { it !in localSessionNames } ?: DEFAULT_SESSION
+    }
+
     private const val DEFAULT_SESSION = "default"
 }
