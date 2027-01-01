@@ -591,6 +591,16 @@
     <string name="files_edit_hint">%1$s · 直接保存到服务器</string>
     <string name="files_edit_too_large">文件太大，无法在这里编辑</string>
     <string name="files_edit_binary">该文件看起来不是文本</string>
+    <string name="files_editor_tools">查找与跳转</string>
+    <string name="files_editor_hide_tools">收起工具</string>
+    <string name="files_editor_find_placeholder">查找</string>
+    <string name="files_editor_replace_placeholder">替换为</string>
+    <string name="files_editor_replace_all">全部替换</string>
+    <string name="files_editor_match_count">匹配 %1$d 处</string>
+    <string name="files_editor_line_placeholder">行号</string>
+    <string name="files_editor_go_line">跳转</string>
+    <string name="files_editor_invalid_line">输入有效的行号</string>
+    <string name="files_editor_replaced">已替换 %1$d 处</string>
     <string name="files_preview_title">预览 %1$s</string>
     <string name="files_preview_rendered">预览</string>
     <string name="files_preview_source">源码</string>

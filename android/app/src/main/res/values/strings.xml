@@ -614,6 +614,16 @@
     <string name="files_edit_hint">%1$s · saved directly to the server</string>
     <string name="files_edit_too_large">File is too large to edit here</string>
     <string name="files_edit_binary">This file doesn\'t look like text</string>
+    <string name="files_editor_tools">Find &amp; jump</string>
+    <string name="files_editor_hide_tools">Hide tools</string>
+    <string name="files_editor_find_placeholder">Find</string>
+    <string name="files_editor_replace_placeholder">Replace with</string>
+    <string name="files_editor_replace_all">Replace all</string>
+    <string name="files_editor_match_count">%1$d matches</string>
+    <string name="files_editor_line_placeholder">Line</string>
+    <string name="files_editor_go_line">Go</string>
+    <string name="files_editor_invalid_line">Enter a valid line number</string>
+    <string name="files_editor_replaced">Replaced %1$d matches</string>
     <string name="files_preview_title">Preview %1$s</string>
     <string name="files_preview_rendered">Preview</string>
     <string name="files_preview_source">Source</string>

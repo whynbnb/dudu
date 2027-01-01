@@ -157,7 +157,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | FILE-14 | Streaming download | Implemented | |
 | FILE-15 | Recursive folder ZIP export | Implemented | |
 | FILE-16 | Image/log/Markdown file preview | Implemented | In-app preview for images, Markdown (rendered/source toggle), and text/log files, with external open fallback |
-| FILE-17 | Syntax highlighting, find/replace, go-to-line | Missing | Plain text editing only |
+| FILE-17 | Syntax highlighting, find/replace, go-to-line | Implemented | Remote editor highlights common languages, supports find/replace-all, and jumps to a line |
 | FILE-18 | Share-sheet upload and path insertion | Implemented | System share sheet uploads one or more files to the active session over SFTP and inserts shell-quoted paths |
 | FILE-19 | SFTP DocumentsProvider | Missing | |
 | FILE-20 | Folder mirror/sync | Missing | |

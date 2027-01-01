@@ -1795,7 +1795,7 @@ internal fun TerminalFilesPane(
         )
     }
     transfers.pendingFileEdit?.let { edit ->
-        FileEditDialog(
+        RemoteFileEditDialog(
             edit = edit,
             onConfirm = { content ->
                 val tabId = activeTabId
@@ -2371,41 +2371,6 @@ private fun FileNameDialog(
                     color = colors.error,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun FileEditDialog(
-    edit: PendingFileEdit,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val typography = DuduTypography.current
-    val colors = DuduColors.current
-    var content by remember(edit.entry.path) { mutableStateOf(edit.content) }
-    DuduDialog(
-        title = stringResource(R.string.files_edit_title, edit.entry.name),
-        confirmLabel = stringResource(R.string.action_save),
-        onConfirm = { onConfirm(content) },
-        onDismiss = onDismiss,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DuduTextField(
-                value = content,
-                onValueChange = { content = it },
-                label = "",
-                placeholder = "",
-                singleLine = false,
-                showLabel = false,
-                autoFocus = false,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-            )
-            DuduText(
-                stringResource(R.string.files_edit_hint, formatFileSize(content.toByteArray(Charsets.UTF_8).size.toLong())),
-                style = typography.bodySmall,
-                color = colors.textMuted,
-            )
         }
     }
 }
