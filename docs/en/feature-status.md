@@ -90,7 +90,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | TERM-26 | Command snippets | Implemented | |
 | TERM-27 | Command palette | Implemented | |
 | TERM-28 | Voice dictation in terminal | Partial | Depends on IME; terminal input type may suppress it |
-| TERM-29 | Autocorrect and word suggestions in terminal | Partial | Setting exists, but terminal input still requests no suggestions |
+| TERM-29 | Autocorrect and word suggestions in terminal | Partial | Terminal input uses visible-password + no-suggestions hints plus private IME hints to suppress toolbars/microphone, hiding Gboard suggestion/floating bars where supported; some IME physical-keyboard toolbars remain controlled by IME settings |
 | TERM-30 | Quick select / smart link hints | Implemented | Floating-toolbox Links scans visible snapshot for URLs, localhost, IPs, paths and hashes; open or copy |
 | TERM-31 | Prompt jump, output selection, exit status/duration | Missing | Completion of OSC 133 workflow |
 | TERM-32 | Pinch zoom / quick text-size gesture | Implemented | Two-finger pinch on the terminal scales font size within limits and persists the setting |
