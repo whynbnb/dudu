@@ -122,7 +122,7 @@ fun SessionBrowserScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DuduIconButton(

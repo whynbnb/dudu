@@ -499,7 +499,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .padding(end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -848,7 +848,7 @@ private fun SettingsSidebar(
     val typography = DuduTypography.current
     Column(modifier = modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DuduIconButton(
@@ -943,9 +943,10 @@ private fun SettingsPhoneChip(
         onClick = onClick,
         variant = DuduButtonVariant.Ghost,
         backgroundColor = if (selected) colors.accent.copy(alpha = 0.16f) else colors.surface,
+        selected = selected,
         contentPadding = PaddingValues(
             horizontal = if (secondary) 9.dp else 10.dp,
-            vertical = 5.dp,
+            vertical = 7.dp,
         ),
     ) {
         DuduText(

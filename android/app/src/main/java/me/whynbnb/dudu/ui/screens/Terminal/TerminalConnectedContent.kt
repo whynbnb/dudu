@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,16 +35,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -220,6 +228,8 @@ internal fun TerminalConnectedContent(
         remember(tabs, splitTabId, activeTabId) {
             tabs.firstOrNull { it.id == splitTabId && it.id != activeTabId }
         }
+    var splitRatio by rememberSaveable { mutableFloatStateOf(0.5f) }
+    var filesSplitRatio by rememberSaveable { mutableFloatStateOf(0.55f) }
     val tabItems =
         remember(tabs, tabLabels) {
             tabs.mapIndexed { index, tab -> FloatingTabItem(tab.id, tabLabels[index]) }
@@ -587,17 +597,20 @@ internal fun TerminalConnectedContent(
             } else if (selectedTab == ConnectionTab.Terminal && splitTab != null) {
                 BoxWithConstraints(modifier = contentModifier) {
                     if (maxWidth >= 840.dp) {
+                        val widthPx =
+                            with(LocalDensity.current) { maxWidth.toPx() }.coerceAtLeast(1f)
                         Row(modifier = Modifier.fillMaxSize()) {
-                            Box(modifier = Modifier.weight(0.5f).fillMaxHeight()) {
+                            Box(modifier = Modifier.weight(splitRatio).fillMaxHeight()) {
                                 terminalViewport(Modifier.fillMaxSize())
                             }
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .fillMaxHeight()
-                                    .background(colors.border)
+                            ResizableSplitDivider(
+                                description = stringResource(R.string.terminal_split_resize),
+                                onDrag = { delta ->
+                                    splitRatio =
+                                        (splitRatio + delta / widthPx).coerceIn(0.25f, 0.75f)
+                                },
                             )
-                            Box(modifier = Modifier.weight(0.5f).fillMaxHeight()) {
+                            Box(modifier = Modifier.weight(1f - splitRatio).fillMaxHeight()) {
                                 val splitLabel =
                                     tabLabels.getOrNull(tabs.indexOfFirst { it.id == splitTab.id })
                                         ?: terminalTabDisplayLabel(splitTab)
@@ -623,17 +636,20 @@ internal fun TerminalConnectedContent(
             } else if (selectedTab == ConnectionTab.Files && filesSupported) {
                 BoxWithConstraints(modifier = contentModifier) {
                     if (maxWidth >= 840.dp) {
+                        val widthPx =
+                            with(LocalDensity.current) { maxWidth.toPx() }.coerceAtLeast(1f)
                         Row(modifier = Modifier.fillMaxSize()) {
-                            Box(modifier = Modifier.weight(0.55f).fillMaxHeight()) {
+                            Box(modifier = Modifier.weight(filesSplitRatio).fillMaxHeight()) {
                                 terminalViewport(Modifier.fillMaxSize())
                             }
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .fillMaxHeight()
-                                    .background(colors.border)
+                            ResizableSplitDivider(
+                                description = stringResource(R.string.terminal_split_resize),
+                                onDrag = { delta ->
+                                    filesSplitRatio =
+                                        (filesSplitRatio + delta / widthPx).coerceIn(0.25f, 0.75f)
+                                },
                             )
-                            Box(modifier = Modifier.weight(0.45f).fillMaxHeight()) {
+                            Box(modifier = Modifier.weight(1f - filesSplitRatio).fillMaxHeight()) {
                                 filesPane(Modifier.fillMaxSize())
                             }
                         }
@@ -1060,6 +1076,31 @@ internal fun TerminalConnectedContent(
             onClearHistory = clipboardHistoryRepo::clear,
             onDismiss = { ui.showClipboardHistory = false },
         )
+    }
+}
+
+@Composable
+private fun ResizableSplitDivider(
+    description: String,
+    onDrag: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuduColors.current
+    Box(
+        modifier =
+            modifier
+                .width(12.dp)
+                .fillMaxHeight()
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { change, dragAmount ->
+                        change.consume()
+                        onDrag(dragAmount)
+                    }
+                }
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(colors.border))
     }
 }
 

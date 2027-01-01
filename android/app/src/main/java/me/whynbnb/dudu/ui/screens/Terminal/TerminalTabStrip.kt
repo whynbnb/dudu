@@ -213,7 +213,7 @@ private fun WideTabStrip(
     val colors = DuduColors.current
     val typography = DuduTypography.current
     val scrollState = rememberScrollState()
-    val trailingActionWidth = if (tabs.isNotEmpty()) 148.dp else 112.dp
+    val trailingActionWidth = if (tabs.isNotEmpty()) 164.dp else 124.dp
     val tabBounds = remember { mutableStateMapOf<String, IntRange>() }
     val activeTabBounds = activeTabId?.let { tabBounds[it] }
 
@@ -245,7 +245,7 @@ private fun WideTabStrip(
                             tabBounds[tab.id] = start until start + coords.size.width
                         }
                         .semantics { contentDescription = description }
-                        .defaultMinSize(minHeight = 36.dp)
+                        .defaultMinSize(minHeight = 40.dp)
                         .widthIn(min = 72.dp, max = 180.dp)
                         .clip(DuduShapes.small)
                         .background(
@@ -290,8 +290,8 @@ private fun WideTabStrip(
                                 stringResource(R.string.tabs_cd_close, label),
                             onClick = { onCloseTab(tab.id) },
                             tint = colors.textMuted,
-                            buttonSize = 24.dp,
-                            iconSize = 14.dp,
+                            buttonSize = 28.dp,
+                            iconSize = 15.dp,
                         )
                     }
                 }
@@ -347,7 +347,7 @@ private fun CompactTabStrip(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 32.dp)
+                    .defaultMinSize(minHeight = 40.dp)
                     .clip(DuduShapes.small)
                     .background(colors.surface)
                     .clickable(enabled = tabs.isNotEmpty()) { expanded = !expanded }
@@ -384,8 +384,8 @@ private fun CompactTabStrip(
                             stringResource(R.string.tabs_cd_close, activeLabel),
                         onClick = { onCloseTab(activeTabId) },
                         tint = colors.textMuted,
-                        buttonSize = 24.dp,
-                        iconSize = 14.dp,
+                        buttonSize = 28.dp,
+                        iconSize = 15.dp,
                     )
                 }
                 if (tabs.isNotEmpty()) {
@@ -400,7 +400,7 @@ private fun CompactTabStrip(
             if (expanded) {
                 Popup(
                     alignment = Alignment.TopStart,
-                    offset = with(density) { IntOffset(0, 36.dp.roundToPx()) },
+                    offset = with(density) { IntOffset(0, 44.dp.roundToPx()) },
                     onDismissRequest = { expanded = false },
                     properties = PopupProperties(focusable = true),
                 ) {
@@ -439,6 +439,7 @@ private fun CompactTabStrip(
                                             onTabSelected(tab.id)
                                             expanded = false
                                         }
+                                        .heightIn(min = 44.dp)
                                         .padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -483,8 +484,8 @@ private fun CompactTabStrip(
                                             expanded = false
                                         },
                                         tint = colors.textMuted,
-                                        buttonSize = 28.dp,
-                                        iconSize = 14.dp,
+                                        buttonSize = 32.dp,
+                                        iconSize = 15.dp,
                                     )
                                 }
                             }
@@ -570,7 +571,7 @@ internal fun TerminalVerticalTabStrip(
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .defaultMinSize(minHeight = 36.dp)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clip(DuduShapes.small)
                             .background(
                                 if (isActive) colors.accent.copy(alpha = 0.16f)
@@ -611,8 +612,8 @@ internal fun TerminalVerticalTabStrip(
                         contentDescription = stringResource(R.string.tabs_cd_close, label),
                         onClick = { onCloseTab(tab.id) },
                         tint = colors.textMuted,
-                        buttonSize = 24.dp,
-                        iconSize = 14.dp,
+                        buttonSize = 28.dp,
+                        iconSize = 15.dp,
                     )
                 }
             }
@@ -637,8 +638,8 @@ private fun TabStripTrailingActions(
         onClick = onOpenHome,
         modifier = Modifier,
         tint = colors.textSecondary,
-        buttonSize = 32.dp,
-        iconSize = 18.dp,
+        buttonSize = 36.dp,
+        iconSize = 19.dp,
     )
 
     DuduIconButton(
@@ -646,14 +647,14 @@ private fun TabStripTrailingActions(
         contentDescription = stringResource(R.string.settings_title),
         onClick = onOpenSettings,
         tint = colors.textSecondary,
-        buttonSize = 32.dp,
-        iconSize = 18.dp,
+        buttonSize = 36.dp,
+        iconSize = 19.dp,
     )
 
     if (tabs.isNotEmpty()) {
         DuduButton(
             onClick = onOpenManager,
-            modifier = Modifier.defaultMinSize(minHeight = 32.dp, minWidth = 32.dp),
+            modifier = Modifier.defaultMinSize(minHeight = 36.dp, minWidth = 36.dp),
             variant = DuduButtonVariant.Ghost,
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
             contentDescription = stringResource(R.string.tabs_all),
@@ -672,7 +673,7 @@ private fun TabStripTrailingActions(
             contentDescription = stringResource(R.string.tabs_new_connection),
             onClick = onAddTab,
             tint = colors.accent,
-            buttonSize = 32.dp,
+            buttonSize = 36.dp,
             iconSize = 20.dp,
         )
         newTabPicker()

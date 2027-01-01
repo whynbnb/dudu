@@ -24,7 +24,7 @@ The multiplexer session browser has refresh and new-session actions. A current-s
 For agents and long jobs, running inside tmux, zmx or herdr means the remote process keeps running even if the phone loses its network or the app is closed.
 
 ## Split views
-On tablets or wide screens, the terminal can show Files beside the terminal, or split two terminals side by side. Use the split control in the terminal and tap a side to switch focus. Close the split view from its header.
+On tablets or wide screens, the terminal can show Files beside the terminal, or split two terminals side by side. Drag the divider between panes to adjust their width, use the split control in the terminal and tap a side to switch focus, and close the split view from its header.
 
 ## Broadcast and session switching
 Broadcast input mirrors input to other tabs on the same host; see the toolbox page. Switch sessions from the tab manager, the multiplexer browser or the command palette. The session status in the tab list shows connected, connecting, reconnecting, disconnected or error.

@@ -113,7 +113,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | SESS-12 | Legacy herdr tab migration | Implemented | |
 | SESS-13 | Session switching from tab manager/palette | Implemented | |
 | SESS-14 | Multiplexer session browser | Implemented | |
-| SESS-15 | Tablet terminal/files split view | Implemented | |
+| SESS-15 | Tablet terminal/files split view | Implemented | Includes a draggable divider to resize terminal/files and dual-terminal panes |
 | SESS-16 | Dual-terminal split view | Implemented | |
 | SESS-17 | Broadcast input to multiple sessions | Implemented | Toggle mirrors key/text/paste input to other tabs on the same host; local shell tabs are excluded |
 | SESS-18 | Background session last-lines preview | Missing | |
@@ -238,7 +238,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | UI-05 | Tablet two-pane settings | Implemented | |
 | UI-06 | Phone two-layer settings categories | Implemented | |
 | UI-07 | Notification quick actions | Implemented | |
-| UI-08 | Accessibility (large text/screen reader) | Partial | Responsive layouts and larger touch targets improved; full accessibility audit pending |
+| UI-08 | Accessibility (large text/screen reader) | Partial | Responsive layouts, larger touch targets, switch/button semantics, and flexible headers/dialogs for large text improved; full accessibility audit pending |
 | UI-09 | Predictive back and edge-to-edge polish | Partial | |
 | UI-10 | 16 KB page-size native compatibility | Partial | Needs explicit build/runtime verification |
 | UI-11 | Android 17 local-network permission readiness | Missing | targetSdk is 36; permission flow not implemented |

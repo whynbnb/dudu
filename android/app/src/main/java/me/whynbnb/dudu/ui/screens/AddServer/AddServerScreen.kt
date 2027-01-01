@@ -139,7 +139,7 @@ fun AddServerScreen(
                     Modifier
                         .widthIn(max = 760.dp)
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .padding(end = 12.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {

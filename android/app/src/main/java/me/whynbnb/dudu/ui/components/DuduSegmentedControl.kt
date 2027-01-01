@@ -44,6 +44,7 @@ fun <T> DuduSegmentedControl(
                 variant = DuduButtonVariant.Ghost,
                 backgroundColor = if (isSelected) colors.surface else null,
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                selected = isSelected,
                 modifier = Modifier.weight(1f),
             ) {
                 DuduText(

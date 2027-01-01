@@ -364,12 +364,13 @@ internal fun ToolboxSidebarPanelOverlay(
         )
         BoxWithConstraints(modifier = Modifier.matchParentSize()) {
             val maxPanelHeight = (maxHeight - 16.dp).coerceAtLeast(160.dp)
+            val panelWidth = (maxWidth - 16.dp).coerceIn(160.dp, 300.dp)
             Box(
                 modifier =
                     Modifier
                         .align(if (sideRight) Alignment.TopEnd else Alignment.TopStart)
                         .padding(8.dp)
-                        .width(244.dp)
+                        .width(panelWidth)
                         .heightIn(max = maxPanelHeight)
                         .animateContentSize(
                             animationSpec =

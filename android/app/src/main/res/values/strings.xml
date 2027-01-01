@@ -875,6 +875,7 @@
     <string name="terminal_split_tap_to_switch">tap to switch</string>
     <string name="terminal_split_waiting">Waiting for terminal…</string>
     <string name="terminal_split_close">Close split view</string>
+    <string name="terminal_split_resize">Drag to resize panes</string>
     <string name="settings_search_placeholder">Search settings</string>
     <string name="settings_search_results_title">Search results</string>
     <string name="settings_search_empty">No matching settings</string>

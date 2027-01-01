@@ -32,7 +32,7 @@
 ### Highlights
 
 - **Connect your way** — SSH, Mosh, and Tailscale SSH with password, key, OpenSSH certificate (detail/expiry view), and keyboard-interactive auth; encrypted key and PuTTY `.ppk` import; chained jump hosts; host-key fingerprint verification; stored-key quick connect, recent connections, and OpenSSH config import.
-- **Sessions that follow you** — tmux/zmx/herdr discovery and auto-attach, per-host reuse-or-new session mode, session switching from the tab manager/command palette, multi-session tabs with rename/color/pin, terminal exit/disconnect detection with reconnect, restart restore, and tablet terminal/files plus dual-terminal split view.
+- **Sessions that follow you** — tmux/zmx/herdr discovery and auto-attach, per-host reuse-or-new session mode, session switching from the tab manager/command palette, multi-session tabs with rename/color/pin, terminal exit/disconnect detection with reconnect, restart restore, and resizable tablet terminal/files plus dual-terminal split views.
 - **A terminal built for touch** — 400+ Ghostty themes, custom fonts, scrollback search, Kitty inline images, session transcript recording, adjustable scrollback, bell sound/vibration, floating controls, and configurable accessory keys.
 - **SFTP without leaving the shell** — browse, edit, rename, chmod, create files/folders, and multi-select copy/move; background transfer queue with progress, resume, retry, and cancel; recursive folder upload, conflict handling (replace/keep both/skip), streaming downloads, and recursive folder ZIP export.
 - **Hosts and shortcuts** — groups with remembered collapse state, pinned hosts, drag reordering, multi-select batch actions, batch commands across hosts, command snippets, and home-screen host shortcuts.

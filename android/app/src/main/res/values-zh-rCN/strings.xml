@@ -852,6 +852,7 @@
     <string name="terminal_split_tap_to_switch">点击切换</string>
     <string name="terminal_split_waiting">等待终端输出…</string>
     <string name="terminal_split_close">关闭分屏</string>
+    <string name="terminal_split_resize">拖动调整分屏宽度</string>
     <string name="settings_search_placeholder">搜索设置</string>
     <string name="settings_search_results_title">搜索结果</string>
     <string name="settings_search_empty">没有匹配的设置</string>

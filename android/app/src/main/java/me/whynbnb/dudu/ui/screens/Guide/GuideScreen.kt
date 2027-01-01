@@ -178,7 +178,7 @@ fun GuideScreen(
             } else if (mobileDetail != null) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(56.dp).padding(end = 12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         DuduIconButton(
@@ -215,7 +215,7 @@ fun GuideScreen(
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(56.dp).padding(end = 12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         DuduIconButton(
@@ -311,7 +311,7 @@ private fun GuideSidebar(
             ?: items.firstOrNull()?.topic?.id
     Column(modifier = modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DuduIconButton(
