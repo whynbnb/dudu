@@ -13,7 +13,7 @@ Settings adapts to screen size: phones use category chips with secondary chips f
 - Bell vibration and Bell sound: feedback when the terminal receives a bell.
 - Keep screen awake: prevent display sleep while a terminal is open.
 - Hide status bar / Hide navigation bar: immersive terminal layout; swipe from the edge or top to peek.
-- Disable autocorrect: for keyboards that ignore the standard no-suggestion hint; may disable glide typing.
+- Disable autocorrect: for keyboards that ignore the standard no-suggestion hint; switches to a password-style input type and may disable glide typing or composing.
 
 ## Terminal > Tabs & sessions
 - Tab interface: Tab strip or Palette.

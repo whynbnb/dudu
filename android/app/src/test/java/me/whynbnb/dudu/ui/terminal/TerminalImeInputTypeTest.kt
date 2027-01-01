@@ -1,5 +1,6 @@
 package me.whynbnb.dudu.ui.terminal
 
+import android.text.InputType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -7,20 +8,26 @@ import org.junit.Test
 class TerminalImeInputTypeTest {
 
     @Test
-    fun `resolves password-style terminal input type when autocorrect is enabled`() {
+    fun `uses standard text input when autocorrect is enabled`() {
         val inputType = terminalImeInputType(disableAutocorrect = false)
-        assertEquals(0xA0091, inputType)
-        assertTrue((inputType and android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD) != 0)
+        assertEquals(
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            inputType,
+        )
+        assertTrue((inputType and InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD) == 0)
     }
 
     @Test
-    fun `uses null input type when autocorrect is disabled`() {
-        assertEquals(0x0, terminalImeInputType(disableAutocorrect = true))
-    }
-
-    @Test
-    fun `private ime options include toolbar and microphone suppression hints`() {
-        assertTrue(TERMINAL_PRIVATE_IME_OPTIONS.contains("disableToolbar=true"))
-        assertTrue(TERMINAL_PRIVATE_IME_OPTIONS.contains("noMicrophoneKey"))
+    fun `uses password-style text input when autocorrect is disabled`() {
+        val inputType = terminalImeInputType(disableAutocorrect = true)
+        assertEquals(
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            inputType,
+        )
     }
 }

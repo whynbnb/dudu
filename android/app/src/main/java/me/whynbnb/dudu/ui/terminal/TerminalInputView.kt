@@ -20,23 +20,18 @@ import android.widget.EditText
 import androidx.annotation.RequiresApi
 import kotlin.math.abs
 
-/**
- * Private IME hints used by Gboard/Samsung-style keyboards to hide accessory toolbars and
- * voice buttons. They are best-effort hints; IMEs that do not understand them ignore them.
- */
-internal const val TERMINAL_PRIVATE_IME_OPTIONS =
-    "disableToolbar=true,nm,com.google.android.inputmethod.latin.noMicrophoneKey"
-
 fun terminalImeInputType(disableAutocorrect: Boolean): Int {
-    // TYPE_NULL matches Termux's default and prevents keyboards from treating terminal input as prose.
-    if (disableAutocorrect) return InputType.TYPE_NULL
+    // Keep the regular text input class by default so IME composition, Chinese/Japanese
+    // input, emoji and voice keys continue to work normally; only ask IMEs to skip suggestions.
+    val base =
+        InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+    if (!disableAutocorrect) return base
 
-    // Gboard ignores TYPE_TEXT_FLAG_NO_SUGGESTIONS on its own; the visible-password variation
-    // makes it switch to a plain password-style keyboard without suggestions or floating toolbar.
-    return InputType.TYPE_CLASS_TEXT or
-        InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
-        InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-        InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+    // Opt-in fallback for keyboards that ignore the standard no-suggestion hint. This is a
+    // password-style text field, so some IMEs may disable glide typing or composing.
+    return base or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
 }
 
 class TerminalInputView(context: Context) : EditText(context) {
@@ -180,7 +175,6 @@ class TerminalInputView(context: Context) : EditText(context) {
         imeOptions =
             EditorInfo.IME_FLAG_NO_EXTRACT_UI or
                 EditorInfo.IME_ACTION_NONE
-        privateImeOptions = TERMINAL_PRIVATE_IME_OPTIONS
         inputType = terminalImeInputType(disableAutocorrect)
     }
 
@@ -243,7 +237,6 @@ class TerminalInputView(context: Context) : EditText(context) {
             EditorInfo.IME_FLAG_NO_FULLSCREEN or
             EditorInfo.IME_ACTION_NONE
         outAttrs.inputType = terminalImeInputType(disableAutocorrect)
-        outAttrs.privateImeOptions = TERMINAL_PRIVATE_IME_OPTIONS
         outAttrs.initialSelStart = CARET_PAD_CHARS + selectionStart.coerceAtLeast(0)
         outAttrs.initialSelEnd = CARET_PAD_CHARS + selectionEnd.coerceAtLeast(0)
 

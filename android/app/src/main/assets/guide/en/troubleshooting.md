@@ -15,7 +15,7 @@
 - Reopening an ended tab starts a fresh connection, so it will not stay on the Session ended screen.
 
 ## Keyboard and input issues
-- If Gboard or another keyboard shows suggestions or a toolbar, enable Disable autocorrect in Settings > Terminal > Display & input. This uses a plain password-style input type and no-suggestion hints.
+- By default terminal input uses the standard text input type so IME composition, emoji and voice keys keep working. If Gboard or another keyboard still shows suggestions or a toolbar, enable Disable autocorrect in Settings > Terminal > Display & input; this uses a password-style input type and may disable glide typing or composing.
 - Physical-keyboard floating toolbars belong to the keyboard app; check its own settings (for Gboard: Physical keyboard > Show toolbar).
 - Use the accessory bar for Esc, Ctrl, Alt, Tab and arrows. If it is hidden, restore it from the terminal toolbox.
 - A key seems stuck? One-shot modifiers apply once; long-press to latch or tap again to clear. Check the modifier highlight in the accessory bar.

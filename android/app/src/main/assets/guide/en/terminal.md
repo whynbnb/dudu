@@ -31,7 +31,7 @@ Refresh forces a fresh native snapshot and repaint, which is useful if the canva
 The libghostty renderer supports Kitty inline images and OSC 8 hyperlinks in selected text, plus OSC 7 working-directory tracking. Programs can send desktop notifications through OSC 9/99/777; Dudu posts them to the Terminal notifications channel.
 
 ## Keyboard behavior
-The accessory bar supplies terminal keys without switching keyboard layouts. One-shot modifiers apply to the next key and can be long-pressed to stay on. If your keyboard shows suggestions or a toolbar, open Settings > Terminal > Display & input and try Disable autocorrect. Some keyboards, especially physical-keyboard toolbars, are controlled by the keyboard app's own settings.
+The terminal keeps the standard text input type so IME composition, Chinese/Japanese input, emoji and voice keys work normally while standard suggestion hints are suppressed. The accessory bar supplies terminal keys without switching keyboard layouts. One-shot modifiers apply to the next key and can be long-pressed to stay on. If your keyboard still shows suggestions or a toolbar, open Settings > Terminal > Display & input and try Disable autocorrect; this switches to a password-style input type and may disable glide typing or composing. Some keyboards, especially physical-keyboard toolbars, are controlled by the keyboard app's own settings.
 
 ## Recording and searching
 Use Session log in the toolbox to start or stop recording session output. When stopped you can share the transcript. Scrollback size is configurable in Settings > Terminal > Display & input and applies to new connections.
