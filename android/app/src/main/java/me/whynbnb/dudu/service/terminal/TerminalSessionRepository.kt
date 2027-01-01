@@ -837,6 +837,11 @@ class TerminalSessionRepository private constructor(application: Application) {
         withSftpSession(tabId) { it.sftpMkdir(path) }
     }
 
+    suspend fun searchText(query: String): IntArray? = activeEngine()?.searchText(query)
+
+    suspend fun scrollViewportToRow(row: Int): Int =
+        activeEngine()?.scrollViewportToRow(row) ?: -1
+
     companion object {
         private const val SFTP_RECONNECT_TIMEOUT_MS = 20_000L
         // Tabs kept connected on each side of the active one for active-only transports.

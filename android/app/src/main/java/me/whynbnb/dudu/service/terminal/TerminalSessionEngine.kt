@@ -604,6 +604,19 @@ class TerminalSessionEngine(
     suspend fun sftpMkdir(path: String) =
         withContext(dispatcher) { nativeSsh.sftpMkdir(path) }
 
+    suspend fun searchText(query: String): IntArray? =
+        withContext(dispatcher) {
+            if (handle == 0L) null else bridge.nativeSearchText(handle, query)
+        }
+
+    suspend fun scrollViewportToRow(row: Int): Int =
+        withContext(dispatcher) {
+            if (handle == 0L) return@withContext -1
+            val top = bridge.nativeScrollViewportToRow(handle, row)
+            if (top >= 0) requestSnapshot(force = true)
+            top
+        }
+
     suspend fun checkMultiplexerAvailability(spec: TabSpec): MultiplexerAvailability =
         withContext(dispatcher) { checkMultiplexerAvailability(spec.toConnectionParams()) }
 

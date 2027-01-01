@@ -38,6 +38,7 @@ internal fun TerminalSelectionOverlay(
     hasClipboardText: Boolean,
     onCopy: () -> Unit,
     onPaste: () -> Unit,
+    onOpenLink: (String) -> Unit = {},
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -92,6 +93,7 @@ internal fun TerminalSelectionOverlay(
     val belowY = (selBottom + menuGapPx).toInt()
     val maxMenuY = (selState.canvasHeightPx - menuHeight).coerceAtLeast(0)
     val menuY = if (aboveY >= 0) aboveY else belowY.coerceIn(0, maxMenuY)
+    val selectedUrl = terminalUrlFromSelection(selState.text)
     Row(
         modifier =
             Modifier.offset { IntOffset(menuX, menuY) }
@@ -103,6 +105,25 @@ internal fun TerminalSelectionOverlay(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selectedUrl != null) {
+            DuduButton(
+                onClick = { onOpenLink(selectedUrl) },
+                variant = DuduButtonVariant.Ghost,
+                bracketed = true,
+                borderColor = colors.textMuted,
+                contentPadding =
+                    PaddingValues(
+                        horizontal = 12.dp,
+                        vertical = 6.dp,
+                    ),
+            ) {
+                DuduText(
+                    stringResource(R.string.action_open_link),
+                    style = typography.label,
+                    color = colors.accent,
+                )
+            }
+        }
         if (!selState.text.isNullOrEmpty()) {
             DuduButton(
                 onClick = onCopy,
@@ -142,4 +163,23 @@ internal fun TerminalSelectionOverlay(
             }
         }
     }
+}
+
+internal fun terminalUrlFromSelection(text: String?): String? {
+    if (text.isNullOrBlank()) return null
+    val trimmed = text.trim()
+    if (!trimmed.startsWith("http://", ignoreCase = true) &&
+        !trimmed.startsWith("https://", ignoreCase = true)
+    ) {
+        return null
+    }
+    val candidate =
+        if (trimmed.any { it.isWhitespace() }) {
+            Regex("""https?://\S+""", RegexOption.IGNORE_CASE).find(trimmed)?.value
+        } else {
+            trimmed
+        } ?: return null
+    val cleaned = candidate.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '"', '\'')
+    if (cleaned.length <= "https://".length) return null
+    return cleaned
 }

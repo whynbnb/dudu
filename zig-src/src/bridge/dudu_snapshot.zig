@@ -655,6 +655,25 @@ fn jniNewStringUTF(env: *c.JNIEnv, s: [*:0]const u8) c.jstring {
     return env.*.*.NewStringUTF.?(env, s);
 }
 
+fn jniDupString(env: *c.JNIEnv, s: c.jstring) ?[]u8 {
+    if (s == null) return null;
+    const chars = env.*.*.GetStringUTFChars.?(env, s, null);
+    if (chars == null) return null;
+    defer env.*.*.ReleaseStringUTFChars.?(env, s, chars);
+    return allocator.dupe(u8, std.mem.span(chars)) catch null;
+}
+
+fn jniNewIntArrayOrNull(env: *c.JNIEnv, values: []const i32) c.jintArray {
+    const array = env.*.*.NewIntArray.?(env, @intCast(values.len)) orelse return null;
+    if (values.len > 0) {
+        const tmp = allocator.alloc(c.jint, values.len) catch return array;
+        defer allocator.free(tmp);
+        for (values, 0..) |value, i| tmp[i] = value;
+        env.*.*.SetIntArrayRegion.?(env, array, 0, @intCast(values.len), @ptrCast(tmp.ptr));
+    }
+    return array;
+}
+
 export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeVersion(env: *c.JNIEnv, clazz: c.jclass) callconv(.c) c.jstring {
     _ = clazz;
     return jniNewStringUTF(env, "1");
@@ -1770,4 +1789,130 @@ export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeSelectAll(
     }) catch return null;
     defer allocator.free(text);
     return jniNewStringUTF(env, text.ptr);
+}
+
+// Search the entire screen including scrollback. Returns an IntArray laid out as:
+//   [matchCount, startScreenCell, endScreenCell, row, ...]
+// Screen cell indices use y * cols + x with screen-space y coordinates (the same
+// coordinate space used by the snapshot's viewportScrollY), and matching is
+// ASCII case-insensitive.
+export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeSearchText(
+    env: *c.JNIEnv,
+    thiz: c.jobject,
+    handle: c.jlong,
+    query_jstring: c.jstring,
+) callconv(.c) c.jintArray {
+    _ = thiz;
+    const terminal = duduFromHandle(handle) orelse return null;
+    const query_owned = jniDupString(env, query_jstring) orelse return null;
+    defer allocator.free(query_owned);
+    if (query_owned.len == 0 or query_owned.len > 512) {
+        return jniNewIntArrayOrNull(env, &.{0});
+    }
+    const lower_query = allocator.alloc(u8, query_owned.len) catch return null;
+    defer allocator.free(lower_query);
+    for (query_owned, 0..) |ch, i| lower_query[i] = std.ascii.toLower(ch);
+
+    const pages = &terminal.terminal.screens.active.pages;
+    const cols: usize = pages.cols;
+    if (cols == 0) return null;
+    const tl_pin = pages.getTopLeft(.screen);
+    const br_pin = pages.getBottomRight(.screen) orelse return null;
+    const tl_pt = pages.pointFromPin(.screen, tl_pin) orelse return null;
+    const br_pt = pages.pointFromPin(.screen, br_pin) orelse return null;
+    const top_y: usize = tl_pt.screen.y;
+    const bottom_y: usize = br_pt.screen.y;
+
+    const max_matches: usize = 2000;
+    var flat: std.ArrayList(i32) = .empty;
+    defer flat.deinit(allocator);
+    var match_count: usize = 0;
+    var row_buf: std.ArrayList(u8) = .empty;
+    defer row_buf.deinit(allocator);
+    var col_map: std.ArrayList(i32) = .empty;
+    defer col_map.deinit(allocator);
+
+    var y: usize = top_y;
+    outer: while (y <= bottom_y) : (y += 1) {
+        row_buf.clearRetainingCapacity();
+        col_map.clearRetainingCapacity();
+        const pin = pages.pin(.{ .screen = .{ .x = 0, .y = @intCast(y) } }) orelse continue;
+        const cells = pin.cells(.all);
+        for (cells, 0..) |*cell, x| {
+            var cp: u21 = 0;
+            if (cell.wide == .spacer_tail or cell.wide == .spacer_head) {
+                cp = 32;
+            } else {
+                cp = cell.codepoint();
+                if (cp == 0 or cp == KITTY_PLACEHOLDER_CP) cp = 32;
+            }
+            var enc: [4]u8 = undefined;
+            const n = std.unicode.utf8Encode(cp, &enc) catch 0;
+            for (0..n) |k| {
+                row_buf.append(allocator, std.ascii.toLower(enc[k])) catch continue;
+                col_map.append(allocator, @intCast(x)) catch continue;
+            }
+            if (cell.content_tag == .codepoint_grapheme) {
+                if (pin.grapheme(cell)) |graphemes| {
+                    for (graphemes) |gcp| {
+                        var genc: [4]u8 = undefined;
+                        const gn = std.unicode.utf8Encode(gcp, &genc) catch 0;
+                        for (0..gn) |k| {
+                            row_buf.append(allocator, std.ascii.toLower(genc[k])) catch continue;
+                            col_map.append(allocator, @intCast(x)) catch continue;
+                        }
+                    }
+                }
+            }
+        }
+        const haystack = row_buf.items;
+        const needle = lower_query;
+        if (needle.len == 0 or haystack.len < needle.len) continue;
+        var pos: usize = 0;
+        while (pos + needle.len <= haystack.len) {
+            if (std.mem.eql(u8, haystack[pos .. pos + needle.len], needle)) {
+                const start_x = col_map.items[pos];
+                const end_x = col_map.items[pos + needle.len - 1];
+                const start_cell = @as(i64, @intCast(y)) * @as(i64, @intCast(cols)) + @as(i64, start_x);
+                const end_cell = @as(i64, @intCast(y)) * @as(i64, @intCast(cols)) + @as(i64, end_x);
+                flat.append(allocator, @intCast(start_cell)) catch break :outer;
+                flat.append(allocator, @intCast(end_cell)) catch break :outer;
+                flat.append(allocator, @intCast(y)) catch break :outer;
+                match_count += 1;
+                if (match_count >= max_matches) break :outer;
+                pos += needle.len;
+            } else {
+                pos += 1;
+            }
+        }
+    }
+
+    var result: std.ArrayList(i32) = .empty;
+    defer result.deinit(allocator);
+    result.append(allocator, @intCast(match_count)) catch return null;
+    result.appendSlice(allocator, flat.items) catch return null;
+    return jniNewIntArrayOrNull(env, result.items);
+}
+
+/// Scroll the viewport so the given absolute screen row is the first visible row
+/// (clamped to valid scrollback/active bounds). Returns the resulting top screen
+/// row of the viewport, or -1 on failure.
+export fn Java_me_whynbnb_dudu_service_terminal_GhosttyBridge_nativeScrollViewportToRow(
+    env: *c.JNIEnv,
+    thiz: c.jobject,
+    handle: c.jlong,
+    row: c.jint,
+) callconv(.c) c.jint {
+    _ = env;
+    _ = thiz;
+    const terminal = duduFromHandle(handle) orelse return -1;
+    const pages = &terminal.terminal.screens.active.pages;
+    const max_row: usize = if (pages.total_rows > pages.rows) pages.total_rows - pages.rows else 0;
+    const requested: usize = if (row <= 0) 0 else @intCast(row);
+    const clamped: usize = @min(requested, max_row);
+    terminal.terminal.scrollViewport(.{ .row = clamped });
+    update_render_state(terminal);
+    const tl_pin = pages.getTopLeft(.viewport);
+    const tl_pt = pages.pointFromPin(.screen, tl_pin) orelse return -1;
+    return @intCast(tl_pt.screen.y);
 }

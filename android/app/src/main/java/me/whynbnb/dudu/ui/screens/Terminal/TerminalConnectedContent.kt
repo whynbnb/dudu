@@ -387,6 +387,7 @@ internal fun TerminalConnectedContent(
                         }
                     },
                     onOpenClipboard = { ui.showClipboardHistory = true },
+                    onOpenSearch = { ui.showSearch = true },
                     onSetAccessoryBarHidden = onSetAccessoryBarHidden,
                     onSetFloatingControlsMode = onSetFloatingControlsMode,
                     onOpenSettings = onOpenSettings,
@@ -455,6 +456,16 @@ internal fun TerminalConnectedContent(
                         bottomBarContent()
                     }
                 }
+            }
+            if (ui.showSearch && selectedTab == ConnectionTab.Terminal) {
+                TerminalSearchOverlay(
+                    vm = vm,
+                    ui = ui,
+                    onDismiss = {
+                        ui.showSearch = false
+                        ui.clearSelection()
+                    },
+                )
             }
         }
     }

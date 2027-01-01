@@ -1,6 +1,9 @@
 package me.whynbnb.dudu.ui.screens.Terminal
 
+import android.content.Intent
+import android.net.Uri
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -77,6 +81,7 @@ internal fun TerminalViewport(
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
+    val context = LocalContext.current
     // Read here rather than by the screen, so a new frame of output recomposes only the viewport.
     val liveState by vm.sessionState.collectAsStateWithLifecycle()
     val snapshot = liveState.snapshot ?: return
@@ -133,6 +138,18 @@ internal fun TerminalViewport(
                 hasClipboardText = hasClipboardText,
                 onCopy = onCopySelection,
                 onPaste = onPaste,
+                onOpenLink = { url ->
+                    ui.clearSelection()
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }.onFailure {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.terminal_open_link_failed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
             )
         }
 

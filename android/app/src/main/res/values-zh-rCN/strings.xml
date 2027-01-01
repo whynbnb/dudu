@@ -595,4 +595,10 @@
     <string name="known_hosts_hint">删除后，下次连接该主机时会重新要求确认指纹。</string>
     <string name="known_hosts_remove">删除已信任密钥</string>
     <string name="known_hosts_removed">已删除 %1$s 的信任密钥</string>
+    <string name="action_open_link">打开链接</string>
+    <string name="terminal_open_link_failed">无法打开链接</string>
+    <string name="terminal_toolbox_search">查找</string>
+    <string name="terminal_search_placeholder">在终端中查找</string>
+    <string name="terminal_search_no_matches">无匹配</string>
+    <string name="terminal_search_close">关闭查找</string>
 </resources>

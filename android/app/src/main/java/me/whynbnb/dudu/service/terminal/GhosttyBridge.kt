@@ -75,4 +75,6 @@ class GhosttyBridge {
     external fun nativeSelectWordAt(handle: Long, cellX: Int, cellY: Int): String?
     external fun nativeSelectLineAt(handle: Long, cellX: Int, cellY: Int): String?
     external fun nativeSelectAll(handle: Long): String?
+    external fun nativeSearchText(handle: Long, query: String): IntArray?
+    external fun nativeScrollViewportToRow(handle: Long, row: Int): Int
 }

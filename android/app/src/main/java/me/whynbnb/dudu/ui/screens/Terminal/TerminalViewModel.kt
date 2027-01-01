@@ -785,6 +785,27 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         sessionRepository.scroll(delta, x, y)
     }
 
+    suspend fun searchScrollback(query: String): List<TerminalSearchMatch> {
+        val raw = sessionRepository.searchText(query) ?: return emptyList()
+        if (raw.isEmpty()) return emptyList()
+        val count = raw[0].coerceAtLeast(0)
+        val matches = ArrayList<TerminalSearchMatch>(count)
+        var i = 1
+        while (i + 2 < raw.size) {
+            matches.add(
+                TerminalSearchMatch(
+                    startCell = raw[i],
+                    endCell = raw[i + 1],
+                    row = raw[i + 2],
+                )
+            )
+            i += 3
+        }
+        return matches
+    }
+
+    suspend fun scrollToSearchRow(row: Int): Int = sessionRepository.scrollViewportToRow(row)
+
     fun onPrimaryMouseClick(x: Float, y: Float) {
         sendPrimaryMouseEvent(TerminalMouseAction.Press, x, y, anyButtonPressed = false, trackLastCell = false)
         sendPrimaryMouseEvent(TerminalMouseAction.Release, x, y, anyButtonPressed = false, trackLastCell = false)
