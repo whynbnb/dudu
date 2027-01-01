@@ -11,7 +11,7 @@
 > Vibe Coding maintained (DeepSeek Flash V4.1 1214 / OpenCode / HITL)
 
 <p align="center">
-  A modern, native Android SSH client powered by libghostty.
+  A native Android SSH client powered by libghostty—built for phones, tablets, and real remote work.
 </p>
 
 <p align="center">
@@ -21,34 +21,25 @@
   <a href="./docs/zh/README.md">中文文档</a>
 </p>
 
+<p align="center">
+  <strong>Forked from <a href="https://github.com/jossephus/chuchu">Chuchu</a> by <a href="https://github.com/jossephus">jossephus</a></strong> · <a href="./LICENSE">MIT licensed</a>
+</p>
+
 ---
 
-**Connect to any host, from anywhere—on your Android phone or tablet.** Dudu speaks
-SSH, Mosh, and Tailscale SSH, with password, key, OpenSSH certificate (including
-detail/expiry inspection), keyboard-interactive auth, encrypted key and PuTTY `.ppk`
-import, host-key fingerprint verification, and chained jump hosts—so even complex
-remote setups are one tap away on small screens and large tablet layouts alike. It also offers quick connect with stored keys
-and recent connections, host multi-select actions plus drag reordering and persistent
-group ordering/collapse state, SFTP browsing and editing with
-multi-select copy/move, a background transfer queue with resume/retry, recursive
-folder upload and conflict handling, streaming/zip downloads, transfer cancel, and
-new files,
-SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts, tmux/zmx/herdr
-session multiplexer auto-attach, terminal
-scrollback search, adjustable scrollback and bell feedback, session transcript
-recording, an English/Simplified Chinese interface, multi-session tabs with
-rename/color/pin, restart restore, tablet terminal/files split and dual-terminal
-split view, IPv4/reconnect tuning, and
-full local backups with optional master-key protection. Settings are searchable,
-command snippets can run in a terminal or in batches across selected hosts,
-clipboard auto-clear and delayed app-lock relocking are configurable, PuTTY `.ppk`
-keys can be imported, hosts can be pinned as home-screen shortcuts, host key
-changes show old/new fingerprint comparison, and notifications expose quick
-actions. Saved secrets are encrypted with Android Keystore, and an optional local
-diagnostic log can be enabled for troubleshooting. It is a fork of
-[Chuchu](https://github.com/jossephus/chuchu) by
-[jossephus](https://github.com/jossephus) and retains the MIT license in
-[LICENSE](./LICENSE).
+**SSH that feels native on Android.** Dudu is a real terminal, not a WebView: libghostty renders every session through JNI, so typing, scrolling, colors, and inline images stay crisp and responsive on both phones and tablets.
+
+### Highlights
+
+- **Connect your way** — SSH, Mosh, and Tailscale SSH with password, key, OpenSSH certificate (detail/expiry view), and keyboard-interactive auth; encrypted key and PuTTY `.ppk` import; chained jump hosts; host-key fingerprint verification; stored-key quick connect, recent connections, and OpenSSH config import.
+- **Sessions that follow you** — tmux/zmx/herdr discovery and auto-attach, per-host reuse-or-new session mode, session switching from the tab manager/command palette, multi-session tabs with rename/color/pin, terminal exit/disconnect detection with reconnect, restart restore, and tablet terminal/files plus dual-terminal split view.
+- **A terminal built for touch** — 400+ Ghostty themes, custom fonts, scrollback search, Kitty inline images, session transcript recording, adjustable scrollback, bell sound/vibration, floating controls, and configurable accessory keys.
+- **SFTP without leaving the shell** — browse, edit, rename, chmod, create files/folders, and multi-select copy/move; background transfer queue with progress, resume, retry, and cancel; recursive folder upload, conflict handling (replace/keep both/skip), streaming downloads, and recursive folder ZIP export.
+- **Hosts and shortcuts** — groups with remembered collapse state, pinned hosts, drag reordering, multi-select batch actions, batch commands across hosts, command snippets, and home-screen host shortcuts.
+- **Network tooling** — local/remote port forwarding and SOCKS5 dynamic forwarding.
+- **Security by default** — Android Keystore encryption for saved passwords/private keys/passphrases, app-lock with delayed relocking, bounded clipboard history with auto-clear, known-hosts management with old/new fingerprint comparison, and opt-in, local-only diagnostic logging with share from error screens.
+- **Backup and restore** — full local backup of hosts, port forwards, SSH keys, settings, known hosts, and clipboard history, with optional master-key encryption.
+- **Phone and tablet, both first-class** — responsive layouts with tablet two-pane settings and terminal/files or dual-terminal splits, plus searchable settings, notification quick actions, IPv4/reconnect tuning, dark/light/system themes, and an English/Simplified Chinese UI.
 
 ## Screenshots
 
