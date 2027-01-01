@@ -11,6 +11,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,12 +62,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.model.label
 import me.whynbnb.dudu.plugin.PluginManager
@@ -75,6 +80,7 @@ import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
 import me.whynbnb.dudu.ui.components.DuduDialog
+import me.whynbnb.dudu.ui.components.DuduSegmentedControl
 import me.whynbnb.dudu.ui.components.DuduIcon
 import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduIcon as Icon
@@ -89,6 +95,7 @@ import me.whynbnb.dudu.ui.theme.DuduTypography
 fun ServerListScreen(
     hosts: List<HostProfile>,
     recentHosts: List<HostProfile> = emptyList(),
+    keys: List<SshKey> = emptyList(),
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddServer: () -> Unit,
@@ -97,8 +104,13 @@ fun ServerListScreen(
     onEditServer: (Long) -> Unit,
     onCopyServer: (Long) -> Unit,
     onConnectServer: (Long) -> Unit,
-    onQuickConnect: suspend (host: String, port: Int, username: String, password: String) -> Long? =
-        { _, _, _, _ -> null },
+    onQuickConnect: suspend (
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        keyId: Long?,
+    ) -> Long? = { _, _, _, _, _ -> null },
     onDeleteServer: (Long) -> Unit,
     onDeleteServers: (Collection<Long>) -> Unit = { ids -> ids.forEach(onDeleteServer) },
     onTogglePin: (Long, Boolean) -> Unit = { _, _ -> },
@@ -568,11 +580,12 @@ fun ServerListScreen(
 
         if (showQuickConnect) {
             QuickConnectDialog(
+                keys = keys,
                 onDismiss = { showQuickConnect = false },
-                onConnect = { host, port, username, password ->
+                onConnect = { host, port, username, password, keyId ->
                     showQuickConnect = false
                     scope.launch {
-                        val id = onQuickConnect(host, port, username, password)
+                        val id = onQuickConnect(host, port, username, password, keyId)
                         if (id != null) connectHostWithPermission(id)
                     }
                 },
@@ -735,8 +748,9 @@ private fun RecentConnectionsRow(
 
 @Composable
 private fun QuickConnectDialog(
+    keys: List<SshKey>,
     onDismiss: () -> Unit,
-    onConnect: (host: String, port: Int, username: String, password: String) -> Unit,
+    onConnect: (host: String, port: Int, username: String, password: String, keyId: Long?) -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -744,12 +758,27 @@ private fun QuickConnectDialog(
     var port by remember { mutableStateOf("22") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var useKey by remember { mutableStateOf(false) }
+    var selectedKeyId by remember { mutableStateOf(keys.firstOrNull()?.id) }
+    var showKeyPicker by remember { mutableStateOf(false) }
+    val selectedKey = keys.firstOrNull { it.id == selectedKeyId }
     val parsedPort = port.toIntOrNull() ?: 22
-    val canConnect = host.isNotBlank() && username.isNotBlank()
+    val canConnect =
+        host.isNotBlank() && username.isNotBlank() && (!useKey || selectedKey != null)
     DuduDialog(
         title = stringResource(R.string.quick_connect_title),
         confirmLabel = stringResource(R.string.action_connect),
-        onConfirm = { onConnect(host, parsedPort, username, password) },
+        onConfirm = {
+            if (canConnect) {
+                onConnect(
+                    host,
+                    parsedPort,
+                    username,
+                    password,
+                    if (useKey) selectedKey?.id else null,
+                )
+            }
+        },
         onDismiss = onDismiss,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -786,15 +815,89 @@ private fun QuickConnectDialog(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
-            DuduTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = stringResource(R.string.field_password),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                autoFocus = false,
-                visualTransformation = PasswordVisualTransformation(),
-            )
+            if (keys.isNotEmpty()) {
+                DuduSegmentedControl(
+                    options = listOf(false, true),
+                    labels =
+                        mapOf(
+                            false to stringResource(R.string.auth_password),
+                            true to stringResource(R.string.quick_connect_use_key),
+                        ),
+                    selected = useKey,
+                    onSelect = { useKey = it },
+                )
+            }
+            if (useKey) {
+                Box {
+                    DuduButton(
+                        onClick = { showKeyPicker = true },
+                        variant = DuduButtonVariant.Outlined,
+                        bracketed = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        DuduText(
+                            selectedKey?.name ?: stringResource(R.string.quick_connect_choose_key),
+                            style = typography.label,
+                            color = if (selectedKey != null) colors.textPrimary else colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (showKeyPicker) {
+                        Popup(
+                            onDismissRequest = { showKeyPicker = false },
+                            properties = PopupProperties(focusable = true),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .heightIn(max = 220.dp)
+                                    .clip(DuduShapes.medium)
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.border, DuduShapes.medium)
+                                    .padding(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                keys.forEach { key ->
+                                    val isSelected = key.id == selectedKeyId
+                                    DuduButton(
+                                        onClick = {
+                                            selectedKeyId = key.id
+                                            showKeyPicker = false
+                                        },
+                                        variant =
+                                            if (isSelected) DuduButtonVariant.Filled
+                                            else DuduButtonVariant.Ghost,
+                                        bracketed = true,
+                                        contentPadding =
+                                            PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        DuduText(
+                                            text =
+                                                if (key.certificateOpenSsh.isNotBlank()) {
+                                                    "${key.name} · cert"
+                                                } else key.name,
+                                            style = typography.label,
+                                            color =
+                                                if (isSelected) colors.onAccent
+                                                else colors.textPrimary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                DuduTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = stringResource(R.string.field_password),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    autoFocus = false,
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+            }
         }
     }
 }

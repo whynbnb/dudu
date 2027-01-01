@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.RecentConnectionRepository
+import me.whynbnb.dudu.data.repository.SshKeyRepository
+import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,11 @@ class ServerListViewModel(
     private val db = AppDatabase.getInstance(application)
     private val hostRepository = HostRepository(db.hostProfileDao())
     private val recentRepository = RecentConnectionRepository.getInstance(application)
+    private val sshKeyRepository = SshKeyRepository(db.sshKeyDao())
+
+    val keys: StateFlow<List<SshKey>> =
+        sshKeyRepository.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val searchQuery = MutableStateFlow("")
 
@@ -104,6 +111,7 @@ class ServerListViewModel(
         port: Int,
         username: String,
         password: String,
+        keyId: Long? = null,
     ): Long? {
         val trimmedHost = host.trim()
         val trimmedUser = username.trim()
@@ -115,7 +123,8 @@ class ServerListViewModel(
                 it.host.equals(trimmedHost, ignoreCase = true) &&
                     it.port == safePort &&
                     it.username == trimmedUser &&
-                    it.transport == me.whynbnb.dudu.model.Transport.SSH
+                    it.transport == me.whynbnb.dudu.model.Transport.SSH &&
+                    (keyId == null || it.keyId == keyId)
             }
         if (existing != null) return existing.id
         val takenNames = allHosts.mapTo(HashSet()) { it.name }
@@ -126,6 +135,8 @@ class ServerListViewModel(
             candidate = "$baseName ($suffix)"
             suffix += 1
         }
+        val selectedKey = keyId?.let { sshKeyRepository.getById(it) }
+        val usesKey = selectedKey != null
         val id =
             hostRepository.upsert(
                 HostProfile(
@@ -133,8 +144,15 @@ class ServerListViewModel(
                     host = trimmedHost,
                     port = safePort,
                     username = trimmedUser,
-                    password = password,
-                    authMethod = AuthMethod.Password,
+                    password = if (usesKey) "" else password,
+                    keyId = selectedKey?.id,
+                    keyPassphrase = selectedKey?.passphrase.orEmpty(),
+                    authMethod =
+                        when {
+                            !usesKey -> AuthMethod.Password
+                            selectedKey.passphrase.isNotBlank() -> AuthMethod.KeyWithPassphrase
+                            else -> AuthMethod.Key
+                        },
                 )
             )
         recentRepository.record(id)

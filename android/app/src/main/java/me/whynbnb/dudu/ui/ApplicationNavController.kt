@@ -102,10 +102,12 @@ fun ApplicationNavController() {
             val sessionPickerStyle by settingsRepo.sessionPickerStyle.collectAsStateWithLifecycle()
             val hosts by vm.hosts.collectAsStateWithLifecycle()
             val recentHosts by vm.recentHosts.collectAsStateWithLifecycle()
+            val keys by vm.keys.collectAsStateWithLifecycle()
             val searchQuery by vm.search.collectAsStateWithLifecycle()
             ServerListScreen(
                 hosts = hosts,
                 recentHosts = recentHosts,
+                keys = keys,
                 searchQuery = searchQuery,
                 onSearchChange = vm::updateSearchQuery,
                 onAddServer = { navController.navigate("servers/add") },

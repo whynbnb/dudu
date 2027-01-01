@@ -714,4 +714,6 @@
     <string name="settings_ipv4_only_hint">Use IPv4 addresses for SSH connections and jump hosts</string>
     <string name="settings_reconnect_attempts">Auto-reconnect attempts</string>
     <string name="settings_reconnect_attempts_hint">How many times auto-reconnect tries before giving up</string>
+    <string name="quick_connect_use_key">Stored key</string>
+    <string name="quick_connect_choose_key">Choose key</string>
 </resources>
