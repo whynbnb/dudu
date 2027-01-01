@@ -6,19 +6,19 @@ A modern, native Android SSH client powered by libghostty.
 
 ## Features
 
-- SSH, Mosh, and Tailscale SSH with password, key, OpenSSH certificate (with detail/expiry view), and keyboard-interactive auth, encrypted key import, and chained jump hosts
-- Host organization with groups, pinned hosts, drag reordering, reorderable groups with remembered collapse state, multi-select batch actions, SFTP-style editing, quick connect with stored keys and recent connections, and OpenSSH config import
+- SSH, Mosh, and Tailscale SSH with password, key, OpenSSH certificate (with detail/expiry view), and keyboard-interactive auth, encrypted key import, unencrypted PuTTY .ppk import, and chained jump hosts
+- Host organization with groups, pinned hosts, drag reordering, reorderable groups with remembered collapse state, multi-select batch actions, batch command execution across selected hosts, home-screen host shortcuts, SFTP-style editing, quick connect with stored keys and recent connections, and OpenSSH config import
 - Native terminal renderer using libghostty via JNI
 - Kitty image protocol for inline images
 - 400+ Ghostty themes and custom terminal fonts
-- Terminal scrollback search, open-link action for selected URLs, session transcript recording/share, adjustable scrollback size and bell sound/vibration, floating controls, and configurable accessory keys
+- Terminal scrollback search, open-link action for selected URLs, command snippets, session transcript recording/share, adjustable scrollback size and bell sound/vibration, floating controls, and configurable accessory keys
 - Material-inspired interface with dark/light/system themes and an English/Simplified Chinese language switch
 - Responsive settings: two-pane sidebar on tablets and two-layer category tabs on phones; appearance holds theme and language, while terminal display holds the theme preview, terminal font, font size, and input options
 - Multi-session tabs with rename/color/pin, a responsive tab strip/dropdown (including home and settings shortcuts), command palette, terminal exit/disconnect detection with reconnect, tab restore after restart, and side-by-side terminal/files and dual-terminal split views on tablets
 - Bounded clipboard history recallable from the clipboard panel
 - SFTP file browser with a background transfer queue, queued progress/retry/cancel, resumable upload/download, recursive folder upload, conflict handling (replace/keep both/skip), streaming download, recursive folder ZIP export, rename, new folder/file, text editing, delete, permissions, and multi-select copy/move
 - Local and remote port forwarding plus SOCKS5 dynamic forwarding
-- Known hosts management and import, OpenSSH config import, IPv4-only and reconnect-attempt tuning, Android Keystore encryption for saved passwords/private keys/passphrases, and opt-in diagnostic logging with share from error screens
+- Searchable settings, known hosts management and import with old/new host-key fingerprint comparison, OpenSSH config import, IPv4-only and reconnect-attempt tuning, delayed app-lock relocking, clipboard auto-clear, Android Keystore encryption for saved passwords/private keys/passphrases, opt-in diagnostic logging with share from error screens, and notification quick actions
 - Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption; optional local diagnostic logging with share/clear
 
 ## Stack

@@ -49,6 +49,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.service.clipboard.ClipboardAutoClear
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduDialog
@@ -1592,11 +1593,10 @@ internal fun TerminalFilesPane(
                 vm.selectConnectionTab(ConnectionTab.Terminal)
             },
             onCopyPath = { path ->
-                clipboard?.setPrimaryClip(
-                    ClipData.newPlainText(
-                        context.getString(R.string.terminal_clipboard_path_label),
-                        path,
-                    )
+                ClipboardAutoClear.setPrimaryClip(
+                    context,
+                    context.getString(R.string.terminal_clipboard_path_label),
+                    path,
                 )
                 ClipboardHistoryRepository.getInstance(context).record(path)
                 Toast.makeText(

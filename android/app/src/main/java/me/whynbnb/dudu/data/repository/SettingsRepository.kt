@@ -12,6 +12,8 @@ import me.whynbnb.dudu.ui.theme.AppLanguage
 import me.whynbnb.dudu.ui.theme.DuduFontOption
 import me.whynbnb.dudu.ui.theme.ThemeMode
 import me.whynbnb.dudu.ui.terminal.TerminalCustomActionStore
+import me.whynbnb.dudu.ui.terminal.CommandSnippet
+import me.whynbnb.dudu.ui.terminal.CommandSnippetStore
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +47,9 @@ class SettingsRepository(context: Context) {
 
     private val _terminalCustomKeyGroups = MutableStateFlow(loadTerminalCustomKeyGroups())
     val terminalCustomKeyGroups: StateFlow<List<TerminalCustomKeyGroup>> = _terminalCustomKeyGroups.asStateFlow()
+
+    private val _commandSnippets = MutableStateFlow(loadCommandSnippets())
+    val commandSnippets: StateFlow<List<CommandSnippet>> = _commandSnippets.asStateFlow()
 
     private val _showCustomActionsFab = MutableStateFlow(prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true))
     val showCustomActionsFab: StateFlow<Boolean> = _showCustomActionsFab.asStateFlow()
@@ -92,6 +97,10 @@ class SettingsRepository(context: Context) {
     private val _appLockEnabled = MutableStateFlow(prefs.getBoolean(KEY_APP_LOCK_ENABLED, false))
     val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
 
+    private val _appLockDelaySeconds =
+        MutableStateFlow(prefs.getInt(KEY_APP_LOCK_DELAY_SECONDS, DEFAULT_APP_LOCK_DELAY_SECONDS))
+    val appLockDelaySeconds: StateFlow<Int> = _appLockDelaySeconds.asStateFlow()
+
     private val _requireAuthOnConnect = MutableStateFlow(prefs.getBoolean(KEY_REQUIRE_AUTH_ON_CONNECT, false))
     val requireAuthOnConnect: StateFlow<Boolean> = _requireAuthOnConnect.asStateFlow()
 
@@ -119,6 +128,13 @@ class SettingsRepository(context: Context) {
     private val _clipboardHistoryEnabled =
         MutableStateFlow(prefs.getBoolean(KEY_CLIPBOARD_HISTORY_ENABLED, true))
     val clipboardHistoryEnabled: StateFlow<Boolean> = _clipboardHistoryEnabled.asStateFlow()
+
+    private val _clipboardAutoClearSeconds =
+        MutableStateFlow(
+            prefs.getInt(KEY_CLIPBOARD_AUTO_CLEAR_SECONDS, DEFAULT_CLIPBOARD_AUTO_CLEAR_SECONDS)
+                .coerceIn(0, 3600)
+        )
+    val clipboardAutoClearSeconds: StateFlow<Int> = _clipboardAutoClearSeconds.asStateFlow()
 
     private val _autoReconnectEnabled =
         MutableStateFlow(prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false))
@@ -186,6 +202,7 @@ class SettingsRepository(context: Context) {
         _fontName.value = normalizeFontId(prefs.getString(KEY_FONT, DEFAULT_FONT))
         _accessoryLayoutIds.value = loadAccessoryLayoutIds()
         _terminalCustomKeyGroups.value = loadTerminalCustomKeyGroups()
+        _commandSnippets.value = loadCommandSnippets()
         _showCustomActionsFab.value = prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true)
         _floatingToolboxEnabled.value = prefs.getBoolean(KEY_FLOATING_TOOLBOX_ENABLED, true)
         _floatingControlsMode.value = prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true)
@@ -202,6 +219,8 @@ class SettingsRepository(context: Context) {
         _accessoryOneShotModifiers.value =
             prefs.getBoolean(KEY_ACCESSORY_ONE_SHOT_MODIFIERS, false)
         _appLockEnabled.value = prefs.getBoolean(KEY_APP_LOCK_ENABLED, false)
+        _appLockDelaySeconds.value =
+            prefs.getInt(KEY_APP_LOCK_DELAY_SECONDS, DEFAULT_APP_LOCK_DELAY_SECONDS)
         _requireAuthOnConnect.value = prefs.getBoolean(KEY_REQUIRE_AUTH_ON_CONNECT, false)
         _localShellEnabled.value = prefs.getBoolean(KEY_LOCAL_SHELL_ENABLED, true)
         _keepScreenAwake.value = prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)
@@ -212,6 +231,9 @@ class SettingsRepository(context: Context) {
             prefs.getBoolean(KEY_REMOTE_CLIPBOARD_WRITE_ENABLED, false)
         _disableAutocorrect.value = prefs.getBoolean(KEY_DISABLE_AUTOCORRECT, false)
         _clipboardHistoryEnabled.value = prefs.getBoolean(KEY_CLIPBOARD_HISTORY_ENABLED, true)
+        _clipboardAutoClearSeconds.value =
+            prefs.getInt(KEY_CLIPBOARD_AUTO_CLEAR_SECONDS, DEFAULT_CLIPBOARD_AUTO_CLEAR_SECONDS)
+                .coerceIn(0, 3600)
         _autoReconnectEnabled.value = prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false)
         _restoreTabsEnabled.value = prefs.getBoolean(KEY_RESTORE_TABS_ENABLED, true)
         _terminalTabMode.value = parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name))
@@ -264,6 +286,12 @@ class SettingsRepository(context: Context) {
         val normalized = TerminalAccessoryLayoutStore.normalizeIds(ids)
         prefs.edit().putString(KEY_ACCESSORY_LAYOUT, normalized.joinToString(separator = ",")).apply()
         _accessoryLayoutIds.value = normalized
+    }
+
+    fun setCommandSnippets(snippets: List<CommandSnippet>) {
+        val normalized = CommandSnippetStore.normalize(snippets)
+        prefs.edit().putString(KEY_COMMAND_SNIPPETS, CommandSnippetStore.serialize(normalized)).apply()
+        _commandSnippets.value = normalized
     }
 
     fun setTerminalCustomKeyGroups(groups: List<TerminalCustomKeyGroup>) {
@@ -345,6 +373,12 @@ class SettingsRepository(context: Context) {
         _appLockEnabled.value = enabled
     }
 
+    fun setAppLockDelaySeconds(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 3600)
+        prefs.edit().putInt(KEY_APP_LOCK_DELAY_SECONDS, clamped).apply()
+        _appLockDelaySeconds.value = clamped
+    }
+
     fun setRequireAuthOnConnect(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_REQUIRE_AUTH_ON_CONNECT, enabled).apply()
         _requireAuthOnConnect.value = enabled
@@ -388,6 +422,12 @@ class SettingsRepository(context: Context) {
     fun setClipboardHistoryEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_CLIPBOARD_HISTORY_ENABLED, enabled).apply()
         _clipboardHistoryEnabled.value = enabled
+    }
+
+    fun setClipboardAutoClearSeconds(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 3600)
+        prefs.edit().putInt(KEY_CLIPBOARD_AUTO_CLEAR_SECONDS, clamped).apply()
+        _clipboardAutoClearSeconds.value = clamped
     }
 
     fun setAutoReconnectEnabled(enabled: Boolean) {
@@ -474,6 +514,9 @@ class SettingsRepository(context: Context) {
         )
     }
 
+    private fun loadCommandSnippets(): List<CommandSnippet> =
+        CommandSnippetStore.parse(prefs.getString(KEY_COMMAND_SNIPPETS, null))
+
     private fun loadTerminalCustomKeyGroups(): List<TerminalCustomKeyGroup> {
         val stored = prefs.getString(KEY_TERMINAL_CUSTOM_ACTIONS, null)
         return TerminalCustomActionStore.parse(stored)
@@ -521,6 +564,9 @@ class SettingsRepository(context: Context) {
         private const val KEY_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled"
         private const val KEY_IPV4_ONLY = "ipv4_only"
         private const val KEY_RECONNECT_MAX_ATTEMPTS = "reconnect_max_attempts"
+        private const val KEY_APP_LOCK_DELAY_SECONDS = "app_lock_delay_seconds"
+        private const val KEY_CLIPBOARD_AUTO_CLEAR_SECONDS = "clipboard_auto_clear_seconds"
+        private const val KEY_COMMAND_SNIPPETS = "command_snippets"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"
@@ -542,6 +588,8 @@ class SettingsRepository(context: Context) {
         const val MIN_TERMINAL_SCROLLBACK_LINES = 200
         const val MAX_TERMINAL_SCROLLBACK_LINES = 10000
         const val DEFAULT_RECONNECT_MAX_ATTEMPTS = 8
+        const val DEFAULT_APP_LOCK_DELAY_SECONDS = 0
+        const val DEFAULT_CLIPBOARD_AUTO_CLEAR_SECONDS = 0
 
         fun readLanguage(context: Context): String {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

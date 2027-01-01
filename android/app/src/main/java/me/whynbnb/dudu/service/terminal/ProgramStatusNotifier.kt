@@ -33,6 +33,18 @@ class ProgramStatusNotifier(private val context: Context) {
             )
         val icon = ProgramIcons.forName(status.app)
         val text = describe(status)
+        val dismissIntent =
+            Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_DISMISS_PROGRAM
+                putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId(tabId))
+            }
+        val dismissPending =
+            PendingIntent.getBroadcast(
+                context,
+                notificationId(tabId),
+                dismissIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(icon?.drawable ?: R.drawable.ic_notification)
@@ -43,6 +55,8 @@ class ProgramStatusNotifier(private val context: Context) {
                 .setAutoCancel(true)
                 .setCategory(if (status.state == ProgramState.Error) NotificationCompat.CATEGORY_ERROR else NotificationCompat.CATEGORY_STATUS)
                 .setContentIntent(tap)
+                .addAction(0, context.getString(R.string.notification_action_open), tap)
+                .addAction(0, context.getString(R.string.notification_action_dismiss), dismissPending)
                 .build()
         runCatching { manager.notify(notificationId(tabId), notification) }
     }

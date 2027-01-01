@@ -5,21 +5,33 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.RecentConnectionRepository
 import me.whynbnb.dudu.data.repository.ServerListPreferences
+import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
+import me.whynbnb.dudu.service.ssh.BatchCommandOutcome
+import me.whynbnb.dudu.service.ssh.BatchCommandRunner
+import me.whynbnb.dudu.service.ssh.SshJumpHost
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ServerListViewModel(
     application: Application,
@@ -29,10 +41,15 @@ class ServerListViewModel(
     private val recentRepository = RecentConnectionRepository.getInstance(application)
     private val sshKeyRepository = SshKeyRepository(db.sshKeyDao())
     private val serverListPreferences = ServerListPreferences(application)
+    private val settingsRepository = SettingsRepository.getInstance(application)
 
     val hostOrders: StateFlow<Map<String, List<Long>>> = serverListPreferences.hostOrders
     val groupOrder: StateFlow<List<String>> = serverListPreferences.groupOrder
     val collapsedGroups: StateFlow<Set<String>> = serverListPreferences.collapsedGroups
+
+    private val _batchRun = MutableStateFlow<BatchCommandRunState?>(null)
+    val batchRun: StateFlow<BatchCommandRunState?> = _batchRun.asStateFlow()
+    private var batchJob: Job? = null
 
     val keys: StateFlow<List<SshKey>> =
         sshKeyRepository.observeAll()
@@ -120,6 +137,109 @@ class ServerListViewModel(
         }
     }
 
+    fun startBatchCommand(hostIds: Collection<Long>, command: String) {
+        val trimmed = command.trim()
+        if (trimmed.isEmpty() || hostIds.isEmpty()) return
+        batchJob?.cancel()
+        val app = getApplication<Application>()
+        batchJob =
+            viewModelScope.launch {
+                val hosts = hostIds.mapNotNull { hostRepository.getById(it) }
+                if (hosts.isEmpty()) return@launch
+                _batchRun.value =
+                    BatchCommandRunState(
+                        command = trimmed,
+                        results =
+                            hosts.map {
+                                BatchCommandHostResult(
+                                    hostId = it.id,
+                                    hostName = it.name,
+                                    status = BatchCommandStatus.Pending,
+                                )
+                            },
+                        isRunning = true,
+                    )
+                val ipv4Only = settingsRepository.ipv4Only.value
+                hosts.forEachIndexed { index, host ->
+                    updateBatchResult(index) { it.copy(status = BatchCommandStatus.Running) }
+                    val outcome =
+                        if (
+                            host.transport == Transport.Plugin ||
+                                host.transport == Transport.LocalShell
+                        ) {
+                            BatchCommandOutcome(
+                                exitCode = null,
+                                output = "",
+                                error = app.getString(R.string.batch_command_unsupported),
+                            )
+                        } else {
+                            withContext(Dispatchers.IO) {
+                                val key = host.keyId?.let { sshKeyRepository.getById(it) }
+                                val jump = resolveBatchJumpHost(host)
+                                BatchCommandRunner.run(
+                                    context = app,
+                                    host = host,
+                                    key = key,
+                                    jumpHost = jump,
+                                    command = trimmed,
+                                    ipv4Only = ipv4Only,
+                                )
+                            }
+                        }
+                    val failed = outcome.error != null || (outcome.exitCode ?: 0) != 0
+                    updateBatchResult(index) { item ->
+                        item.copy(
+                            status =
+                                if (failed) BatchCommandStatus.Failed
+                                else BatchCommandStatus.Done,
+                            exitCode = outcome.exitCode,
+                            output = outcome.output,
+                            error = outcome.error,
+                        )
+                    }
+                }
+                _batchRun.update { it?.copy(isRunning = false) }
+            }
+    }
+
+    fun clearBatchCommand() {
+        batchJob?.cancel()
+        batchJob = null
+        _batchRun.value = null
+    }
+
+    private fun updateBatchResult(
+        index: Int,
+        transform: (BatchCommandHostResult) -> BatchCommandHostResult,
+    ) {
+        _batchRun.update { state ->
+            state?.copy(
+                results =
+                    state.results.mapIndexed { i, item ->
+                        if (i == index) transform(item) else item
+                    }
+            )
+        }
+    }
+
+    private suspend fun resolveBatchJumpHost(host: HostProfile): SshJumpHost? {
+        val chain = mutableListOf<HostProfile>()
+        val visited = mutableSetOf(host.id)
+        var nextId = host.jumpHostId
+        while (nextId != null && visited.add(nextId) && chain.size < 8) {
+            val jump = hostRepository.getById(nextId) ?: break
+            chain.add(jump)
+            nextId = jump.jumpHostId
+        }
+        if (chain.isEmpty()) return null
+        var resolved: SshJumpHost? = null
+        for (profile in chain.asReversed()) {
+            val key = profile.keyId?.let { sshKeyRepository.getById(it) }
+            resolved = SshJumpHost.fromHostProfile(profile, key, resolved)
+        }
+        return resolved
+    }
+
     /**
      * Connects to an ad-hoc host. Matching saved hosts are reused; otherwise the
      * profile is saved with a derived name so the terminal can load its config.
@@ -196,3 +316,26 @@ class ServerListViewModel(
             }
     }
 }
+
+
+enum class BatchCommandStatus {
+    Pending,
+    Running,
+    Done,
+    Failed,
+}
+
+data class BatchCommandHostResult(
+    val hostId: Long,
+    val hostName: String,
+    val status: BatchCommandStatus,
+    val exitCode: Int? = null,
+    val output: String = "",
+    val error: String? = null,
+)
+
+data class BatchCommandRunState(
+    val command: String,
+    val results: List<BatchCommandHostResult>,
+    val isRunning: Boolean,
+)

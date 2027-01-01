@@ -2,6 +2,7 @@ package me.whynbnb.dudu.ui
 
 import android.app.Application
 import android.net.Uri
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,7 +26,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
@@ -44,6 +47,8 @@ import me.whynbnb.dudu.ui.screens.Terminal.TerminalScreen
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalViewModel
 import me.whynbnb.dudu.ui.security.VerificationResult
 import me.whynbnb.dudu.ui.security.requireUserVerification
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ApplicationNavController() {
@@ -54,17 +59,43 @@ fun ApplicationNavController() {
     var appUnlocked by rememberSaveable { mutableStateOf(false) }
     var unlockPromptRequested by rememberSaveable { mutableStateOf(false) }
     var appLockBlockedUntilToggle by rememberSaveable { mutableStateOf(false) }
+    var backgroundedAtElapsed by remember { mutableStateOf(0L) }
+    val lockPrefs = remember(application) { SettingsRepository.getInstance(application) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { source, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                val isConfigChange =
-                    (source as? android.app.Activity)?.isChangingConfigurations == true
-                if (!isConfigChange) {
-                    appUnlocked = false
-                    unlockPromptRequested = false
-                    appLockBlockedUntilToggle = false
+            val isConfigChange =
+                (source as? android.app.Activity)?.isChangingConfigurations == true
+            if (isConfigChange) return@LifecycleEventObserver
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    backgroundedAtElapsed = SystemClock.elapsedRealtime()
+                    if (
+                        lockPrefs.appLockEnabled.value &&
+                            lockPrefs.appLockDelaySeconds.value <= 0
+                    ) {
+                        appUnlocked = false
+                        unlockPromptRequested = false
+                        appLockBlockedUntilToggle = false
+                    }
                 }
+                Lifecycle.Event.ON_START -> {
+                    val since = backgroundedAtElapsed
+                    if (
+                        since > 0L &&
+                            appUnlocked &&
+                            lockPrefs.appLockEnabled.value
+                    ) {
+                        val delayMs = lockPrefs.appLockDelaySeconds.value * 1000L
+                        if (SystemClock.elapsedRealtime() - since >= delayMs) {
+                            appUnlocked = false
+                            unlockPromptRequested = false
+                            appLockBlockedUntilToggle = false
+                        }
+                    }
+                    backgroundedAtElapsed = 0L
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -90,6 +121,37 @@ fun ApplicationNavController() {
             }
         }
     }
+    val pendingQuickAction by AppQuickActionStore.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingQuickAction) {
+        val action = pendingQuickAction as? AppQuickAction.OpenHost ?: return@LaunchedEffect
+        AppQuickActionStore.consume(action)
+        val host =
+            withContext(Dispatchers.IO) {
+                HostRepository(AppDatabase.getInstance(application).hostProfileDao())
+                    .getById(action.hostId)
+            } ?: return@LaunchedEffect
+        val settings = SettingsRepository.getInstance(application)
+        val mustVerify = settings.requireAuthOnConnect.value || host.requireAuthOnConnect
+        val route =
+            if (host.opensSessionBrowser(settings.sessionPickerStyle.value, PluginManager.getInstance(application))) {
+                "sessions/${host.id}"
+            } else {
+                "terminal/${host.id}"
+            }
+        if (!mustVerify) {
+            navController.navigate(route)
+        } else {
+            requireUserVerification(
+                context = context,
+                title = context.getString(R.string.verification_connect_title),
+                subtitle = context.getString(R.string.verification_connect_subtitle),
+            ) { result ->
+                if (result == VerificationResult.Success) {
+                    navController.navigate(route)
+                }
+            }
+        }
+    }
 
     NavHost(navController = navController, startDestination = "servers") {
         composable("servers") {
@@ -106,6 +168,8 @@ fun ApplicationNavController() {
             val hostOrders by vm.hostOrders.collectAsStateWithLifecycle()
             val groupOrder by vm.groupOrder.collectAsStateWithLifecycle()
             val collapsedGroups by vm.collapsedGroups.collectAsStateWithLifecycle()
+            val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
+            val batchRun by vm.batchRun.collectAsStateWithLifecycle()
             val searchQuery by vm.search.collectAsStateWithLifecycle()
             ServerListScreen(
                 hosts = hosts,
@@ -165,6 +229,10 @@ fun ApplicationNavController() {
                 onReorderHosts = vm::reorderHosts,
                 onSetGroupOrder = vm::setGroupOrder,
                 onSetGroupCollapsed = vm::setGroupCollapsed,
+                commandSnippets = commandSnippets,
+                batchRun = batchRun,
+                onRunBatchCommand = vm::startBatchCommand,
+                onClearBatchCommand = vm::clearBatchCommand,
                 onOpenSettings = { navController.navigate("settings") },
             )
         }
@@ -178,6 +246,10 @@ fun ApplicationNavController() {
             val language by settingsRepo.language.collectAsStateWithLifecycle()
             val fontName by settingsRepo.fontName.collectAsStateWithLifecycle()
             val appLockEnabled by settingsRepo.appLockEnabled.collectAsStateWithLifecycle()
+            val appLockDelaySeconds by
+                settingsRepo.appLockDelaySeconds.collectAsStateWithLifecycle()
+            val clipboardAutoClearSeconds by
+                settingsRepo.clipboardAutoClearSeconds.collectAsStateWithLifecycle()
             val requireAuthOnConnect by
                 settingsRepo.requireAuthOnConnect.collectAsStateWithLifecycle()
             val accessoryLayoutIds by settingsRepo.accessoryLayoutIds.collectAsStateWithLifecycle()
@@ -198,6 +270,7 @@ fun ApplicationNavController() {
             val showCustomActionsFab by
                 settingsRepo.showCustomActionsFab.collectAsStateWithLifecycle()
             val builtinShortcuts by settingsRepo.builtinShortcuts.collectAsStateWithLifecycle()
+            val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
             val tabMode by settingsRepo.terminalTabMode.collectAsStateWithLifecycle()
             val sessionPickerStyle by settingsRepo.sessionPickerStyle.collectAsStateWithLifecycle()
             val localShellEnabled by settingsRepo.localShellEnabled.collectAsStateWithLifecycle()
@@ -228,6 +301,8 @@ fun ApplicationNavController() {
                 currentTheme = themeName,
                 currentFont = fontName,
                 appLockEnabled = appLockEnabled,
+                appLockDelaySeconds = appLockDelaySeconds,
+                onAppLockDelaySecondsChanged = settingsRepo::setAppLockDelaySeconds,
                 requireAuthOnConnect = requireAuthOnConnect,
                 localShellEnabled = localShellEnabled,
                 keepScreenAwake = keepScreenAwake,
@@ -237,6 +312,8 @@ fun ApplicationNavController() {
                 disableAutocorrect = disableAutocorrect,
                 remoteClipboardWriteEnabled = remoteClipboardWriteEnabled,
                 clipboardHistoryEnabled = clipboardHistoryEnabled,
+                clipboardAutoClearSeconds = clipboardAutoClearSeconds,
+                onClipboardAutoClearSecondsChanged = settingsRepo::setClipboardAutoClearSeconds,
                 autoReconnect = autoReconnect,
                 restoreTabsEnabled = restoreTabsEnabled,
                 onRestoreTabsEnabledChanged = settingsRepo::setRestoreTabsEnabled,
@@ -259,6 +336,8 @@ fun ApplicationNavController() {
                 onShowCustomActionsFabChanged = settingsRepo::setShowCustomActionsFab,
                 builtinShortcuts = builtinShortcuts,
                 onBuiltinShortcutsChanged = settingsRepo::setBuiltinShortcuts,
+                commandSnippets = commandSnippets,
+                onCommandSnippetsChanged = settingsRepo::setCommandSnippets,
                 currentTabMode = tabMode,
                 onTabModeChanged = settingsRepo::setTerminalTabMode,
                 currentSessionPickerStyle = sessionPickerStyle,

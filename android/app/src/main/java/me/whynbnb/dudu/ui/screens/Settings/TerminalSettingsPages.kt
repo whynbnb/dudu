@@ -341,6 +341,8 @@ internal fun TerminalKeysSettingsPage(
     onShowCustomActionsFabChanged: (Boolean) -> Unit,
     builtinShortcuts: Map<String, String>,
     onEditDuduCommands: () -> Unit,
+    commandSnippetCount: Int = 0,
+    onEditCommandSnippets: () -> Unit = {},
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -440,6 +442,27 @@ internal fun TerminalKeysSettingsPage(
     }
 
     SettingsGroup(
+        title = stringResource(R.string.command_snippets_editor_title),
+        description = stringResource(R.string.settings_command_snippets_hint),
+    ) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_command_snippets_title),
+            description =
+                if (commandSnippetCount == 0) {
+                    stringResource(R.string.command_snippets_empty)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_snippets_count,
+                        commandSnippetCount,
+                        commandSnippetCount,
+                    )
+                },
+            actionLabel = stringResource(R.string.action_manage),
+            onAction = onEditCommandSnippets,
+        )
+    }
+
+    SettingsGroup(
         title = stringResource(R.string.settings_dudu_commands),
         description = stringResource(R.string.settings_assign_shortcuts_hint),
     ) {
@@ -491,7 +514,18 @@ internal fun TerminalClipboardSettingsPage(
     onRemoteClipboardWriteEnabledChanged: (Boolean) -> Unit,
     clipboardHistoryEnabled: Boolean,
     onClipboardHistoryEnabledChanged: (Boolean) -> Unit,
+    clipboardAutoClearSeconds: Int = 0,
+    onClipboardAutoClearSecondsChanged: (Int) -> Unit = {},
 ) {
+    val clearOptions = remember { listOf(0, 15, 30, 60, 120) }
+    val clearLabels =
+        mapOf(
+            0 to stringResource(R.string.settings_clipboard_auto_clear_off),
+            15 to "15s",
+            30 to "30s",
+            60 to "1m",
+            120 to "2m",
+        )
     SettingsGroup(title = stringResource(R.string.settings_clipboard_header)) {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_clipboard_history),
@@ -505,5 +539,19 @@ internal fun TerminalClipboardSettingsPage(
             checked = remoteClipboardWriteEnabled,
             onCheckedChange = onRemoteClipboardWriteEnabledChanged,
         )
+        SettingsCustomRow(
+            title = stringResource(R.string.settings_clipboard_auto_clear),
+            description = stringResource(R.string.settings_clipboard_auto_clear_hint),
+        ) {
+            DuduSegmentedControl(
+                options = clearOptions,
+                labels = clearLabels,
+                selected =
+                    clearOptions.minByOrNull {
+                        kotlin.math.abs(it - clipboardAutoClearSeconds)
+                    } ?: 0,
+                onSelect = onClipboardAutoClearSecondsChanged,
+            )
+        }
     }
 }

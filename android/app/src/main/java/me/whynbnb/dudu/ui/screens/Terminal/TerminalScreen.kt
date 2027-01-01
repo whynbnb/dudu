@@ -68,6 +68,8 @@ import me.whynbnb.dudu.ui.terminal.DuduKeyBindings
 import me.whynbnb.dudu.ui.terminal.CustomActionModifier
 import me.whynbnb.dudu.ui.terminal.GhosttyKey
 import me.whynbnb.dudu.ui.screens.Settings.shareDiagnosticLog
+import me.whynbnb.dudu.ui.AppQuickAction
+import me.whynbnb.dudu.ui.AppQuickActionStore
 import me.whynbnb.dudu.ui.terminal.GhosttyKeyAction
 import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
@@ -654,6 +656,18 @@ fun TerminalScreen(
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
+    val pendingQuickAction by AppQuickActionStore.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingQuickAction, activeTabId, filesSupported) {
+        val action = pendingQuickAction as? AppQuickAction.OpenFiles ?: return@LaunchedEffect
+        if (activeTabId == null) return@LaunchedEffect
+        AppQuickActionStore.consume(action)
+        if (filesSupported) {
+            vm.selectConnectionTab(ConnectionTab.Files)
+        } else {
+            showLocalShellFilesUnsupported()
+        }
+    }
+
     LaunchedEffect(filesSupported, selectedTab) {
         if (filesSupported) {
             ui.localShellFilesMessage = null
@@ -800,6 +814,7 @@ fun TerminalScreen(
         }
     }
 
+    BackHandler(enabled = ui.showSnippets) { ui.showSnippets = false }
     BackHandler(enabled = ui.showClipboardHistory) { ui.showClipboardHistory = false }
     BackHandler(enabled = ui.showGlobalTabManager) { ui.showGlobalTabManager = false }
 

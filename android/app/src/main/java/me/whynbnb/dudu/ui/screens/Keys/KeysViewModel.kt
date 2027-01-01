@@ -92,6 +92,16 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
                             getApplication<Application>()
                                 .getString(R.string.keys_error_not_a_private_key)
                         )
+                    ImportResult.PpkEncrypted ->
+                        KeysEvent.ImportFailed(
+                            getApplication<Application>()
+                                .getString(R.string.keys_error_ppk_encrypted)
+                        )
+                    ImportResult.PpkUnsupported ->
+                        KeysEvent.ImportFailed(
+                            getApplication<Application>()
+                                .getString(R.string.keys_error_ppk_unsupported)
+                        )
                 }
             _events.emit(event)
         }

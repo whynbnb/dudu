@@ -35,9 +35,13 @@ scrollback search, adjustable scrollback and bell feedback, session transcript
 recording, an English/Simplified Chinese interface, multi-session tabs with
 rename/color/pin, restart restore, tablet terminal/files split and dual-terminal
 split view, IPv4/reconnect tuning, and
-full local backups with optional master-key protection. Saved secrets are
-encrypted with Android Keystore, and an optional local diagnostic log can be
-enabled for troubleshooting. It is a fork of
+full local backups with optional master-key protection. Settings are searchable,
+command snippets can run in a terminal or in batches across selected hosts,
+clipboard auto-clear and delayed app-lock relocking are configurable, PuTTY `.ppk`
+keys can be imported, hosts can be pinned as home-screen shortcuts, host key
+changes show old/new fingerprint comparison, and notifications expose quick
+actions. Saved secrets are encrypted with Android Keystore, and an optional local
+diagnostic log can be enabled for troubleshooting. It is a fork of
 [Chuchu](https://github.com/jossephus/chuchu) by
 [jossephus](https://github.com/jossephus) and retains the MIT license in
 [LICENSE](./LICENSE).

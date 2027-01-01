@@ -23,7 +23,7 @@
 
 ---
 
-Dudu 支持 SSH、Mosh、Tailscale SSH（密码、密钥/OpenSSH 证书、keyboard-interactive 认证以及多级跳板机）、快速连接（支持已存密钥）与最近连接、主机多选批量操作与拖拽排序/分组排序/折叠状态记忆、SFTP 浏览编辑（多选复制/移动、后台传输队列与断点续传、递归上传文件夹与冲突处理、流式与文件夹 ZIP 下载、取消传输、新建空文件）、SOCKS5 动态端口转发、400+ Ghostty 主题、自定义终端字体、终端历史搜索、可调回滚行数与响铃反馈、终端会话日志录制、中英文界面切换、多会话标签（重命名/颜色/固定、重启恢复、平板终端/文件分屏与双终端分屏）、IPv4/重连次数调节以及带可选主密钥保护的完整本地备份。本地保存的密码和私钥使用 Android Keystore 加密，并可手动开启本地诊断日志方便排查问题。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
+Dudu 支持 SSH、Mosh、Tailscale SSH（密码、密钥/OpenSSH 证书、keyboard-interactive 认证以及多级跳板机）、快速连接（支持已存密钥）与最近连接、主机多选批量操作与拖拽排序/分组排序/折叠状态记忆、SFTP 浏览编辑（多选复制/移动、后台传输队列与断点续传、递归上传文件夹与冲突处理、流式与文件夹 ZIP 下载、取消传输、新建空文件）、SOCKS5 动态端口转发、400+ Ghostty 主题、自定义终端字体、终端历史搜索、可调回滚行数与响铃反馈、终端会话日志录制、中英文界面切换、多会话标签（重命名/颜色/固定、重启恢复、平板终端/文件分屏与双终端分屏）、IPv4/重连次数调节以及带可选主密钥保护的完整本地备份。设置支持搜索，命令片段可在终端或选中的多台主机上批量执行，支持剪贴板自动清理、应用锁延迟重新锁定、PuTTY `.ppk` 密钥导入、主机桌面快捷方式、主机密钥新旧指纹对比以及通知快捷操作。本地保存的密码和私钥使用 Android Keystore 加密，并可手动开启本地诊断日志方便排查问题。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
 
 ## 截图
 

@@ -1,5 +1,6 @@
 package me.whynbnb.dudu.ui.screens.Keys
 
+import me.whynbnb.dudu.service.clipboard.ClipboardAutoClear
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -263,11 +264,10 @@ private fun KeyCard(
             buttonSize = 34.dp,
             iconSize = 18.dp,
             onClick = {
-                clipboard.setPrimaryClip(
-                    ClipData.newPlainText(
-                        context.getString(R.string.add_server_clipboard_label),
-                        key.authPublicKeyOpenSsh(),
-                    )
+                ClipboardAutoClear.setPrimaryClip(
+                    context,
+                    context.getString(R.string.add_server_clipboard_label),
+                    key.authPublicKeyOpenSsh(),
                 )
                 ClipboardHistoryRepository.getInstance(context).record(key.authPublicKeyOpenSsh())
                 Toast.makeText(

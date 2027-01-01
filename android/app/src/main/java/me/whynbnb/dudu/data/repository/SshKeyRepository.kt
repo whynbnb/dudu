@@ -7,6 +7,7 @@ import me.whynbnb.dudu.data.security.encryptSecrets
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.service.ssh.Ed25519KeyGenerator
 import me.whynbnb.dudu.service.ssh.OpenSshCertificate
+import me.whynbnb.dudu.service.ssh.PpkKeyConverter
 import me.whynbnb.dudu.service.ssh.SshKeyImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -50,8 +51,14 @@ class SshKeyRepository(
     }
 
     suspend fun import(nameHint: String, privateKeyPem: String, passphrase: String = ""): ImportResult {
-        val pem = privateKeyPem.trim()
+        var pem = privateKeyPem.trim()
         if (pem.isBlank()) return ImportResult.Blank
+        when (val ppk = PpkKeyConverter.convert(pem)) {
+            is PpkKeyConverter.Result.Converted -> pem = ppk.privateKeyPem
+            PpkKeyConverter.Result.NotPpk -> Unit
+            PpkKeyConverter.Result.Encrypted -> return ImportResult.PpkEncrypted
+            PpkKeyConverter.Result.Unsupported -> return ImportResult.PpkUnsupported
+        }
         if (!pem.contains("PRIVATE KEY")) return ImportResult.NotAPrivateKey
 
         val derived = withContext(Dispatchers.Default) { keyImporter.derivePublicKey(pem) }
@@ -141,6 +148,10 @@ sealed interface ImportResult {
     data object Blank : ImportResult
 
     data object NotAPrivateKey : ImportResult
+
+    data object PpkEncrypted : ImportResult
+
+    data object PpkUnsupported : ImportResult
 }
 
 sealed interface KeyGenerationResult {

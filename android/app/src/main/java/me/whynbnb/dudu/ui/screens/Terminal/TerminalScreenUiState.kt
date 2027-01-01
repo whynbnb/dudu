@@ -22,6 +22,7 @@ internal class TerminalScreenUiState(initialFontSizeSp: Float) {
     var terminalFontSizeSp by mutableStateOf(initialFontSizeSp)
     var fabFilteredActions by mutableStateOf<List<TerminalCustomAction>?>(null)
     var splitTabId by mutableStateOf<String?>(null)
+    var showSnippets by mutableStateOf(false)
 
     fun clearSelection() {
         selection = null

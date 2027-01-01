@@ -1,5 +1,6 @@
 package me.whynbnb.dudu.ui.screens.Settings
 
+import me.whynbnb.dudu.service.clipboard.ClipboardAutoClear
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -597,7 +598,11 @@ private fun KeyDetailsContent(
         }
         DuduButton(
             onClick = {
-                clipboard.setText(AnnotatedString(key.publicKeyOpenSsh))
+                ClipboardAutoClear.setPrimaryClip(
+                    context,
+                    context.getString(R.string.backup_public_key),
+                    key.publicKeyOpenSsh,
+                )
                 ClipboardHistoryRepository.getInstance(context).record(key.publicKeyOpenSsh)
             },
             variant = DuduButtonVariant.Outlined,

@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,6 +77,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.ui.terminal.CommandSnippet
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.model.label
@@ -129,6 +132,10 @@ fun ServerListScreen(
     onReorderHosts: (String, List<Long>) -> Unit = { _, _ -> },
     onSetGroupOrder: (List<String>) -> Unit = {},
     onSetGroupCollapsed: (String, Boolean) -> Unit = { _, _ -> },
+    commandSnippets: List<CommandSnippet> = emptyList(),
+    batchRun: BatchCommandRunState? = null,
+    onRunBatchCommand: (Collection<Long>, String) -> Unit = { _, _ -> },
+    onClearBatchCommand: () -> Unit = {},
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -150,6 +157,7 @@ fun ServerListScreen(
     var pendingLocalShell by remember { mutableStateOf(false) }
     var isSearchVisible by remember { mutableStateOf(false) }
     var showQuickConnect by remember { mutableStateOf(false) }
+    var showBatchCommand by remember { mutableStateOf(false) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
@@ -360,6 +368,18 @@ fun ServerListScreen(
                                 color = colors.accent,
                             )
                         }
+                    }
+                    DuduButton(
+                        onClick = { showBatchCommand = true },
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.server_list_run_command),
+                            style = typography.labelSmall,
+                            color = colors.accent,
+                        )
                     }
                     DuduButton(
                         onClick = {
@@ -696,6 +716,21 @@ fun ServerListScreen(
                         val id = onQuickConnect(host, port, username, password, keyId)
                         if (id != null) connectHostWithPermission(id)
                     }
+                },
+            )
+        }
+
+        if (showBatchCommand) {
+            BatchCommandDialog(
+                hostCount = selectedHosts.size.coerceAtLeast(1),
+                snippets = commandSnippets,
+                batchRun = batchRun,
+                onRun = { command -> onRunBatchCommand(selectedIds.toList(), command) },
+                onClear = onClearBatchCommand,
+                onDismiss = {
+                    onClearBatchCommand()
+                    showBatchCommand = false
+                    clearSelection()
                 },
             )
         }
@@ -1443,4 +1478,159 @@ private fun PortForwardStatusLine(status: PortForwardStatus) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+
+@Composable
+private fun BatchCommandDialog(
+    hostCount: Int,
+    snippets: List<CommandSnippet>,
+    batchRun: BatchCommandRunState?,
+    onRun: (String) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var command by remember { mutableStateOf("") }
+    if (batchRun == null) {
+        DuduDialog(
+            title = stringResource(R.string.batch_command_title, hostCount),
+            confirmLabel = stringResource(R.string.batch_command_run),
+            onConfirm = { if (command.isNotBlank()) onRun(command) },
+            onDismiss = onDismiss,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DuduText(
+                    text = stringResource(R.string.batch_command_hint),
+                    style = typography.bodySmall,
+                    color = colors.textMuted,
+                )
+                if (snippets.isNotEmpty()) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        snippets.forEach { snippet ->
+                            DuduButton(
+                                onClick = { command = snippet.command },
+                                variant = DuduButtonVariant.Ghost,
+                                bracketed = true,
+                                contentPadding =
+                                    PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                            ) {
+                                DuduText(
+                                    text = snippet.name,
+                                    style = typography.labelSmall,
+                                    color = colors.accent,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+                DuduTextField(
+                    value = command,
+                    onValueChange = { command = it },
+                    label = stringResource(R.string.batch_command_input_label),
+                    singleLine = false,
+                    autoFocus = true,
+                )
+            }
+        }
+    } else {
+        DuduDialog(
+            title = stringResource(R.string.batch_command_title, batchRun.results.size),
+            confirmLabel = stringResource(R.string.action_close),
+            onConfirm = {
+                if (!batchRun.isRunning) {
+                    onClear()
+                    onDismiss()
+                }
+            },
+            onDismiss = {
+                if (!batchRun.isRunning) {
+                    onClear()
+                    onDismiss()
+                }
+            },
+            showDismiss = false,
+        ) {
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DuduText(
+                    text = batchRun.command,
+                    style = typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = colors.textSecondary,
+                )
+                batchRun.results.forEach { result ->
+                    val statusText =
+                        when (result.status) {
+                            BatchCommandStatus.Pending ->
+                                stringResource(R.string.batch_command_pending)
+                            BatchCommandStatus.Running ->
+                                stringResource(R.string.batch_command_running)
+                            BatchCommandStatus.Done -> stringResource(R.string.batch_command_ok)
+                            BatchCommandStatus.Failed ->
+                                result.error
+                                    ?: result.exitCode?.let {
+                                        stringResource(R.string.batch_command_exit, it)
+                                    }
+                                    ?: stringResource(R.string.batch_command_failed)
+                        }
+                    val statusColor =
+                        when (result.status) {
+                            BatchCommandStatus.Done -> colors.success
+                            BatchCommandStatus.Failed -> colors.error
+                            BatchCommandStatus.Running -> colors.accent
+                            BatchCommandStatus.Pending -> colors.textMuted
+                        }
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .clip(DuduShapes.medium)
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.border, DuduShapes.medium)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DuduText(
+                                text = result.hostName,
+                                style = typography.label,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DuduText(
+                                text = statusText,
+                                style = typography.labelSmall,
+                                color = statusColor,
+                                maxLines = 1,
+                            )
+                        }
+                        if (result.output.isNotBlank()) {
+                            DuduText(
+                                text = result.output.take(4000),
+                                style =
+                                    typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = colors.textSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

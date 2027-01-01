@@ -49,6 +49,7 @@ import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.service.terminal.SessionState
 import me.whynbnb.dudu.service.terminal.SessionStatus
+import me.whynbnb.dudu.service.clipboard.ClipboardAutoClear
 import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserUiState
@@ -126,6 +127,7 @@ internal fun TerminalConnectedContent(
     val settingsRepo = remember(context) { SettingsRepository.getInstance(context) }
     val clipboardHistoryRepo = remember(context) { ClipboardHistoryRepository.getInstance(context) }
     val clipboardHistoryEnabled by settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
+    val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
     val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
     val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
     val bellTone =
@@ -229,6 +231,12 @@ internal fun TerminalConnectedContent(
     }
 
     val transfers = rememberTerminalFileTransfers(vm)
+    val inputMethodManager = remember {
+        context.getSystemService(InputMethodManager::class.java)
+    }
+    val requestInputFocus: () -> Unit = {
+        inputViewRef.value?.let { view -> view.showKeyboard(inputMethodManager) }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         LaunchedEffect(ghosttyTheme, colors, isDarkTheme) {
@@ -258,12 +266,6 @@ internal fun TerminalConnectedContent(
             }
         }
 
-        val inputMethodManager = remember {
-            context.getSystemService(InputMethodManager::class.java)
-        }
-        val requestInputFocus: () -> Unit = {
-            inputViewRef.value?.let { view -> view.showKeyboard(inputMethodManager) }
-        }
         var hasClipboardText by remember { mutableStateOf(false) }
         LaunchedEffect(clipboard) {
             fun check() {
@@ -347,11 +349,10 @@ internal fun TerminalConnectedContent(
 
         fun copySelection() {
             val text = ui.selectionState?.text ?: return
-            clipboard?.setPrimaryClip(
-                ClipData.newPlainText(
-                    context.getString(R.string.terminal_clipboard_selection_label),
-                    text,
-                )
+            ClipboardAutoClear.setPrimaryClip(
+                context,
+                context.getString(R.string.terminal_clipboard_selection_label),
+                text,
             )
             clipboardHistoryRepo.record(text)
             Toast.makeText(
@@ -532,6 +533,7 @@ internal fun TerminalConnectedContent(
                         }
                     },
                     onOpenClipboard = { ui.showClipboardHistory = true },
+                    onOpenSnippets = { ui.showSnippets = true },
                     onOpenSearch = { ui.showSearch = true },
                     transcriptActive = activeTabRecording,
                     onToggleTranscript = ::toggleTranscript,
@@ -644,6 +646,21 @@ internal fun TerminalConnectedContent(
             },
         )
     }
+    if (ui.showSnippets) {
+        TerminalSnippetsOverlay(
+            snippets = commandSnippets,
+            onRun = { snippet ->
+                val text =
+                    if (snippet.command.endsWith("\n")) snippet.command
+                    else snippet.command + "\n"
+                vm.dispatchTextWithModifierState(text, ModifierState())
+                ui.clearSelection()
+                ui.showSnippets = false
+                requestInputFocus()
+            },
+            onDismiss = { ui.showSnippets = false },
+        )
+    }
     if (ui.showClipboardHistory) {
         ClipboardHistoryOverlay(
             history = clipboardHistory,
@@ -651,11 +668,10 @@ internal fun TerminalConnectedContent(
             historyEnabled = clipboardHistoryEnabled,
             onPaste = { text ->
                 clipboardHistoryRepo.record(text)
-                clipboard?.setPrimaryClip(
-                    ClipData.newPlainText(
-                        context.getString(R.string.terminal_clipboard_history_label),
-                        text,
-                    )
+                ClipboardAutoClear.setPrimaryClip(
+                    context,
+                    context.getString(R.string.terminal_clipboard_history_label),
+                    text,
                 )
                 pasteText(text)
                 ui.showClipboardHistory = false

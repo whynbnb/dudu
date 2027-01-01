@@ -106,6 +106,12 @@ class SessionForegroundService : Service() {
             disconnectIntent,
             pendingFlags,
         )
+        val filesIntent =
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MainActivity.EXTRA_QUICK_ACTION, MainActivity.QUICK_ACTION_FILES)
+            }
+        val filesPending = PendingIntent.getActivity(this, 2, filesIntent, pendingFlags)
 
         val notificationBuilder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
@@ -118,6 +124,7 @@ class SessionForegroundService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(tapPending)
+            .addAction(0, getString(R.string.notification_action_files), filesPending)
             .addAction(0, getString(R.string.notification_action_disconnect), disconnectPending)
 
         resolveNotificationColor()?.let { argb ->

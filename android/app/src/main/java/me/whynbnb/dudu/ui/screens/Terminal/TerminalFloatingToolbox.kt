@@ -111,6 +111,7 @@ internal fun TerminalFloatingToolbox(
     onNewSession: () -> Unit,
     onToggleFiles: () -> Unit,
     onOpenClipboard: () -> Unit,
+    onOpenSnippets: () -> Unit = {},
     onOpenSearch: () -> Unit,
     transcriptActive: Boolean,
     onToggleTranscript: () -> Unit,
@@ -427,6 +428,14 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenClipboard()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_snippets),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onOpenSnippets()
                             },
                         )
                         ToolboxChip(

@@ -20,7 +20,10 @@ import androidx.lifecycle.lifecycleScope
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.security.encryptSecrets
+import me.whynbnb.dudu.service.HostShortcutManager
 import me.whynbnb.dudu.service.terminal.ProgramStatusNotifier
+import me.whynbnb.dudu.ui.AppQuickAction
+import me.whynbnb.dudu.ui.AppQuickActionStore
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
 import me.whynbnb.dudu.ui.ApplicationNavController
 import me.whynbnb.dudu.ui.theme.AppLocale
@@ -109,9 +112,31 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showRequestedTab(intent: Intent?) {
-        val tabId = intent?.getStringExtra(ProgramStatusNotifier.EXTRA_TAB_ID) ?: return
+        intent ?: return
+        val hostId = intent.getLongExtra(HostShortcutManager.EXTRA_HOST_ID, -1L)
+        if (hostId >= 0L) {
+            intent.removeExtra(HostShortcutManager.EXTRA_HOST_ID)
+            AppQuickActionStore.request(AppQuickAction.OpenHost(hostId))
+            return
+        }
+        val quickAction = intent.getStringExtra(EXTRA_QUICK_ACTION)
+        if (quickAction != null) {
+            intent.removeExtra(EXTRA_QUICK_ACTION)
+            val repo = TerminalSessionRepository.getInstance(application)
+            if (quickAction == QUICK_ACTION_FILES) {
+                AppQuickActionStore.request(AppQuickAction.OpenFiles(repo.activeTabId.value))
+                repo.activeTabId.value?.let(repo::showTab)
+            }
+            return
+        }
+        val tabId = intent.getStringExtra(ProgramStatusNotifier.EXTRA_TAB_ID) ?: return
         intent.removeExtra(ProgramStatusNotifier.EXTRA_TAB_ID)
         TerminalSessionRepository.getInstance(application).showTab(tabId)
+    }
+
+    companion object {
+        const val EXTRA_QUICK_ACTION = "me.whynbnb.dudu.extra.QUICK_ACTION"
+        const val QUICK_ACTION_FILES = "files"
     }
 }
 

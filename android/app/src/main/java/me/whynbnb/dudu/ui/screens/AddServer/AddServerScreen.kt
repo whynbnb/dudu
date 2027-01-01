@@ -1,5 +1,7 @@
 package me.whynbnb.dudu.ui.screens.AddServer
 
+import me.whynbnb.dudu.service.HostShortcutManager
+import me.whynbnb.dudu.service.clipboard.ClipboardAutoClear
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -304,11 +306,10 @@ fun AddServerScreen(
                                 Toast.makeText(context, context.getString(R.string.add_server_no_public_key), Toast.LENGTH_SHORT)
                                     .show()
                             } else {
-                                val clipboard =
-                                    context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                        as ClipboardManager
-                                clipboard.setPrimaryClip(
-                                    ClipData.newPlainText(context.getString(R.string.add_server_clipboard_label), form.publicKeyOpenSsh)
+                                ClipboardAutoClear.setPrimaryClip(
+                                    context,
+                                    context.getString(R.string.add_server_clipboard_label),
+                                    form.publicKeyOpenSsh,
                                 )
                                 ClipboardHistoryRepository.getInstance(context).record(form.publicKeyOpenSsh)
                                 Toast.makeText(context, context.getString(R.string.add_server_public_key_copied), Toast.LENGTH_SHORT).show()
@@ -441,6 +442,44 @@ fun AddServerScreen(
             DuduText(testState.message ?: "", style = typography.bodySmall, color = colors.textMuted)
         }
         val canSave = form.canSave(pluginTransport)
+        val existingHostId = form.id
+        if (existingHostId != null) {
+            DuduButton(
+                onClick = {
+                    if (!HostShortcutManager.canPin(context)) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.add_server_shortcut_unsupported),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else {
+                        val pinned =
+                            HostShortcutManager.pinHost(
+                                context,
+                                existingHostId,
+                                form.name.ifBlank { form.host },
+                            )
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                if (pinned) R.string.add_server_shortcut_requested
+                                else R.string.add_server_shortcut_failed
+                            ),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                variant = DuduButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+            ) {
+                DuduText(
+                    stringResource(R.string.add_server_shortcut),
+                    style = typography.label,
+                    color = colors.accent,
+                )
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

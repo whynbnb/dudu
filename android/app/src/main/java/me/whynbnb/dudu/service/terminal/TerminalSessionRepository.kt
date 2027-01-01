@@ -7,6 +7,7 @@ import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
+import me.whynbnb.dudu.service.clipboard.ClipboardAutoClear
 import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
@@ -91,7 +92,7 @@ class TerminalSessionRepository private constructor(application: Application) {
 
     private fun publishTerminalClipboard(tabId: String, text: String) {
         if (!canPublishTerminalClipboard(tabId)) return
-        clipboard?.setPrimaryClip(ClipData.newPlainText("terminal clipboard", text))
+        ClipboardAutoClear.setPrimaryClip(appContext, "terminal clipboard", text)
         clipboardHistoryRepository.record(text)
     }
 
