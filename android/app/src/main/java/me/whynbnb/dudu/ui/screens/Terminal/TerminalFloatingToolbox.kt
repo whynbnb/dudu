@@ -116,6 +116,7 @@ internal fun TerminalFloatingToolbox(
     onPasteImage: () -> Unit = {},
     onOpenPromptComposer: () -> Unit = {},
     onOpenQuickSelect: () -> Unit = {},
+    onOpenGitReview: () -> Unit = {},
     broadcastEnabled: Boolean = false,
     onToggleBroadcast: () -> Unit = {},
     agentAttentionCount: Int = 0,
@@ -476,6 +477,14 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenQuickSelect()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_git),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onOpenGitReview()
                             },
                         )
                         ToolboxChip(

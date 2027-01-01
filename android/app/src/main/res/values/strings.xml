@@ -842,6 +842,16 @@
         <item quantity="other">%1$d snippets</item>
     </plurals>
     <string name="terminal_toolbox_snippets">Snippets</string>
+    <string name="terminal_toolbox_git">Git</string>
+    <string name="git_review_title">Git review</string>
+    <string name="git_review_refresh">Refresh</string>
+    <string name="git_review_loading">Loading git status…</string>
+    <string name="git_review_clean">Working tree clean</string>
+    <string name="git_review_diff_title">Diff</string>
+    <string name="git_review_diff_empty">No unstaged diff</string>
+    <string name="git_review_not_repo">Current directory is not a git repository</string>
+    <string name="git_review_unsupported">Git review needs a saved SSH host session</string>
+    <string name="git_review_no_host">Host no longer exists</string>
     <string name="terminal_toolbox_agent">Agents</string>
     <string name="terminal_toolbox_attach">Attach</string>
     <string name="terminal_toolbox_prompt">Prompt</string>

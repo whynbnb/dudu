@@ -26,6 +26,7 @@ internal class TerminalScreenUiState(initialFontSizeSp: Float) {
     var showAgentInbox by mutableStateOf(false)
     var showPromptComposer by mutableStateOf(false)
     var showQuickSelect by mutableStateOf(false)
+    var showGitReview by mutableStateOf(false)
 
     fun clearSelection() {
         selection = null

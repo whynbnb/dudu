@@ -132,7 +132,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AGENT-07 | File attachment via SFTP with path insertion | Implemented | Floating-toolbox Attach picks a file, uploads to the current PWD, and inserts the quoted path |
 | AGENT-08 | Image/screenshot paste upload and path insertion | Implemented | Floating-toolbox Image uploads the clipboard image to PWD and inserts the quoted path |
 | AGENT-09 | Localhost port preview / in-app browser | Partial | Quick select can open localhost links in an external browser; in-app preview and auto-forward are not wired yet |
-| AGENT-10 | Git status and diff review panel | Missing | |
+| AGENT-10 | Git status and diff review panel | Implemented | Floating toolbox opens a review overlay with branch, porcelain status and unstaged diff for the active SSH host directory |
 | AGENT-11 | Agent launcher commands/buttons | Missing | |
 | AGENT-12 | Background push through host hook/plugin | Missing | |
 | AGENT-13 | QR setup pairing for helper/agent workflow | Missing | |

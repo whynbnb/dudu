@@ -818,6 +818,16 @@
         <item quantity="other">%1$d 个片段</item>
     </plurals>
     <string name="terminal_toolbox_snippets">片段</string>
+    <string name="terminal_toolbox_git">Git</string>
+    <string name="git_review_title">Git 审查</string>
+    <string name="git_review_refresh">刷新</string>
+    <string name="git_review_loading">正在加载 Git 状态…</string>
+    <string name="git_review_clean">工作区干净</string>
+    <string name="git_review_diff_title">差异</string>
+    <string name="git_review_diff_empty">没有未暂存的差异</string>
+    <string name="git_review_not_repo">当前目录不是 Git 仓库</string>
+    <string name="git_review_unsupported">Git 审查需要已保存的 SSH 主机会话</string>
+    <string name="git_review_no_host">主机已不存在</string>
     <string name="terminal_toolbox_agent">Agent</string>
     <string name="terminal_toolbox_attach">附加文件</string>
     <string name="terminal_toolbox_prompt">提示词</string>

@@ -18,6 +18,7 @@ import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.RemoteMultiplexerSession
+import me.whynbnb.dudu.service.ssh.BatchCommandRunner
 import me.whynbnb.dudu.service.ssh.SshJumpHost
 import me.whynbnb.dudu.service.ssh.TailscaleStatusChecker
 import me.whynbnb.dudu.service.terminal.HostKeyPrompt
@@ -92,6 +93,9 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     val sessionState: StateFlow<SessionState> = sessionRepository.sessionState
     val agentAttention = sessionRepository.agentAttention
     val broadcastEnabled = sessionRepository.broadcastEnabled
+
+    private val _gitReview = MutableStateFlow(GitReviewState())
+    val gitReview: StateFlow<GitReviewState> = _gitReview.asStateFlow()
 
     /**
      * The session without its terminal snapshot. The snapshot changes on every frame of
@@ -573,6 +577,64 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             initiateMultiplexerReconnect(tab)
         } else {
             sessionRepository.reconnectActive()
+        }
+    }
+
+    fun refreshGitReview() {
+        val tab = activeTab.value
+        val hostId = tab?.spec?.hostId
+        if (
+            tab == null ||
+                hostId == null ||
+                tab.spec.transport == Transport.LocalShell ||
+                tab.spec.transport == Transport.Plugin
+        ) {
+            _gitReview.value = GitReviewState(error = app.getString(R.string.git_review_unsupported))
+            return
+        }
+        val directory =
+            tab.sessionState.value.pwd?.takeIf { it.isNotBlank() }
+                ?: tab.engine.state.value.pwd?.takeIf { it.isNotBlank() }
+                ?: "."
+        _gitReview.value = _gitReview.value.copy(isLoading = true, error = null)
+        viewModelScope.launch {
+            val host = hostRepository.getById(hostId)
+            if (host == null) {
+                _gitReview.value = GitReviewState(error = app.getString(R.string.git_review_no_host))
+                return@launch
+            }
+            val outcome =
+                withContext(Dispatchers.IO) {
+                    val key = host.keyId?.let { sshKeyRepository.getById(it) }
+                    val jump = resolveJumpHost(host)
+                    BatchCommandRunner.run(
+                        context = app,
+                        host = host,
+                        key = key,
+                        jumpHost = jump,
+                        command = GitReviewParser.command(directory),
+                        ipv4Only = settingsRepository.ipv4Only.value,
+                        timeoutMs = 45_000L,
+                    )
+                }
+            val parsed = GitReviewParser.parse(outcome.output)
+            _gitReview.value =
+                when {
+                    outcome.error != null -> GitReviewState(error = outcome.error)
+                    !parsed.isRepo ->
+                        GitReviewState(
+                            error =
+                                outcome.output.trim().takeIf { it.isNotEmpty() }?.take(500)
+                                    ?: app.getString(R.string.git_review_not_repo)
+                        )
+                    else ->
+                        GitReviewState(
+                            loaded = true,
+                            branch = parsed.branch,
+                            changes = parsed.changes,
+                            diff = parsed.diff,
+                        )
+                }
         }
     }
 

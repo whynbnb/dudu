@@ -141,6 +141,7 @@ internal fun TerminalConnectedContent(
     val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
     val promptHistory by settingsRepo.promptHistory.collectAsStateWithLifecycle()
     val agentAttention by vm.agentAttention.collectAsStateWithLifecycle()
+    val gitReview by vm.gitReview.collectAsStateWithLifecycle()
     val broadcastEnabled by vm.broadcastEnabled.collectAsStateWithLifecycle()
     var quickSelectItems by remember { mutableStateOf<List<QuickSelectItem>>(emptyList()) }
     var pendingSnippetPrompt by remember { mutableStateOf<PendingSnippetPrompt?>(null) }
@@ -156,6 +157,9 @@ internal fun TerminalConnectedContent(
     val clipboardHistory by clipboardHistoryRepo.entries.collectAsStateWithLifecycle()
     val recordingTabIds by vm.recordingTabIds.collectAsStateWithLifecycle()
     val activeTabRecording = activeTabId != null && activeTabId in recordingTabIds
+    LaunchedEffect(ui.showGitReview) {
+        if (ui.showGitReview) vm.refreshGitReview()
+    }
     fun toggleTranscript() {
         val tabId = activeTabId ?: return
         if (tabId in recordingTabIds) {
@@ -654,6 +658,7 @@ internal fun TerminalConnectedContent(
                         quickSelectItems = QuickSelectScanner.scan(vm.sessionState.value.snapshot)
                         ui.showQuickSelect = true
                     },
+                    onOpenGitReview = { ui.showGitReview = true },
                     broadcastEnabled = broadcastEnabled,
                     onToggleBroadcast = {
                         val next = !broadcastEnabled
@@ -895,6 +900,13 @@ internal fun TerminalConnectedContent(
                 ui.showAgentInbox = false
             },
             onDismiss = { ui.showAgentInbox = false },
+        )
+    }
+    if (ui.showGitReview) {
+        GitReviewOverlay(
+            state = gitReview,
+            onRefresh = vm::refreshGitReview,
+            onDismiss = { ui.showGitReview = false },
         )
     }
     if (ui.showClipboardHistory) {
