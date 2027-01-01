@@ -902,6 +902,8 @@
     <string name="settings_remote_clipboard_header">Remote clipboard</string>
     <string name="settings_data_tools_header">Data &amp; tools</string>
     <string name="settings_theme_mode">Theme mode</string>
+    <string name="settings_app_theme_header">App theme</string>
+    <string name="settings_terminal_theme_header">Terminal theme</string>
     <string name="settings_theme_dark_default">Dark theme</string>
     <string name="settings_theme_light_default">Light theme</string>
     <string name="settings_app_lock_delay">Relock delay</string>

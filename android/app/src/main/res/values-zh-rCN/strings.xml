@@ -879,6 +879,8 @@
     <string name="settings_remote_clipboard_header">远程剪贴板</string>
     <string name="settings_data_tools_header">数据与工具</string>
     <string name="settings_theme_mode">主题模式</string>
+    <string name="settings_app_theme_header">应用主题</string>
+    <string name="settings_terminal_theme_header">终端主题</string>
     <string name="settings_theme_dark_default">深色主题</string>
     <string name="settings_theme_light_default">浅色主题</string>
     <string name="settings_app_lock_delay">重新锁定延迟</string>

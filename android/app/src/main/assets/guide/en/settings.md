@@ -6,11 +6,12 @@ Advanced options are collapsed by default. The Advanced toggle beside the search
 Changed options show a reset icon to restore their default value. Theme, font, language and toolbox groups also provide group-level reset where several values belong together.
 
 ## Appearance
-- Theme: choose Theme mode (Dark, Light or System), then pick a dark theme and a light theme separately; both have preview cards and a searchable list of 400+ Ghostty themes.
+- App theme: choose Theme mode (Dark, Light or System) for the app interface.
 - Language: System, English or 简体中文. The choice applies immediately and restarts the activity to reload resources.
 - The guide follows the selected language.
 
 ## Terminal > Display & input
+- Terminal theme: choose the terminal's dark and light Ghostty themes separately; both have preview cards and a searchable list of 400+ themes. The app Theme mode selects which one is active.
 - Font: JetBrains Mono, Fira Code, Hack, Geist Mono or a custom imported font file.
 - Font size: adjust the terminal text size. The same size can be changed by pinching on the terminal.
 - Scrollback lines: history kept per terminal; applies to new connections.

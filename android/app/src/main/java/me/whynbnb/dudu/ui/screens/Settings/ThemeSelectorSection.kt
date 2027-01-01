@@ -59,21 +59,10 @@ import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
 import me.whynbnb.dudu.ui.theme.ThemeMode
 
 @Composable
-internal fun AppearanceThemeSection(
+internal fun AppearanceThemeModeSection(
     themeMode: ThemeMode,
     onThemeModeChanged: (ThemeMode) -> Unit,
-    darkThemeName: String,
-    onDarkThemeSelected: (String) -> Unit,
-    lightThemeName: String,
-    onLightThemeSelected: (String) -> Unit,
 ) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-    val context = LocalContext.current
-    val availableThemes = remember { GhosttyThemeRegistry.availableThemeNames }
-    val themeByName = remember(context, availableThemes) {
-        availableThemes.associateWith { themeName -> GhosttyThemeRegistry.getTheme(context, themeName) }
-    }
     val modeOptions = listOf(ThemeMode.System, ThemeMode.Dark, ThemeMode.Light)
     val modeLabels = modeOptions.associateWith { stringResource(it.labelRes) }
     val resetMode =
@@ -83,22 +72,8 @@ internal fun AppearanceThemeSection(
             null
         }
 
-    val resetAppearance =
-        if (themeMode != SettingsRepository.DEFAULT_THEME_MODE ||
-            darkThemeName != SettingsRepository.DEFAULT_THEME ||
-            lightThemeName != SettingsRepository.DEFAULT_LIGHT_THEME
-        ) {
-            {
-                onThemeModeChanged(SettingsRepository.DEFAULT_THEME_MODE)
-                onDarkThemeSelected(SettingsRepository.DEFAULT_THEME)
-                onLightThemeSelected(SettingsRepository.DEFAULT_LIGHT_THEME)
-            }
-        } else {
-            null
-        }
     SettingsGroup(
-        title = stringResource(R.string.settings_theme_header),
-        onReset = resetAppearance,
+        title = stringResource(R.string.settings_app_theme_header),
     ) {
         SettingsCustomRow(
             title = stringResource(R.string.settings_theme_mode),
@@ -111,6 +86,40 @@ internal fun AppearanceThemeSection(
                 onSelect = onThemeModeChanged,
             )
         }
+    }
+}
+
+@Composable
+internal fun TerminalThemeSection(
+    darkThemeName: String,
+    onDarkThemeSelected: (String) -> Unit,
+    lightThemeName: String,
+    onLightThemeSelected: (String) -> Unit,
+    themeMode: ThemeMode,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val context = LocalContext.current
+    val availableThemes = remember { GhosttyThemeRegistry.availableThemeNames }
+    val themeByName = remember(context, availableThemes) {
+        availableThemes.associateWith { themeName -> GhosttyThemeRegistry.getTheme(context, themeName) }
+    }
+    val resetThemes =
+        if (darkThemeName != SettingsRepository.DEFAULT_THEME ||
+            lightThemeName != SettingsRepository.DEFAULT_LIGHT_THEME
+        ) {
+            {
+                onDarkThemeSelected(SettingsRepository.DEFAULT_THEME)
+                onLightThemeSelected(SettingsRepository.DEFAULT_LIGHT_THEME)
+            }
+        } else {
+            null
+        }
+
+    SettingsGroup(
+        title = stringResource(R.string.settings_terminal_theme_header),
+        onReset = resetThemes,
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

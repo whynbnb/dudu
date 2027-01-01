@@ -52,6 +52,11 @@ enum class TerminalSettingsPage(@StringRes val labelRes: Int) {
 
 @Composable
 internal fun TerminalDisplaySettingsPage(
+    darkThemeName: String,
+    onDarkThemeSelected: (String) -> Unit,
+    lightThemeName: String,
+    onLightThemeSelected: (String) -> Unit,
+    themeMode: me.whynbnb.dudu.ui.theme.ThemeMode,
     currentFont: String,
     onFontSelected: (String) -> Unit,
     currentTerminalFontSize: Float,
@@ -76,6 +81,13 @@ internal fun TerminalDisplaySettingsPage(
     val colors = DuduColors.current
     val typography = DuduTypography.current
 
+    TerminalThemeSection(
+        darkThemeName = darkThemeName,
+        onDarkThemeSelected = onDarkThemeSelected,
+        lightThemeName = lightThemeName,
+        onLightThemeSelected = onLightThemeSelected,
+        themeMode = themeMode,
+    )
     FontSelectorSection(currentFont = currentFont, onFontSelected = onFontSelected)
 
     val scrollbackOptions = remember { listOf(500, 1000, 2000, 5000, 10000) }

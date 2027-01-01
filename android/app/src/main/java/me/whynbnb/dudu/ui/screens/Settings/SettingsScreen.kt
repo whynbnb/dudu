@@ -234,13 +234,9 @@ fun SettingsScreen(
             )
         } else when (selectedCategory) {
             SettingsCategory.Appearance -> {
-                AppearanceThemeSection(
+                AppearanceThemeModeSection(
                     themeMode = themeMode,
                     onThemeModeChanged = onThemeModeChanged,
-                    darkThemeName = currentTheme,
-                    onDarkThemeSelected = onThemeSelected,
-                    lightThemeName = lightThemeName,
-                    onLightThemeSelected = onLightThemeSelected,
                 )
                 LanguageSettingsSection(
                     language = currentLanguage,
@@ -251,6 +247,11 @@ fun SettingsScreen(
                 when (selectedTerminalPage) {
                     TerminalSettingsPage.Display ->
                         TerminalDisplaySettingsPage(
+                            darkThemeName = currentTheme,
+                            onDarkThemeSelected = onThemeSelected,
+                            lightThemeName = lightThemeName,
+                            onLightThemeSelected = onLightThemeSelected,
+                            themeMode = themeMode,
                             currentFont = currentFont,
                             onFontSelected = onFontSelected,
                             currentTerminalFontSize = currentTerminalFontSize,
@@ -757,8 +758,9 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
     }
 
     return listOf(
-        entry(R.string.settings_theme_header, null, SettingsCategory.Appearance),
+        entry(R.string.settings_app_theme_header, null, SettingsCategory.Appearance),
         entry(R.string.settings_language_header, null, SettingsCategory.Appearance),
+        entry(R.string.settings_terminal_theme_header, null, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_font_header, null, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_font_size, null, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_scrollback, R.string.settings_scrollback_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
