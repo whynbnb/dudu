@@ -5,7 +5,10 @@ import android.content.SharedPreferences
 import androidx.room.withTransaction
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
+import me.whynbnb.dudu.data.repository.SshKeyRepository
+import me.whynbnb.dudu.data.security.encryptSecrets
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.service.backup.DuduBackupCodec
@@ -31,8 +34,8 @@ class DuduBackupRepository(
 
     private suspend fun buildPayload(): BackupPayload {
         val (keys, hosts) = db.withTransaction {
-            db.sshKeyDao().getAll().map(BackupSshKey::fromEntity) to
-                db.hostProfileDao().getAll().map(BackupHostProfile::fromEntity)
+            SshKeyRepository(db.sshKeyDao()).getAll().map(BackupSshKey::fromEntity) to
+                HostRepository(db.hostProfileDao()).getAll().map(BackupHostProfile::fromEntity)
         }
         return BackupPayload(
             keys = keys,
@@ -62,8 +65,8 @@ class DuduBackupRepository(
     suspend fun planImport(payload: BackupPayload): BackupImportPlan {
         return DuduBackupImportPlanner.planImport(
             payload = payload,
-            existingKeys = db.sshKeyDao().getAll(),
-            existingHosts = db.hostProfileDao().getAll(),
+            existingKeys = SshKeyRepository(db.sshKeyDao()).getAll(),
+            existingHosts = HostRepository(db.hostProfileDao()).getAll(),
         )
     }
 
@@ -71,8 +74,8 @@ class DuduBackupRepository(
         val result = db.withTransaction {
             val plan = DuduBackupImportPlanner.planImport(
                 payload = payload,
-                existingKeys = db.sshKeyDao().getAll(),
-                existingHosts = db.hostProfileDao().getAll(),
+                existingKeys = SshKeyRepository(db.sshKeyDao()).getAll(),
+                existingHosts = HostRepository(db.hostProfileDao()).getAll(),
             )
             applyImportPlan(plan)
         }
@@ -97,7 +100,7 @@ class DuduBackupRepository(
         plan.keyActions.forEachIndexed { index, action ->
             if (action is KeyImportAction.Insert) {
                 check(action.key.id == 0L) { "Imported SSH keys must not preserve exported ids" }
-                val localId = db.sshKeyDao().insertForImport(action.key)
+                val localId = db.sshKeyDao().insertForImport(action.key.encryptSecrets())
                 insertedKeyIdsByActionIndex[index] = localId
             }
         }
@@ -108,7 +111,7 @@ class DuduBackupRepository(
             check(action.host.id == 0L) { "Imported hosts must not preserve exported ids" }
             val localKeyId = action.keyActionIndex?.let { insertedKeyIdsByActionIndex[it] }
                 ?: action.host.keyId
-            val host = action.host.copy(keyId = localKeyId, jumpHostId = null)
+            val host = action.host.copy(keyId = localKeyId, jumpHostId = null).encryptSecrets()
             localHostIdsByExportedId[action.exportedId] = db.hostProfileDao().insertForImport(host)
             importedHosts += 1
         }

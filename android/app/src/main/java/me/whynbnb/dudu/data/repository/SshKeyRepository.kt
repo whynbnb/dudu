@@ -2,11 +2,14 @@ package me.whynbnb.dudu.data.repository
 
 import android.database.sqlite.SQLiteConstraintException
 import me.whynbnb.dudu.data.db.SshKeyDao
+import me.whynbnb.dudu.data.security.decryptSecrets
+import me.whynbnb.dudu.data.security.encryptSecrets
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.service.ssh.Ed25519KeyGenerator
 import me.whynbnb.dudu.service.ssh.SshKeyImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class SshKeyRepository(
@@ -14,13 +17,14 @@ class SshKeyRepository(
     private val keyGenerator: Ed25519KeyGenerator = Ed25519KeyGenerator(),
     private val keyImporter: SshKeyImporter = SshKeyImporter(),
 ) {
-    fun observeAll(): Flow<List<SshKey>> = dao.observeAll()
+    fun observeAll(): Flow<List<SshKey>> =
+        dao.observeAll().map { keys -> keys.map { it.decryptSecrets() } }
 
-    suspend fun getById(id: Long): SshKey? = dao.getById(id)
+    suspend fun getById(id: Long): SshKey? = dao.getById(id)?.decryptSecrets()
 
-    suspend fun getAll(): List<SshKey> = dao.getAll()
+    suspend fun getAll(): List<SshKey> = dao.getAll().map { it.decryptSecrets() }
 
-    suspend fun insert(key: SshKey): Long = dao.insert(key)
+    suspend fun insert(key: SshKey): Long = dao.insert(key.encryptSecrets())
 
     suspend fun deleteById(id: Long) = dao.deleteById(id)
 
@@ -36,7 +40,8 @@ class SshKeyRepository(
                     return KeyGenerationResult.Failed
                 }
             try {
-                return KeyGenerationResult.Success(key.copy(id = dao.insert(key)))
+                val id = dao.insert(key.encryptSecrets())
+                return KeyGenerationResult.Success(key.copy(id = id))
             } catch (_: SQLiteConstraintException) {
                 name = uniquify(base, dao.getAll().mapTo(HashSet()) { it.name })
             }
@@ -62,8 +67,9 @@ class SshKeyRepository(
                     passphrase = passphrase,
                 )
             try {
+                val id = dao.insert(key.encryptSecrets())
                 return ImportResult.Success(
-                    key.copy(id = dao.insert(key)),
+                    key.copy(id = id),
                     publicKeyDerived = derived != null,
                 )
             } catch (_: SQLiteConstraintException) {

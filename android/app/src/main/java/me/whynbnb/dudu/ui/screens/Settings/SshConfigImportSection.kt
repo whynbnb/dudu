@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
+import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.service.ssh.SshConfigImporter
@@ -33,8 +34,10 @@ internal fun SshConfigImportSection() {
                                 } ?: return@runCatching 0 to 0
                             val parsed = SshConfigImporter.parse(text)
                             if (parsed.isEmpty()) return@runCatching 0 to 0
-                            val dao = AppDatabase.getInstance(context).hostProfileDao()
-                            val existingNames = dao.getAll().mapTo(HashSet()) { it.name.lowercase() }
+                            val hostRepository =
+                                HostRepository(AppDatabase.getInstance(context).hostProfileDao())
+                            val existingNames =
+                                hostRepository.getAll().mapTo(HashSet()) { it.name.lowercase() }
                             var imported = 0
                             var skipped = 0
                             for (item in parsed) {
@@ -42,7 +45,7 @@ internal fun SshConfigImportSection() {
                                     skipped++
                                     continue
                                 }
-                                dao.insert(
+                                hostRepository.upsert(
                                     HostProfile(
                                         name = item.name,
                                         host = item.host,

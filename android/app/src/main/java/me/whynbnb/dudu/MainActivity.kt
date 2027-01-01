@@ -17,7 +17,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.SettingsRepository
+import me.whynbnb.dudu.data.security.encryptSecrets
 import me.whynbnb.dudu.service.terminal.ProgramStatusNotifier
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
 import me.whynbnb.dudu.ui.ApplicationNavController
@@ -26,7 +28,9 @@ import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduTheme
 import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
 import me.whynbnb.dudu.ui.theme.resolveActiveThemeName
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : FragmentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -64,6 +68,29 @@ class MainActivity : FragmentActivity() {
             AppRoot()
         }
         if (savedInstanceState == null) showRequestedTab(intent)
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val db = AppDatabase.getInstance(application)
+                    db.hostProfileDao().getAll().forEach { host ->
+                        val encrypted = host.encryptSecrets()
+                        if (encrypted.password != host.password ||
+                            encrypted.keyPassphrase != host.keyPassphrase
+                        ) {
+                            db.hostProfileDao().update(encrypted)
+                        }
+                    }
+                    db.sshKeyDao().getAll().forEach { key ->
+                        val encrypted = key.encryptSecrets()
+                        if (encrypted.privateKeyPem != key.privateKeyPem ||
+                            encrypted.passphrase != key.passphrase
+                        ) {
+                            db.sshKeyDao().update(encrypted)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

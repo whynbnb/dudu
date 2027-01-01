@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import me.whynbnb.dudu.model.SshKey
 import kotlinx.coroutines.flow.Flow
 
@@ -18,6 +19,8 @@ interface SshKeyDao {
     @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(key: SshKey): Long
 
     @Insert suspend fun insertForImport(key: SshKey): Long
+
+    @Update suspend fun update(key: SshKey)
 
     @Query("UPDATE ssh_keys SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)
