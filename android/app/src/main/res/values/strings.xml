@@ -812,6 +812,9 @@
     <string name="terminal_toolbox_attach">Attach</string>
     <string name="terminal_toolbox_prompt">Prompt</string>
     <string name="terminal_toolbox_links">Links</string>
+    <string name="terminal_toolbox_broadcast">Broadcast</string>
+    <string name="terminal_broadcast_badge">Broadcast</string>
+    <string name="terminal_broadcast_warning">Input goes to other tabs on this host</string>
     <string name="quick_select_title">Quick select</string>
     <string name="quick_select_empty">No links, addresses or paths on screen.</string>
     <string name="quick_select_open">Open</string>

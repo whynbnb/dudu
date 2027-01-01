@@ -789,6 +789,9 @@
     <string name="terminal_toolbox_attach">附加文件</string>
     <string name="terminal_toolbox_prompt">提示词</string>
     <string name="terminal_toolbox_links">链接</string>
+    <string name="terminal_toolbox_broadcast">广播</string>
+    <string name="terminal_broadcast_badge">广播中</string>
+    <string name="terminal_broadcast_warning">输入会同时发送到该主机的其他标签</string>
     <string name="quick_select_title">快速选择</string>
     <string name="quick_select_empty">屏幕上没有链接、地址或路径。</string>
     <string name="quick_select_open">打开</string>

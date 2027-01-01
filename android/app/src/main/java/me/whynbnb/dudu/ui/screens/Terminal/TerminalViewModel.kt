@@ -91,6 +91,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     val activeTab: StateFlow<TabSession?> = sessionRepository.activeTab
     val sessionState: StateFlow<SessionState> = sessionRepository.sessionState
     val agentAttention = sessionRepository.agentAttention
+    val broadcastEnabled = sessionRepository.broadcastEnabled
 
     /**
      * The session without its terminal snapshot. The snapshot changes on every frame of
@@ -1284,6 +1285,10 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
 
     fun writeTextToTab(tabId: String, text: String) {
         sessionRepository.writeTextToTab(tabId, text)
+    }
+
+    fun setBroadcastEnabled(enabled: Boolean) {
+        sessionRepository.setBroadcastEnabled(enabled)
     }
 
     fun onFocusChanged(focused: Boolean) {

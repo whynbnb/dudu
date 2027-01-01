@@ -116,6 +116,8 @@ internal fun TerminalFloatingToolbox(
     onPasteImage: () -> Unit = {},
     onOpenPromptComposer: () -> Unit = {},
     onOpenQuickSelect: () -> Unit = {},
+    broadcastEnabled: Boolean = false,
+    onToggleBroadcast: () -> Unit = {},
     agentAttentionCount: Int = 0,
     onOpenAgentInbox: () -> Unit = {},
     onOpenSearch: () -> Unit,
@@ -474,6 +476,15 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenQuickSelect()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_broadcast),
+                            active = broadcastEnabled,
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onToggleBroadcast()
                             },
                         )
                         ToolboxChip(

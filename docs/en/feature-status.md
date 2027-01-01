@@ -115,7 +115,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | SESS-14 | Multiplexer session browser | Implemented | |
 | SESS-15 | Tablet terminal/files split view | Implemented | |
 | SESS-16 | Dual-terminal split view | Implemented | |
-| SESS-17 | Broadcast input to multiple sessions | Missing | |
+| SESS-17 | Broadcast input to multiple sessions | Implemented | Toggle mirrors key/text/paste input to other tabs on the same host; local shell tabs are excluded |
 | SESS-18 | Background session last-lines preview | Missing | |
 | SESS-19 | Remote desktop preview (VNC/RDP) | Missing | |
 

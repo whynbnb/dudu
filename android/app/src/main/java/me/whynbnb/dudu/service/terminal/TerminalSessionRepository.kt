@@ -166,6 +166,8 @@ class TerminalSessionRepository private constructor(application: Application) {
     private val programStates = mutableMapOf<String, Pair<String, ProgramState>?>()
     private val _agentAttention = MutableStateFlow<List<AgentAttentionItem>>(emptyList())
     val agentAttention: StateFlow<List<AgentAttentionItem>> = _agentAttention.asStateFlow()
+    private val _broadcastEnabled = MutableStateFlow(false)
+    val broadcastEnabled: StateFlow<Boolean> = _broadcastEnabled.asStateFlow()
     private var visible = false
 
     private val forwardingSpecs: Flow<Map<Long, TabSpec>> =
@@ -934,16 +936,38 @@ class TerminalSessionRepository private constructor(application: Application) {
         activeEngine()?.scrollToActive()
     }
 
+    fun setBroadcastEnabled(enabled: Boolean) {
+        _broadcastEnabled.value = enabled
+    }
+
+    private fun broadcastEngines(): List<TerminalSessionEngine> {
+        if (!_broadcastEnabled.value) return emptyList()
+        val active = activeTab.value ?: return emptyList()
+        if (active.spec.transport == Transport.LocalShell) return emptyList()
+        return _tabs.value
+            .asSequence()
+            .filter {
+                it.id != active.id &&
+                    it.spec.hostId == active.spec.hostId &&
+                    it.spec.transport != Transport.LocalShell
+            }
+            .map { it.engine }
+            .toList()
+    }
+
     fun writeKey(key: Int, codepoint: Int, mods: Int, action: Int, utf8: String? = null) {
         activeEngine()?.writeKey(key, codepoint, mods, action, utf8)
+        broadcastEngines().forEach { it.writeKey(key, codepoint, mods, action, utf8) }
     }
 
     fun writeText(text: String) {
         activeEngine()?.writeText(text)
+        broadcastEngines().forEach { it.writeText(text) }
     }
 
     fun writePaste(text: String) {
         activeEngine()?.writePaste(text)
+        broadcastEngines().forEach { it.writePaste(text) }
     }
 
     /** Sends raw terminal input to a specific tab, e.g. from notification actions. */

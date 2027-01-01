@@ -139,6 +139,7 @@ internal fun TerminalConnectedContent(
     val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
     val promptHistory by settingsRepo.promptHistory.collectAsStateWithLifecycle()
     val agentAttention by vm.agentAttention.collectAsStateWithLifecycle()
+    val broadcastEnabled by vm.broadcastEnabled.collectAsStateWithLifecycle()
     var quickSelectItems by remember { mutableStateOf<List<QuickSelectItem>>(emptyList()) }
     val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
     val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
@@ -526,6 +527,7 @@ internal fun TerminalConnectedContent(
                 onCopySelection = ::copySelection,
                 onPaste = openClipboardOrPaste,
                 requestInputFocus = requestInputFocus,
+                broadcastEnabled = broadcastEnabled,
                 modifier = viewportModifier,
             )
         }
@@ -648,6 +650,18 @@ internal fun TerminalConnectedContent(
                     onOpenQuickSelect = {
                         quickSelectItems = QuickSelectScanner.scan(vm.sessionState.value.snapshot)
                         ui.showQuickSelect = true
+                    },
+                    broadcastEnabled = broadcastEnabled,
+                    onToggleBroadcast = {
+                        val next = !broadcastEnabled
+                        vm.setBroadcastEnabled(next)
+                        if (next) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.terminal_broadcast_warning),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     },
                     agentAttentionCount = agentAttention.size,
                     onOpenAgentInbox = { ui.showAgentInbox = true },
