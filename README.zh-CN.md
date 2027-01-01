@@ -46,12 +46,13 @@ Dudu 使用 [mise](https://mise.jdx.dev/) 管理工具链和任务。你还需�
 mise install
 mise run check
 mise run build   # 原生 JNI 库
-mise run apk     # debug APK
+mise run debug   # 快速构建 debug APK（不重编原生）
+mise run apk     # 完整 debug APK（含原生编译）
 ```
 
-其他任务：`mise run app`、`mise run test`、`mise run fmt`、`mise run lint`。
+其他任务：`mise run app`、`mise run run`、`mise run release`、`mise run test`、`mise run fmt`、`mise run lint`。
 
-Debug APK 输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。
+Debug APK 使用独立包名 `me.whynbnb.dudu.debug`（Android 包名不能包含连字符），输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。
 
 ## 文档
 

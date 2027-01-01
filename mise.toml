@@ -37,6 +37,16 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./gradlew assembleDebug
 """
 
+[tasks.debug]
+description = "Fast debug APK build (skips rebuilding the native JNI library)"
+dir = "android"
+run = """
+set -euo pipefail
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+./gradlew assembleDebug
+"""
+
 [tasks.app]
 description = "Build, install, and launch the debug APK on a connected device"
 depends = ["apk"]
@@ -46,7 +56,29 @@ set -euo pipefail
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./gradlew installDebug
-adb shell am start -n me.whynbnb.dudu/.MainActivity
+adb shell am start -n me.whynbnb.dudu.debug/me.whynbnb.dudu.MainActivity
+"""
+
+[tasks.run]
+description = "Fast install and launch of the debug APK (skips native rebuild)"
+depends = ["debug"]
+dir = "android"
+run = """
+set -euo pipefail
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n me.whynbnb.dudu.debug/me.whynbnb.dudu.MainActivity
+"""
+
+[tasks.release]
+description = "Build the signed arm64-v8a release APK (run only for releases)"
+depends = ["build"]
+dir = "android"
+run = """
+set -euo pipefail
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export ANDROID_ABI_FILTERS="${ANDROID_ABI_FILTERS:-arm64-v8a}"
+./gradlew assembleRelease
 """
 
 [tasks.test]

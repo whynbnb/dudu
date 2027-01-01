@@ -53,13 +53,13 @@ Android SDK and NDK (Android Studio works); see the
 mise install
 mise run check
 mise run build   # native JNI library
-mise run apk     # debug APK
+mise run debug   # fast debug APK (no native rebuild)
+mise run apk     # full debug APK including native build
 ```
 
-Other tasks: `mise run app`, `mise run test`, `mise run fmt`, `mise run lint`.
+Other tasks: `mise run app`, `mise run run`, `mise run release`, `mise run test`, `mise run fmt`, `mise run lint`.
 
-The debug APK is written to
-`android/app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK uses application ID `me.whynbnb.dudu.debug` (Android IDs cannot contain hyphens) and is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Documentation
 

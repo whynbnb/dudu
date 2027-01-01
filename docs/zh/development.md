@@ -29,11 +29,14 @@ mise run check
 
 - `mise run build` — 编译原生 JNI 库到 `android/app/src/main/jniLibs/arm64-v8a/libdudu_jni.so`（以及其他已配置 ABI）。
 - `mise run apk` — 构建 debug APK（依赖 `build`）。
+- `mise run debug` — 快速构建 debug APK，不重新编译原生 JNI 库；日常修改 Kotlin/界面时用这个。
 - `mise run app` — 构建、安装并在已连接设备上启动 Dudu。
+- `mise run run` — 快速安装并启动 debug APK，不重新编译原生代码。
+- `mise run release` — 构建 arm64-v8a release APK；仅发布时运行（R8 压缩、资源裁剪和签名会明显更慢）。
 - `mise run test` — 运行 Android 单元测试。
 - `mise run fmt` / `mise run lint` — 格式化或检查 Kotlin 源码。
 
-Debug APK 输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。APK 必须包含 `libdudu_jni.so`；缺少原生库时，设备上的 SSH 与密钥生成功能会失败。
+Debug APK 输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。Debug 应用使用独立包名 `me.whynbnb.dudu.debug`，名称显示为 **Dudu Debug**，可与正式版（`me.whynbnb.dudu`）同时安装。Android 包名不允许连字符，所以使用 `.debug` 而不是 `-debug`。APK 必须包含 `libdudu_jni.so`；缺少原生库时，设备上的 SSH 与密钥生成功能会失败。
 
 ## 4. 手动构建原生库
 

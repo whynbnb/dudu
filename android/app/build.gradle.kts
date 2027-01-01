@@ -62,6 +62,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Allow debug and release installs to coexist on the same device.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
