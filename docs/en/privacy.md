@@ -11,7 +11,7 @@ Dudu is a local-first Android SSH client. It is designed to connect you directly
 To provide its core features, Dudu stores the following information on your device:
 
 - Server profiles such as host, port, username, transport settings, and saved preferences.
-- SSH credentials that you choose to store in the app, including passwords, key metadata, and private keys.
+- SSH credentials that you choose to store in the app, including passwords, key metadata, and private keys. Passwords, private keys, and passphrases are encrypted at rest with a key held in Android Keystore.
 - Known host fingerprints used to warn you about SSH host key changes.
 - App settings such as theme, language, terminal font, accessory key layout, custom terminal actions, and lock preferences.
 - Recent clipboard history entries when clipboard history is enabled (stored locally, capped in size, and cleared when the feature is disabled).

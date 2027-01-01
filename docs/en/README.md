@@ -6,17 +6,19 @@ A modern, native Android SSH client powered by libghostty.
 
 ## Features
 
-- SSH, Mosh, and Tailscale SSH
+- SSH, Mosh, and Tailscale SSH with password, key, and keyboard-interactive auth, encrypted key import, and chained jump hosts
+- Host organization with groups, pinned hosts, SFTP-style editing, and OpenSSH config import
 - Native terminal renderer using libghostty via JNI
 - Kitty image protocol for inline images
-- 400+ Ghostty themes
+- 400+ Ghostty themes and custom terminal fonts
+- Terminal scrollback search, open-link action for selected URLs, floating controls, and configurable accessory keys
 - Material-inspired interface with dark/light/system themes and an English/Simplified Chinese language switch
 - Responsive settings: two-pane sidebar on tablets and two-layer category tabs on phones; appearance holds theme and language, while terminal display holds the theme preview, terminal font, font size, and input options
-- Multi-session tabs with a responsive tab strip/dropdown (including home and settings shortcuts), command palette, and configurable accessory keys
-- Terminal exit/disconnect detection with manual reconnect and an optional auto-reconnect setting
-- Draggable floating key with consolidated terminal controls and floating overlay mode
-- Bounded clipboard history that can be recalled from the clipboard panel
-- SFTP file browser
+- Multi-session tabs with a responsive tab strip/dropdown (including home and settings shortcuts), command palette, and terminal exit/disconnect detection with reconnect
+- Bounded clipboard history recallable from the clipboard panel
+- SFTP file browser with upload, download, rename, new folder, text editing, delete, and permissions
+- Local and remote port forwarding plus SOCKS5 dynamic forwarding
+- Known hosts management and import, OpenSSH config import, and Android Keystore encryption for saved passwords, private keys, and passphrases
 - Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption
 
 ## Stack

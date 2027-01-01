@@ -23,7 +23,7 @@
 
 ---
 
-Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、中英文界面切换、多会话标签以及带可选主密钥保护的完整本地备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
+Dudu 支持 SSH、Mosh、Tailscale SSH（密码、密钥、keyboard-interactive 认证以及多级跳板机）、SFTP 浏览与编辑、SOCKS5 动态端口转发、400+ Ghostty 主题、自定义终端字体、终端历史搜索、中英文界面切换、多会话标签以及带可选主密钥保护的完整本地备份。本地保存的密码和私钥使用 Android Keystore 加密。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
 
 ## 截图
 
