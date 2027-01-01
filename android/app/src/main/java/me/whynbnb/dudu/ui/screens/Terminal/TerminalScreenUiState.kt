@@ -25,6 +25,7 @@ internal class TerminalScreenUiState(initialFontSizeSp: Float) {
     var showSnippets by mutableStateOf(false)
     var showAgentInbox by mutableStateOf(false)
     var showPromptComposer by mutableStateOf(false)
+    var pendingPasteText by mutableStateOf<String?>(null)
     var showQuickSelect by mutableStateOf(false)
     var showGitReview by mutableStateOf(false)
 

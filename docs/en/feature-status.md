@@ -80,7 +80,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | TERM-16 | OSC 9/99/777 desktop notifications | Implemented | Program-requested notifications are drained from Ghostty and posted to an Android notification channel |
 | TERM-17 | Scrollback search | Implemented | |
 | TERM-18 | Open selected URL | Implemented | |
-| TERM-19 | Text selection, copy and paste | Implemented | |
+| TERM-19 | Text selection, copy and paste | Implemented | Multi-line paste opens an editor first with tidy (CRLF/CR to newlines, whitespace cleanup) then insert or send; clipboard-history items support paste or edit |
 | TERM-20 | Configurable scrollback size | Implemented | |
 | TERM-21 | Bell sound and vibration | Implemented | |
 | TERM-22 | Session transcript recording and sharing | Implemented | |
@@ -128,7 +128,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AGENT-03 | Actionable agent notifications (reply/approve/deny/Esc) | Partial | Notification supports inline reply, Enter/Esc and open tab; explicit parsed approve/deny buttons are not implemented |
 | AGENT-04 | Cross-host agent attention inbox | Implemented | Floating-toolbox inbox aggregates needs-you/error/done/working statuses and offers open/Enter/Esc actions |
 | AGENT-05 | Agent CLI detection from command line/title | Partial | Icon mapping exists; detection relies on programs reporting OSC 7501 |
-| AGENT-06 | Multiline prompt composer with history | Implemented | Floating-toolbox Prompt opens a multiline composer with insert/send, persisted recent history, and a tidy action that normalizes CRLF/CR to newlines and cleans whitespace |
+| AGENT-06 | Multiline editor with history | Implemented | Floating-toolbox Compose opens a general multiline editor with insert/send, persisted recent history, and tidy action; multi-line paste reuses the same editor |
 | AGENT-07 | File attachment via SFTP with path insertion | Implemented | Floating-toolbox Attach picks a file, uploads to the current PWD, and inserts the quoted path |
 | AGENT-08 | Image/screenshot paste upload and path insertion | Implemented | Floating-toolbox Image uploads the clipboard image to PWD and inserts the quoted path |
 | AGENT-09 | Localhost port preview / in-app browser | Partial | Quick select can open localhost links in an external browser; in-app preview and auto-forward are not wired yet |

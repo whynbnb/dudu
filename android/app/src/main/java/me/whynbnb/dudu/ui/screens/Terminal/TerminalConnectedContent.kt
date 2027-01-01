@@ -227,11 +227,28 @@ internal fun TerminalConnectedContent(
         menuSize = IntSize.Zero
     }
 
-    fun pasteText(text: String): Boolean {
-        if (text.isEmpty()) return false
+    fun commitPasteText(text: String, submit: Boolean = false) {
+        if (text.isEmpty()) return
         vm.onPasteText(modifierState.applyToText(text))
         modifierState = modifierState.consumeOneShot()
+        if (submit) {
+            vm.onSpecialKeyInput(TerminalSpecialKey.Enter, 0)
+        }
         ui.clearSelection()
+    }
+
+    fun openPasteEditor(text: String) {
+        if (text.isEmpty()) return
+        ui.pendingPasteText = text
+    }
+
+    fun pasteText(text: String): Boolean {
+        if (text.isEmpty()) return false
+        if (PasteEditorPolicy.isMultiline(text)) {
+            openPasteEditor(text)
+            return true
+        }
+        commitPasteText(text)
         return true
     }
 
@@ -890,6 +907,20 @@ internal fun TerminalConnectedContent(
             onDismiss = { ui.showPromptComposer = false },
         )
     }
+    ui.pendingPasteText?.let { draft ->
+        PasteEditorOverlay(
+            initialText = draft,
+            onInsert = { text, submit ->
+                commitPasteText(text, submit)
+                ui.pendingPasteText = null
+                requestInputFocus()
+            },
+            onDismiss = {
+                ui.pendingPasteText = null
+                requestInputFocus()
+            },
+        )
+    }
     if (ui.showAgentInbox) {
         AgentInboxOverlay(
             items = agentAttention,
@@ -925,6 +956,11 @@ internal fun TerminalConnectedContent(
                 )
                 pasteText(text)
                 ui.showClipboardHistory = false
+            },
+            onEdit = { text ->
+                clipboardHistoryRepo.record(text)
+                ui.showClipboardHistory = false
+                openPasteEditor(text)
             },
             onClearHistory = clipboardHistoryRepo::clear,
             onDismiss = { ui.showClipboardHistory = false },

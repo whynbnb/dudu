@@ -36,16 +36,22 @@ import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
+/** Shared multi-line editor used for composing prompts and editing pasted text. */
 @Composable
-internal fun PromptComposerOverlay(
-    history: List<String>,
+internal fun MultilineComposerOverlay(
+    title: String,
+    label: String,
+    placeholder: String,
+    initialText: String = "",
+    history: List<String> = emptyList(),
+    onClearHistory: (() -> Unit)? = null,
     onInsert: (String, Boolean) -> Unit,
-    onClearHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
-    var text by remember { mutableStateOf("") }
+    var text by remember(initialText) { mutableStateOf(initialText) }
+    val lineCount = PasteEditorPolicy.lineCount(text)
     Box(
         modifier =
             Modifier.fillMaxSize()
@@ -72,7 +78,7 @@ internal fun PromptComposerOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DuduText(
-                    text = stringResource(R.string.prompt_composer_title),
+                    text = title,
                     style = typography.title,
                     modifier = Modifier.weight(1f),
                 )
@@ -106,50 +112,58 @@ internal fun PromptComposerOverlay(
             DuduTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = stringResource(R.string.prompt_composer_label),
-                placeholder = stringResource(R.string.prompt_composer_placeholder),
+                label = label,
+                placeholder = placeholder,
                 singleLine = false,
                 autoFocus = true,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 240.dp),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                DuduButton(
-                    onClick = {
-                        val value = text.trim()
-                        if (value.isNotEmpty()) {
-                            onInsert(value, false)
-                        }
-                    },
-                    variant = DuduButtonVariant.Outlined,
-                    bracketed = true,
-                    enabled = text.isNotBlank(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    DuduText(
-                        stringResource(R.string.prompt_composer_insert),
-                        style = typography.label,
-                        color = colors.textPrimary,
-                    )
-                }
-                DuduButton(
-                    onClick = {
-                        val value = text.trim()
-                        if (value.isNotEmpty()) {
-                            onInsert(value, true)
-                        }
-                    },
-                    bracketed = true,
-                    enabled = text.isNotBlank(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    DuduText(
-                        stringResource(R.string.prompt_composer_send),
-                        style = typography.label,
-                        color = colors.onAccent,
-                    )
+                DuduText(
+                    stringResource(R.string.composer_stats, lineCount, text.length),
+                    style = typography.labelSmall,
+                    color = colors.textMuted,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DuduButton(
+                        onClick = {
+                            val value = text.trim()
+                            if (value.isNotEmpty()) {
+                                onInsert(value, false)
+                            }
+                        },
+                        variant = DuduButtonVariant.Outlined,
+                        bracketed = true,
+                        enabled = text.isNotBlank(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.prompt_composer_insert),
+                            style = typography.label,
+                            color = colors.textPrimary,
+                        )
+                    }
+                    DuduButton(
+                        onClick = {
+                            val value = text.trim()
+                            if (value.isNotEmpty()) {
+                                onInsert(value, true)
+                            }
+                        },
+                        bracketed = true,
+                        enabled = text.isNotBlank(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        DuduText(
+                            stringResource(R.string.prompt_composer_send),
+                            style = typography.label,
+                            color = colors.onAccent,
+                        )
+                    }
                 }
             }
             if (history.isNotEmpty()) {
@@ -163,19 +177,19 @@ internal fun PromptComposerOverlay(
                         style = typography.labelSmall,
                         color = colors.textSecondary,
                     )
-                    DuduButton(
-                        onClick = {
-                            onClearHistory()
-                        },
-                        variant = DuduButtonVariant.Ghost,
-                        bracketed = true,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        DuduText(
-                            stringResource(R.string.prompt_composer_clear_history),
-                            style = typography.labelSmall,
-                            color = colors.textMuted,
-                        )
+                    if (onClearHistory != null) {
+                        DuduButton(
+                            onClick = onClearHistory,
+                            variant = DuduButtonVariant.Ghost,
+                            bracketed = true,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            DuduText(
+                                stringResource(R.string.prompt_composer_clear_history),
+                                style = typography.labelSmall,
+                                color = colors.textMuted,
+                            )
+                        }
                     }
                 }
                 Column(
@@ -204,4 +218,38 @@ internal fun PromptComposerOverlay(
             }
         }
     }
+}
+
+@Composable
+internal fun PromptComposerOverlay(
+    history: List<String>,
+    onInsert: (String, Boolean) -> Unit,
+    onClearHistory: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    MultilineComposerOverlay(
+        title = stringResource(R.string.prompt_composer_title),
+        label = stringResource(R.string.prompt_composer_label),
+        placeholder = stringResource(R.string.prompt_composer_placeholder),
+        history = history,
+        onClearHistory = onClearHistory,
+        onInsert = onInsert,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+internal fun PasteEditorOverlay(
+    initialText: String,
+    onInsert: (String, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    MultilineComposerOverlay(
+        title = stringResource(R.string.paste_editor_title),
+        label = stringResource(R.string.paste_editor_label),
+        placeholder = stringResource(R.string.paste_editor_placeholder),
+        initialText = initialText,
+        onInsert = onInsert,
+        onDismiss = onDismiss,
+    )
 }

@@ -54,6 +54,7 @@ internal fun ClipboardHistoryOverlay(
     currentClipboard: String?,
     historyEnabled: Boolean,
     onPaste: (String) -> Unit,
+    onEdit: (String) -> Unit,
     onClearHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -179,6 +180,7 @@ internal fun ClipboardHistoryOverlay(
                                 text = entry,
                                 isCurrent = entry == current,
                                 onClick = { onPaste(entry) },
+                                onEdit = { onEdit(entry) },
                             )
                         }
                     }
@@ -193,9 +195,11 @@ private fun ClipboardHistoryRow(
     text: String,
     isCurrent: Boolean,
     onClick: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    val lines = PasteEditorPolicy.lineCount(text)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -203,36 +207,73 @@ private fun ClipboardHistoryRow(
             .background(
                 if (isCurrent) colors.accent.copy(alpha = 0.12f) else colors.surfaceVariant,
             )
-            .clickable(onClick = onClick)
-            .semantics { role = Role.Button }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .clip(DuduShapes.small)
+                .clickable(onClick = onClick)
+                .semantics { role = Role.Button }
+                .padding(horizontal = 2.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            if (isCurrent) {
-                DuduText(
-                    stringResource(R.string.clipboard_history_current),
-                    style = typography.labelSmall,
-                    color = colors.accent,
-                )
+            if (isCurrent || lines > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (isCurrent) {
+                        DuduText(
+                            stringResource(R.string.clipboard_history_current),
+                            style = typography.labelSmall,
+                            color = colors.accent,
+                        )
+                    }
+                    if (lines > 1) {
+                        DuduText(
+                            stringResource(R.string.clipboard_history_lines, lines),
+                            style = typography.labelSmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
             }
             DuduText(
-                text = text,
+                text = text.replace('\r', ' ').replace('\n', ' '),
                 style = typography.bodySmall,
                 color = colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        DuduText(
-            stringResource(R.string.action_paste),
-            style = typography.labelSmall,
-            color = colors.accent,
-            modifier = Modifier.padding(top = 2.dp),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            DuduButton(
+                onClick = onEdit,
+                variant = DuduButtonVariant.Ghost,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                contentDescription = stringResource(R.string.clipboard_history_edit),
+            ) {
+                DuduText(
+                    stringResource(R.string.clipboard_history_edit),
+                    style = typography.labelSmall,
+                    color = colors.textSecondary,
+                )
+            }
+            DuduButton(
+                onClick = onClick,
+                variant = DuduButtonVariant.Ghost,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                contentDescription = stringResource(R.string.action_paste),
+            ) {
+                DuduText(
+                    stringResource(R.string.action_paste),
+                    style = typography.labelSmall,
+                    color = colors.accent,
+                )
+            }
+        }
     }
 }
