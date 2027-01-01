@@ -170,6 +170,15 @@ class SettingsRepository(context: Context) {
     private val _bellSoundEnabled = MutableStateFlow(prefs.getBoolean(KEY_BELL_SOUND_ENABLED, false))
     val bellSoundEnabled: StateFlow<Boolean> = _bellSoundEnabled.asStateFlow()
 
+    private val _ipv4Only = MutableStateFlow(prefs.getBoolean(KEY_IPV4_ONLY, false))
+    val ipv4Only: StateFlow<Boolean> = _ipv4Only.asStateFlow()
+
+    private val _reconnectMaxAttempts = MutableStateFlow(
+        prefs.getInt(KEY_RECONNECT_MAX_ATTEMPTS, DEFAULT_RECONNECT_MAX_ATTEMPTS)
+            .coerceIn(1, 20)
+    )
+    val reconnectMaxAttempts: StateFlow<Int> = _reconnectMaxAttempts.asStateFlow()
+
     /** Re-reads every setting from preferences, e.g. after importing a backup. */
     fun reload() {
         _themeName.value = prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
@@ -220,6 +229,10 @@ class SettingsRepository(context: Context) {
                 .coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
         _bellVibrateEnabled.value = prefs.getBoolean(KEY_BELL_VIBRATE_ENABLED, true)
         _bellSoundEnabled.value = prefs.getBoolean(KEY_BELL_SOUND_ENABLED, false)
+        _ipv4Only.value = prefs.getBoolean(KEY_IPV4_ONLY, false)
+        _reconnectMaxAttempts.value =
+            prefs.getInt(KEY_RECONNECT_MAX_ATTEMPTS, DEFAULT_RECONNECT_MAX_ATTEMPTS)
+                .coerceIn(1, 20)
     }
 
     fun setTheme(name: String) {
@@ -407,6 +420,17 @@ class SettingsRepository(context: Context) {
         _terminalFontSize.value = clamped
     }
 
+    fun setIpv4Only(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_IPV4_ONLY, enabled).apply()
+        _ipv4Only.value = enabled
+    }
+
+    fun setReconnectMaxAttempts(attempts: Int) {
+        val clamped = attempts.coerceIn(1, 20)
+        prefs.edit().putInt(KEY_RECONNECT_MAX_ATTEMPTS, clamped).apply()
+        _reconnectMaxAttempts.value = clamped
+    }
+
     fun setDiagnosticLoggingEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, enabled).apply()
         _diagnosticLoggingEnabled.value = enabled
@@ -495,6 +519,8 @@ class SettingsRepository(context: Context) {
         private const val KEY_AUTO_RECONNECT_ENABLED = "auto_reconnect_enabled"
         private const val KEY_RESTORE_TABS_ENABLED = "restore_tabs_enabled"
         private const val KEY_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled"
+        private const val KEY_IPV4_ONLY = "ipv4_only"
+        private const val KEY_RECONNECT_MAX_ATTEMPTS = "reconnect_max_attempts"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"
@@ -515,6 +541,7 @@ class SettingsRepository(context: Context) {
         const val DEFAULT_TERMINAL_SCROLLBACK_LINES = 1000
         const val MIN_TERMINAL_SCROLLBACK_LINES = 200
         const val MAX_TERMINAL_SCROLLBACK_LINES = 10000
+        const val DEFAULT_RECONNECT_MAX_ATTEMPTS = 8
 
         fun readLanguage(context: Context): String {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

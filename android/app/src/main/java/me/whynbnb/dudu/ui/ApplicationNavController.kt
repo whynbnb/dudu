@@ -203,6 +203,9 @@ fun ApplicationNavController() {
             val restoreTabsEnabled by settingsRepo.restoreTabsEnabled.collectAsStateWithLifecycle()
             val diagnosticLoggingEnabled by
                 settingsRepo.diagnosticLoggingEnabled.collectAsStateWithLifecycle()
+            val ipv4Only by settingsRepo.ipv4Only.collectAsStateWithLifecycle()
+            val reconnectMaxAttempts by
+                settingsRepo.reconnectMaxAttempts.collectAsStateWithLifecycle()
             val themeMode by settingsRepo.themeMode.collectAsStateWithLifecycle()
             val terminalFontSize by settingsRepo.terminalFontSize.collectAsStateWithLifecycle()
             val terminalScrollbackLines by
@@ -228,6 +231,10 @@ fun ApplicationNavController() {
                 onRestoreTabsEnabledChanged = settingsRepo::setRestoreTabsEnabled,
                 diagnosticLoggingEnabled = diagnosticLoggingEnabled,
                 onDiagnosticLoggingEnabledChanged = settingsRepo::setDiagnosticLoggingEnabled,
+                ipv4Only = ipv4Only,
+                onIpv4OnlyChanged = settingsRepo::setIpv4Only,
+                reconnectMaxAttempts = reconnectMaxAttempts,
+                onReconnectMaxAttemptsChanged = settingsRepo::setReconnectMaxAttempts,
                 currentAccessoryLayoutIds = accessoryLayoutIds,
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,

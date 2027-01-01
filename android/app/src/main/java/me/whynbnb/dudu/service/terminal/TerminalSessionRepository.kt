@@ -431,6 +431,8 @@ class TerminalSessionRepository private constructor(application: Application) {
             tailnet.network,
             autoReconnectEnabled = { settingsRepository.autoReconnectEnabled.value },
             scrollbackLines = { settingsRepository.terminalScrollbackLines.value },
+            ipv4Only = { settingsRepository.ipv4Only.value },
+            reconnectMaxAttempts = { settingsRepository.reconnectMaxAttempts.value },
         )
 
     private fun persistSessionTabs(tabs: List<TabSession>, activeId: String?) {

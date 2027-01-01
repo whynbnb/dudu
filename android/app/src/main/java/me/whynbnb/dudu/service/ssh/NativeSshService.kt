@@ -118,7 +118,7 @@ class NativeSshService(
     ) {
         require(bridge.isLoaded()) { "Native SSH unavailable: ${bridge.nativeStatus()}" }
         close()
-        val jumpHandle = jumpHost?.let { connectJumpHost(it) } ?: 0L
+        val jumpHandle = jumpHost?.let { connectJumpHost(it, ipv4Only) } ?: 0L
         handle = bridge.nativeCreateSession()
         if (handle == 0L) {
             destroyHandle(jumpHandle)
@@ -148,8 +148,8 @@ class NativeSshService(
         )
     }
 
-    private fun connectJumpHost(jumpHost: SshJumpHost): Long {
-        val parentHandle = jumpHost.parent?.let { connectJumpHost(it) } ?: 0L
+    private fun connectJumpHost(jumpHost: SshJumpHost, ipv4Only: Boolean): Long {
+        val parentHandle = jumpHost.parent?.let { connectJumpHost(it, ipv4Only) } ?: 0L
         val jumpHandle = bridge.nativeCreateSession()
         if (jumpHandle == 0L) {
             destroyHandle(parentHandle)
@@ -166,7 +166,7 @@ class NativeSshService(
                         jumpHost.username,
                     )
                 } else {
-                    openConnection(jumpHandle, jumpHost.host, jumpHost.port, jumpHost.username, false)
+                    openConnection(jumpHandle, jumpHost.host, jumpHost.port, jumpHost.username, ipv4Only)
                 }
             if (!connected) {
                 throw IllegalStateException(

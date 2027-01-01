@@ -86,6 +86,10 @@ fun SettingsScreen(
     onRestoreTabsEnabledChanged: (Boolean) -> Unit = {},
     diagnosticLoggingEnabled: Boolean = false,
     onDiagnosticLoggingEnabledChanged: (Boolean) -> Unit = {},
+    ipv4Only: Boolean = false,
+    onIpv4OnlyChanged: (Boolean) -> Unit = {},
+    reconnectMaxAttempts: Int = 8,
+    onReconnectMaxAttemptsChanged: (Int) -> Unit = {},
     currentAccessoryLayoutIds: List<String>,
     accessoryBarSingleRow: Boolean,
     accessoryBarOnlyWithKeyboard: Boolean,
@@ -266,6 +270,12 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    ConnectionTuningSection(
+                        ipv4Only = ipv4Only,
+                        onIpv4OnlyChanged = onIpv4OnlyChanged,
+                        reconnectAttempts = reconnectMaxAttempts,
+                        onReconnectAttemptsChanged = onReconnectMaxAttemptsChanged,
+                    )
                     TailnetSettingsSection()
                     SshConfigImportSection()
                     DiagnosticsSection(

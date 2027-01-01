@@ -709,4 +709,9 @@
     <string name="keys_certificate_no_expiry">No expiry</string>
     <string name="keys_certificate_expired">This certificate has expired</string>
     <string name="keys_certificate_not_yet_valid">This certificate is not valid yet</string>
+    <string name="settings_connection_header">Connection</string>
+    <string name="settings_ipv4_only">IPv4 only</string>
+    <string name="settings_ipv4_only_hint">Use IPv4 addresses for SSH connections and jump hosts</string>
+    <string name="settings_reconnect_attempts">Auto-reconnect attempts</string>
+    <string name="settings_reconnect_attempts_hint">How many times auto-reconnect tries before giving up</string>
 </resources>

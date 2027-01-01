@@ -97,6 +97,8 @@ class TerminalSessionEngine(
     private val onHostKeyVerificationRequired: ((HostKeyPrompt, ByteArray) -> Unit)? = null,
     private val autoReconnectEnabled: () -> Boolean = { false },
     private val scrollbackLines: () -> Int = { 1000 },
+    private val ipv4Only: () -> Boolean = { false },
+    private val reconnectMaxAttempts: () -> Int = { 8 },
 ) {
     private data class ConnectionParams(
         val host: String,
@@ -1219,6 +1221,7 @@ class TerminalSessionEngine(
             publicKeyOpenSsh = params.publicKeyOpenSsh,
             privateKeyPem = params.privateKeyPem,
             keyPassphrase = params.keyPassphrase,
+            ipv4Only = ipv4Only(),
             jumpHost = params.jumpHost,
         )
         awaitInitialCanvasGeometry()
@@ -1494,7 +1497,7 @@ class TerminalSessionEngine(
                         return@launch
                     } catch (e: Exception) {
                         Log.e("TerminalSession", "Reconnect attempt $attempt failed", e)
-                        if (attempt >= 8) {
+                        if (attempt >= reconnectMaxAttempts().coerceAtLeast(1)) {
                             _state.value =
                                 _state.value.copy(
                                     status = SessionStatus.Error,
