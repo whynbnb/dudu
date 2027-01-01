@@ -9,7 +9,7 @@ The toolbox starts with four primary tiles:
 - Files / Terminal: switch between SFTP files and the terminal.
 - Clipboard: open clipboard history and paste actions.
 
-Expand More tools to reach grouped actions with icons and short descriptions. The list adapts when you hide the accessory bar or tab strip: the corresponding toggles remain available here.
+Expand More tools to reach grouped actions with icons. Long-press a tool to show its description without keeping every row tall. The list adapts when you hide the accessory bar or tab strip: the corresponding toggles remain available here.
 
 ## Accessory bar
 Configure the keys in Settings > Terminal > Keys & actions:

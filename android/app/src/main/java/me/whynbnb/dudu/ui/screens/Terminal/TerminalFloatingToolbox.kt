@@ -444,7 +444,7 @@ internal fun ToolboxPanelContent(
 
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1049,6 +1049,9 @@ private fun ToolboxRow(
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    val haptics = LocalHapticFeedback.current
+    val hasDescription = description.isNotBlank()
+    var showDescription by remember(label, description) { mutableStateOf(false) }
     val backgroundColor by animateColorAsState(
         targetValue = if (active) colors.accent.copy(alpha = 0.16f) else colors.surfaceVariant,
         animationSpec = tween(160),
@@ -1061,10 +1064,20 @@ private fun ToolboxRow(
     )
     DuduButton(
         onClick = onClick,
+        onLongClick =
+            if (hasDescription) {
+                {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showDescription = !showDescription
+                }
+            } else {
+                null
+            },
         modifier = Modifier.fillMaxWidth(),
         variant = DuduButtonVariant.Ghost,
         backgroundColor = backgroundColor,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        contentDescription = if (hasDescription) "$label. $description" else label,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1094,12 +1107,12 @@ private fun ToolboxRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (description.isNotBlank()) {
+                if (showDescription && hasDescription) {
                     DuduText(
                         text = description,
                         style = typography.bodySmall,
                         color = colors.textMuted,
-                        maxLines = 2,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
