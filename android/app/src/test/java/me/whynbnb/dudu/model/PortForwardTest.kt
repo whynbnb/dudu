@@ -25,6 +25,18 @@ class PortForwardTest {
     }
 
     @Test
+    fun dynamicForwardListensLocallyAsSocks5() {
+        val forward = PortForward(type = PortForwardType.Dynamic, localPort = 1080, remotePort = 0)
+        assertEquals(1080, forward.listenPort)
+        assertEquals("D :1080 (SOCKS5)", forward.label)
+        assertNull(forward.problem(emptyList()))
+        assertEquals(
+            PortForwardProblem.PrivilegedLocalPort,
+            PortForward(type = PortForwardType.Dynamic, localPort = 80, remotePort = 0).problem(emptyList()),
+        )
+    }
+
+    @Test
     fun validForwardHasNoProblem() {
         assertNull(PortForward(localPort = 8080, remotePort = 80).problem(emptyList()))
     }

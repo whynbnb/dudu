@@ -605,4 +605,6 @@
     <string name="settings_font_import">导入字体文件…</string>
     <string name="settings_font_imported">字体已导入</string>
     <string name="settings_font_import_failed">无法加载该字体文件</string>
+    <string name="port_forward_type_dynamic">动态</string>
+    <string name="port_forward_dynamic_hint">在本机 localhost:%1$s 提供 SOCKS5 代理，应用可经由服务器访问目标主机。</string>
 </resources>

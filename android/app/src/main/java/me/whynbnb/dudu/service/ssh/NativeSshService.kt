@@ -513,14 +513,23 @@ class NativeSshService(
         check(handle != 0L) { "Not connected" }
         require(forwards.isNotEmpty()) { "No port forwards to start" }
         forwards.forEach { forward ->
-            val kind = if (forward.type == PortForwardType.Local) 0 else 1
+            val kind =
+                when (forward.type) {
+                    PortForwardType.Local -> 0
+                    PortForwardType.Remote -> 1
+                    PortForwardType.Dynamic -> 2
+                }
+            val targetHost =
+                if (forward.type == PortForwardType.Dynamic) "localhost" else forward.destinationHost
+            val targetPort =
+                if (forward.type == PortForwardType.Dynamic) 0 else forward.targetPort
             val added =
                 bridge.nativeAddPortForward(
                     handle,
                     kind,
                     forward.listenPort,
-                    forward.destinationHost,
-                    forward.targetPort,
+                    targetHost,
+                    targetPort,
                 )
             if (!added) {
                 throw IllegalStateException(

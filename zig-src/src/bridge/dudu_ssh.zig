@@ -2278,7 +2278,11 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeAddPortForward(
         setError(session, "SSH session not connected", .{});
         return c.JNI_FALSE;
     };
-    if (bind_port <= 0 or bind_port > std.math.maxInt(u16) or target_port <= 0 or target_port > std.math.maxInt(u16)) {
+    if (bind_port <= 0 or bind_port > std.math.maxInt(u16)) {
+        setError(session, "Port forward ports must be between 1 and 65535", .{});
+        return c.JNI_FALSE;
+    }
+    if (kind != 2 and (target_port <= 0 or target_port > std.math.maxInt(u16))) {
         setError(session, "Port forward ports must be between 1 and 65535", .{});
         return c.JNI_FALSE;
     }
@@ -2300,6 +2304,7 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeAddPortForward(
     const result = switch (kind) {
         0 => forwarder.addLocal(bind, host, target),
         1 => forwarder.addRemote(bind, host, target),
+        2 => forwarder.addDynamic(bind),
         else => {
             setError(session, "Unknown port forward kind {}", .{kind});
             return c.JNI_FALSE;

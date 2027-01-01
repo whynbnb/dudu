@@ -128,18 +128,19 @@ private fun PortForwardEditor(
         PortForward(
             type = type,
             localPort = localPort.toIntOrNull() ?: 0,
-            destinationHost = host.trim(),
-            remotePort = remotePort.toIntOrNull() ?: 0,
+            destinationHost = if (type == PortForwardType.Dynamic) "" else host.trim(),
+            remotePort = if (type == PortForwardType.Dynamic) 0 else remotePort.toIntOrNull() ?: 0,
         )
     val problem = draft.problem(others)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DuduSegmentedControl(
-            options = listOf(PortForwardType.Local, PortForwardType.Remote),
+            options = listOf(PortForwardType.Local, PortForwardType.Remote, PortForwardType.Dynamic),
             labels =
                 mapOf(
                     PortForwardType.Local to stringResource(R.string.port_forward_type_local),
                     PortForwardType.Remote to stringResource(R.string.port_forward_type_remote),
+                    PortForwardType.Dynamic to stringResource(R.string.port_forward_type_dynamic),
                 ),
             selected = type,
             onSelect = { type = it },
@@ -152,27 +153,31 @@ private fun PortForwardEditor(
                 label = stringResource(R.string.port_forward_local_port),
                 modifier = Modifier.weight(1f),
             )
-            PortField(
-                value = remotePort,
-                onValueChange = { remotePort = it },
-                label = stringResource(R.string.port_forward_remote_port),
-                modifier = Modifier.weight(1f),
+            if (type != PortForwardType.Dynamic) {
+                PortField(
+                    value = remotePort,
+                    onValueChange = { remotePort = it },
+                    label = stringResource(R.string.port_forward_remote_port),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (type != PortForwardType.Dynamic) {
+            DuduTextField(
+                value = host,
+                onValueChange = { host = it },
+                label = stringResource(R.string.port_forward_destination_host),
+                singleLine = true,
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                    ),
+                autoFocus = false,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-        DuduTextField(
-            value = host,
-            onValueChange = { host = it },
-            label = stringResource(R.string.port_forward_destination_host),
-            singleLine = true,
-            keyboardOptions =
-                KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    capitalization = KeyboardCapitalization.None,
-                    autoCorrectEnabled = false,
-                ),
-            autoFocus = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
         DuduText(
             forwardHint(type, localPort, host, remotePort),
             style = typography.bodySmall,
@@ -229,6 +234,7 @@ private fun forwardHint(type: PortForwardType, localPort: String, host: String, 
     return when (type) {
         PortForwardType.Local -> stringResource(R.string.port_forward_local_hint, local, destination, remote)
         PortForwardType.Remote -> stringResource(R.string.port_forward_remote_hint, remote, destination, local)
+        PortForwardType.Dynamic -> stringResource(R.string.port_forward_dynamic_hint, local)
     }
 }
 

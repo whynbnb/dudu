@@ -14,7 +14,9 @@ const max_rules = 16;
 const max_connections = 64;
 const loopback_v4: u32 = 0x7f000001;
 
-pub const Kind = enum(u8) { local = 0, remote = 1 };
+pub const Kind = enum(u8) { local = 0, remote = 1, dynamic = 2 };
+
+const SocksState = enum { none, greeting, greeting_reply, request, connecting, connect_reply, done };
 
 pub const SetupError = error{
     TooManyRules,
@@ -39,6 +41,15 @@ const Connection = struct {
     channel: ?*c.LIBSSH2_CHANNEL = null,
     fd: c_int,
     pending_rule: ?usize = null,
+    dynamic: bool = false,
+    socks_state: SocksState = .none,
+    socks_buf: [600]u8 = undefined,
+    socks_len: usize = 0,
+    socks_reply: [16]u8 = undefined,
+    socks_reply_len: usize = 0,
+    socks_reply_sent: usize = 0,
+    target_host: [256]u8 = undefined,
+    target_port: u16 = 0,
     to_local: Buffer = .{},
     to_remote: Buffer = .{},
     local_eof: bool = false,
@@ -105,6 +116,20 @@ pub fn addRemote(self: *Self, bind_port: u16, target_host: []const u8, target_po
         .target_host = try dupHost(target_host),
         .target_port = target_port,
         .listener = listener,
+    });
+}
+
+pub fn addDynamic(self: *Self, bind_port: u16) SetupError!void {
+    std.debug.assert(self.thread == null);
+    if (self.rules.items.len >= max_rules) return error.TooManyRules;
+    const fd = try listenLoopback(bind_port);
+    errdefer _ = c.close(fd);
+    try self.appendRule(.{
+        .kind = .dynamic,
+        .bind_port = bind_port,
+        .target_host = try dupHost(""),
+        .target_port = 0,
+        .listen_fd = fd,
     });
 }
 
@@ -185,6 +210,7 @@ fn run(self: *Self) void {
         var progressed = false;
         if (self.acceptLocal() == .progressed) progressed = true;
         if (self.acceptRemote() == .progressed) progressed = true;
+        if (self.advanceDynamicAll() == .progressed) progressed = true;
         if (self.openPending() == .progressed) progressed = true;
         if (self.pumpAll() == .progressed) progressed = true;
         self.reapDead();
@@ -198,15 +224,27 @@ fn run(self: *Self) void {
 fn acceptLocal(self: *Self) Step {
     var step: Step = .idle;
     for (self.rules.items, 0..) |rule, index| {
-        if (rule.kind != .local) continue;
+        if (rule.kind == .remote) continue;
         while (self.connections.items.len < max_connections) {
             const fd = c.accept(rule.listen_fd, null, null);
             if (fd < 0) break;
             setNonBlocking(fd);
-            self.addConnection(.{ .fd = fd, .pending_rule = index }) catch {
-                _ = c.close(fd);
-                break;
-            };
+            if (rule.kind == .dynamic) {
+                self.addConnection(.{
+                    .fd = fd,
+                    .pending_rule = index,
+                    .dynamic = true,
+                    .socks_state = .greeting,
+                }) catch {
+                    _ = c.close(fd);
+                    break;
+                };
+            } else {
+                self.addConnection(.{ .fd = fd, .pending_rule = index }) catch {
+                    _ = c.close(fd);
+                    break;
+                };
+            }
             step = .progressed;
         }
     }
@@ -239,6 +277,7 @@ fn openPending(self: *Self) Step {
     for (self.connections.items) |conn| {
         const index = conn.pending_rule orelse continue;
         const rule = self.rules.items[index];
+        if (rule.kind == .dynamic) continue;
         const channel = c.libssh2_channel_direct_tcpip_ex(self.session, rule.target_host.ptr, rule.target_port, "127.0.0.1", rule.bind_port);
         if (channel) |opened| {
             conn.channel = opened;
@@ -253,6 +292,158 @@ fn openPending(self: *Self) Step {
     return .idle;
 }
 
+fn advanceDynamicAll(self: *Self) Step {
+    var step: Step = .idle;
+    for (self.connections.items) |conn| {
+        if (conn.dead or !conn.dynamic) continue;
+        if (advanceDynamic(self, conn) == .progressed) step = .progressed;
+    }
+    return step;
+}
+
+fn advanceDynamic(self: *Self, conn: *Connection) Step {
+    switch (conn.socks_state) {
+        .none, .done => return .idle,
+        .greeting => {
+            if (readSocks(conn) == .idle) return .idle;
+            if (conn.dead) return .progressed;
+            if (conn.socks_len < 2) return .idle;
+            const nmethods = conn.socks_buf[1];
+            if (conn.socks_buf[0] != 5 or nmethods == 0) {
+                failConnection(conn);
+                return .progressed;
+            }
+            if (conn.socks_len < 2 + @as(usize, nmethods)) return .idle;
+            conn.socks_reply[0] = 5;
+            conn.socks_reply[1] = 0;
+            conn.socks_reply_len = 2;
+            conn.socks_reply_sent = 0;
+            conn.socks_state = .greeting_reply;
+            return .progressed;
+        },
+        .greeting_reply => {
+            if (flushSocksReply(conn)) {
+                conn.socks_len = 0;
+                conn.socks_state = .request;
+                return .progressed;
+            }
+            return if (conn.dead) .progressed else .idle;
+        },
+        .request => {
+            if (readSocks(conn) == .idle) return .idle;
+            if (conn.dead) return .progressed;
+            switch (parseSocksRequest(conn)) {
+                .need_more => return .idle,
+                .invalid => {
+                    failConnection(conn);
+                    return .progressed;
+                },
+                .ok => {
+                    conn.socks_state = .connecting;
+                    return .progressed;
+                },
+            }
+        },
+        .connecting => {
+            const channel = c.libssh2_channel_direct_tcpip_ex(
+                self.session,
+                @ptrCast(&conn.target_host),
+                conn.target_port,
+                "127.0.0.1",
+                0,
+            );
+            if (channel) |opened| {
+                conn.channel = opened;
+                conn.socks_reply = .{ 5, 0, 0, 1, 127, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
+                conn.socks_reply_len = 10;
+                conn.socks_reply_sent = 0;
+                conn.socks_state = .connect_reply;
+                return .progressed;
+            }
+            if (c.libssh2_session_last_errno(self.session) == c.LIBSSH2_ERROR_EAGAIN) return .idle;
+            failConnection(conn);
+            return .progressed;
+        },
+        .connect_reply => {
+            if (flushSocksReply(conn)) {
+                conn.socks_state = .done;
+                conn.pending_rule = null;
+                return .progressed;
+            }
+            return if (conn.dead) .progressed else .idle;
+        },
+    }
+}
+
+fn readSocks(conn: *Connection) Step {
+    if (conn.socks_len >= conn.socks_buf.len) {
+        failConnection(conn);
+        return .progressed;
+    }
+    const rc = c.read(conn.fd, &conn.socks_buf[conn.socks_len], conn.socks_buf.len - conn.socks_len);
+    if (rc > 0) {
+        conn.socks_len += @intCast(rc);
+        return .progressed;
+    }
+    if (rc < 0 and wouldBlock()) return .idle;
+    failConnection(conn);
+    return .progressed;
+}
+
+fn flushSocksReply(conn: *Connection) bool {
+    if (conn.socks_reply_sent >= conn.socks_reply_len) return true;
+    const pending = conn.socks_reply[conn.socks_reply_sent..conn.socks_reply_len];
+    const rc = c.write(conn.fd, pending.ptr, pending.len);
+    if (rc > 0) {
+        conn.socks_reply_sent += @intCast(rc);
+        return conn.socks_reply_sent >= conn.socks_reply_len;
+    }
+    if (rc < 0 and wouldBlock()) return false;
+    failConnection(conn);
+    return false;
+}
+
+const SocksParseResult = enum { need_more, ok, invalid };
+
+fn parseSocksRequest(conn: *Connection) SocksParseResult {
+    const buf = conn.socks_buf[0..conn.socks_len];
+    if (buf.len < 4) return .need_more;
+    if (buf[0] != 5 or buf[1] != 1) return .invalid;
+    const atyp = buf[3];
+    var host_len: usize = 0;
+    var port_offset: usize = 0;
+    switch (atyp) {
+        1 => {
+            if (buf.len < 10) return .need_more;
+            const len = std.fmt.bufPrint(conn.target_host[0..], "{d}.{d}.{d}.{d}", .{ buf[4], buf[5], buf[6], buf[7] }) catch return .invalid;
+            host_len = len.len;
+            port_offset = 8;
+        },
+        3 => {
+            if (buf.len < 5) return .need_more;
+            const name_len = buf[4];
+            if (name_len == 0) return .invalid;
+            const total = 5 + @as(usize, name_len) + 2;
+            if (buf.len < total) return .need_more;
+            if (name_len + 1 > conn.target_host.len) return .invalid;
+            @memcpy(conn.target_host[0..name_len], buf[5 .. 5 + name_len]);
+            host_len = name_len;
+            port_offset = 5 + @as(usize, name_len);
+        },
+        else => return .invalid,
+    }
+    conn.target_host[host_len] = 0;
+    const port = (@as(u16, buf[port_offset]) << 8) | @as(u16, buf[port_offset + 1]);
+    if (port == 0) return .invalid;
+    conn.target_port = port;
+    return .ok;
+}
+
+fn failConnection(conn: *Connection) void {
+    conn.dead = true;
+    conn.pending_rule = null;
+}
+
 fn addConnection(self: *Self, conn: Connection) !void {
     const owned = try allocator.create(Connection);
     errdefer allocator.destroy(owned);
@@ -264,6 +455,7 @@ fn pumpAll(self: *Self) Step {
     var step: Step = .idle;
     for (self.connections.items) |conn| {
         if (conn.dead or conn.channel == null) continue;
+        if (conn.dynamic and conn.socks_state != .done) continue;
         if (pump(conn) == .progressed) step = .progressed;
     }
     return step;
@@ -384,7 +576,21 @@ fn waitForIo(self: *Self) bool {
         count += 1;
     }
     for (self.connections.items) |conn| {
-        if (conn.channel == null or conn.dead) continue;
+        if (conn.dead) continue;
+        if (conn.dynamic and conn.socks_state != .done and conn.socks_state != .none) {
+            var events: c_short = 0;
+            switch (conn.socks_state) {
+                .greeting, .request, .connecting => events |= c.POLLIN,
+                .greeting_reply, .connect_reply => events |= c.POLLOUT,
+                else => {},
+            }
+            if (events != 0) {
+                poll_fds[count] = .{ .fd = conn.fd, .events = events, .revents = 0 };
+                count += 1;
+            }
+            continue;
+        }
+        if (conn.channel == null) continue;
         var events: c_short = 0;
         if (!conn.local_eof and conn.to_remote.isEmpty()) events |= c.POLLIN;
         if (!conn.to_local.isEmpty()) events |= c.POLLOUT;

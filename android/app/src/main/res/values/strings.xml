@@ -627,4 +627,6 @@
     <string name="settings_font_import">Import font file…</string>
     <string name="settings_font_imported">Font imported</string>
     <string name="settings_font_import_failed">Couldn\'t load that font file</string>
+    <string name="port_forward_type_dynamic">Dynamic</string>
+    <string name="port_forward_dynamic_hint">SOCKS5 proxy on localhost:%1$s; apps can reach hosts through the server.</string>
 </resources>

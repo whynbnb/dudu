@@ -3,7 +3,7 @@ package me.whynbnb.dudu.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class PortForwardType { Local, Remote }
+enum class PortForwardType { Local, Remote, Dynamic }
 
 @Serializable
 data class PortForward(
@@ -13,10 +13,19 @@ data class PortForward(
     val remotePort: Int,
 ) {
     val listenPort: Int
-        get() = if (type == PortForwardType.Local) localPort else remotePort
+        get() =
+            when (type) {
+                PortForwardType.Local, PortForwardType.Dynamic -> localPort
+                PortForwardType.Remote -> remotePort
+            }
 
     val targetPort: Int
-        get() = if (type == PortForwardType.Local) remotePort else localPort
+        get() =
+            when (type) {
+                PortForwardType.Local -> remotePort
+                PortForwardType.Remote -> localPort
+                PortForwardType.Dynamic -> 0
+            }
 
     companion object {
         const val DEFAULT_DESTINATION_HOST = "localhost"
@@ -31,8 +40,14 @@ enum class PortForwardProblem { InvalidLocalPort, PrivilegedLocalPort, InvalidRe
 fun PortForward.problem(others: List<PortForward>): PortForwardProblem? {
     val portRange = PortForward.MIN_PORT..PortForward.MAX_PORT
     if (localPort !in portRange) return PortForwardProblem.InvalidLocalPort
-    if (type == PortForwardType.Local && localPort < PortForward.MIN_UNPRIVILEGED_PORT) {
+    if (type != PortForwardType.Remote && localPort < PortForward.MIN_UNPRIVILEGED_PORT) {
         return PortForwardProblem.PrivilegedLocalPort
+    }
+    if (type == PortForwardType.Dynamic) {
+        if (others.any { it.type == type && it.listenPort == listenPort }) {
+            return PortForwardProblem.DuplicateListenPort
+        }
+        return null
     }
     if (remotePort !in portRange) return PortForwardProblem.InvalidRemotePort
     if (destinationHost.isBlank()) return PortForwardProblem.MissingHost
@@ -41,7 +56,9 @@ fun PortForward.problem(others: List<PortForward>): PortForwardProblem? {
 }
 
 val PortForward.label: String
-    get() {
-        val flag = if (type == PortForwardType.Local) "L" else "R"
-        return "$flag $listenPort → $destinationHost:$targetPort"
-    }
+    get() =
+        when (type) {
+            PortForwardType.Dynamic -> "D :$localPort (SOCKS5)"
+            PortForwardType.Local -> "L $listenPort → $destinationHost:$targetPort"
+            PortForwardType.Remote -> "R $listenPort → $destinationHost:$targetPort"
+        }
