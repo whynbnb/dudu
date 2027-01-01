@@ -77,6 +77,20 @@ internal fun PromptComposerOverlay(
                     modifier = Modifier.weight(1f),
                 )
                 DuduButton(
+                    onClick = { text = PromptTextFormatter.tidy(text) },
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    enabled = text.isNotBlank(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                    contentDescription = stringResource(R.string.prompt_composer_tidy),
+                ) {
+                    DuduText(
+                        stringResource(R.string.prompt_composer_tidy),
+                        style = typography.labelSmall,
+                        color = if (text.isNotBlank()) colors.accent else colors.textMuted,
+                    )
+                }
+                DuduButton(
                     onClick = onDismiss,
                     variant = DuduButtonVariant.Ghost,
                     bracketed = true,
