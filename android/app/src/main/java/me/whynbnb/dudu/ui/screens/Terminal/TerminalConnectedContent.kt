@@ -139,6 +139,7 @@ internal fun TerminalConnectedContent(
     val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
     val promptHistory by settingsRepo.promptHistory.collectAsStateWithLifecycle()
     val agentAttention by vm.agentAttention.collectAsStateWithLifecycle()
+    var quickSelectItems by remember { mutableStateOf<List<QuickSelectItem>>(emptyList()) }
     val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
     val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
     val bellTone =
@@ -644,6 +645,10 @@ internal fun TerminalConnectedContent(
                     onAttachFile = { attachFileLauncher.launch("*/*") },
                     onPasteImage = pasteClipboardImage,
                     onOpenPromptComposer = { ui.showPromptComposer = true },
+                    onOpenQuickSelect = {
+                        quickSelectItems = QuickSelectScanner.scan(vm.sessionState.value.snapshot)
+                        ui.showQuickSelect = true
+                    },
                     agentAttentionCount = agentAttention.size,
                     onOpenAgentInbox = { ui.showAgentInbox = true },
                     onOpenSearch = { ui.showSearch = true },
@@ -771,6 +776,46 @@ internal fun TerminalConnectedContent(
                 requestInputFocus()
             },
             onDismiss = { ui.showSnippets = false },
+        )
+    }
+    if (ui.showQuickSelect) {
+        fun openQuickSelectItem(item: QuickSelectItem) {
+            val url =
+                when (item.kind) {
+                    QuickSelectKind.Url -> item.text
+                    QuickSelectKind.Localhost -> "http://${item.text}"
+                    QuickSelectKind.Ip -> "http://${item.text}"
+                    else -> null
+                } ?: return
+            ui.showQuickSelect = false
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }.onFailure {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.terminal_open_link_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+        QuickSelectOverlay(
+            items = quickSelectItems,
+            onOpen = ::openQuickSelectItem,
+            onCopy = { item ->
+                ClipboardAutoClear.setPrimaryClip(
+                    context,
+                    context.getString(R.string.quick_select_clipboard_label),
+                    item.text,
+                )
+                clipboardHistoryRepo.record(item.text)
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.terminal_copied_selection),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                ui.showQuickSelect = false
+            },
+            onDismiss = { ui.showQuickSelect = false },
         )
     }
     if (ui.showPromptComposer) {

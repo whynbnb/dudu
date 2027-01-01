@@ -91,7 +91,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | TERM-27 | Command palette | Implemented | |
 | TERM-28 | Voice dictation in terminal | Partial | Depends on IME; terminal input type may suppress it |
 | TERM-29 | Autocorrect and word suggestions in terminal | Partial | Setting exists, but terminal input still requests no suggestions |
-| TERM-30 | Quick select / smart link hints | Missing | URL, path, IP, hash picking |
+| TERM-30 | Quick select / smart link hints | Implemented | Floating-toolbox Links scans visible snapshot for URLs, localhost, IPs, paths and hashes; open or copy |
 | TERM-31 | Prompt jump, output selection, exit status/duration | Missing | Completion of OSC 133 workflow |
 | TERM-32 | Pinch zoom / quick text-size gesture | Missing | |
 
@@ -131,7 +131,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AGENT-06 | Multiline prompt composer with history | Implemented | Floating-toolbox Prompt opens a multiline composer with insert/send and persisted recent history |
 | AGENT-07 | File attachment via SFTP with path insertion | Implemented | Floating-toolbox Attach picks a file, uploads to the current PWD, and inserts the quoted path |
 | AGENT-08 | Image/screenshot paste upload and path insertion | Implemented | Floating-toolbox Image uploads the clipboard image to PWD and inserts the quoted path |
-| AGENT-09 | Localhost port preview / in-app browser | Missing | Reuse existing port forwarding once wired |
+| AGENT-09 | Localhost port preview / in-app browser | Partial | Quick select can open localhost links in an external browser; in-app preview and auto-forward are not wired yet |
 | AGENT-10 | Git status and diff review panel | Missing | |
 | AGENT-11 | Agent launcher commands/buttons | Missing | |
 | AGENT-12 | Background push through host hook/plugin | Missing | |

@@ -811,6 +811,12 @@
     <string name="terminal_toolbox_agent">Agents</string>
     <string name="terminal_toolbox_attach">Attach</string>
     <string name="terminal_toolbox_prompt">Prompt</string>
+    <string name="terminal_toolbox_links">Links</string>
+    <string name="quick_select_title">Quick select</string>
+    <string name="quick_select_empty">No links, addresses or paths on screen.</string>
+    <string name="quick_select_open">Open</string>
+    <string name="quick_select_copy">Copy</string>
+    <string name="quick_select_clipboard_label">quick select</string>
     <string name="prompt_composer_title">Prompt composer</string>
     <string name="prompt_composer_label">Prompt</string>
     <string name="prompt_composer_placeholder">Write a prompt or multi-line message…</string>
