@@ -5,6 +5,7 @@ import me.whynbnb.dudu.plugin.api.TransportConnectRequest
 import me.whynbnb.dudu.plugin.api.TransportConnection
 import me.whynbnb.dudu.plugin.api.TransportHostForm
 import me.whynbnb.dudu.plugin.api.TransportProvider
+import me.whynbnb.dudu.plugin.builtin.HerdrMultiplexer
 import me.whynbnb.dudu.plugin.builtin.TmuxMultiplexer
 import me.whynbnb.dudu.plugin.builtin.ZmxMultiplexer
 import org.junit.Assert.assertEquals
@@ -66,11 +67,12 @@ class PluginManagerTest {
     }
 
     @Test
-    fun builtinPluginsProvideTmuxAndZmx() {
+    fun builtinPluginsProvideTmuxZmxAndHerdr() {
         manager.load(BuiltinPlugins.all)
 
         assertSame(TmuxMultiplexer, manager.multiplexers["tmux"])
         assertSame(ZmxMultiplexer, manager.multiplexers["zmx"])
+        assertSame(HerdrMultiplexer, manager.multiplexers["herdr"])
         assertEquals(emptyList<String>(), failures)
     }
 }

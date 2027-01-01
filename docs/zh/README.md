@@ -8,6 +8,7 @@
 
 - SSH、Mosh 与 Tailscale SSH，支持密码、密钥、OpenSSH 证书（可查看详情与有效期）、keyboard-interactive 认证、加密私钥导入、未加密 PuTTY .ppk 导入以及多级跳板机
 - 主机分组、置顶主机、拖拽排序、分组排序与折叠状态记忆、多选批量操作、批量执行命令、桌面快捷方式、快速连接（支持已存密钥）与最近连接、OpenSSH 配置导入
+- 支持 tmux、zmx 与 herdr 会话发现、自动接入和会话复用
 - 基于 libghostty 的原生终端渲染器（通过 JNI）
 - Kitty 图片协议，支持终端内显示图片
 - 400+ Ghostty 主题与自定义终端字体

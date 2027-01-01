@@ -11,6 +11,7 @@ import me.whynbnb.dudu.plugin.api.TransportConnectRequest
 import me.whynbnb.dudu.plugin.api.TransportConnection
 import me.whynbnb.dudu.plugin.api.TransportHostForm
 import me.whynbnb.dudu.plugin.api.TransportProvider
+import me.whynbnb.dudu.plugin.builtin.HerdrMultiplexer
 import me.whynbnb.dudu.plugin.builtin.TmuxMultiplexer
 import me.whynbnb.dudu.plugin.builtin.ZmxMultiplexer
 import org.junit.Assert.assertEquals
@@ -41,6 +42,7 @@ class SessionBrowserRoutingTest {
                         DuduPlugin {
                             it.registerMultiplexer(TmuxMultiplexer)
                             it.registerMultiplexer(ZmxMultiplexer)
+                            it.registerMultiplexer(HerdrMultiplexer)
                             it.registerTransport(FakeTransport("routing-browsable", browsable = true))
                             it.registerTransport(FakeTransport("routing-plain", browsable = false))
                         },
@@ -54,6 +56,7 @@ class SessionBrowserRoutingTest {
             listOf(
                 tmuxHost to true,
                 tmuxHost.copy(multiplexer = MultiplexerType("zmx")) to true,
+                tmuxHost.copy(multiplexer = MultiplexerType("herdr")) to true,
                 tmuxHost.copy(transport = Transport.TailscaleSSH) to true,
                 tmuxHost.copy(multiplexer = null) to false,
                 tmuxHost.copy(multiplexer = MultiplexerType("zellij")) to false,

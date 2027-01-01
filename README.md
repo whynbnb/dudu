@@ -30,7 +30,8 @@ group ordering/collapse state, SFTP browsing and editing with
 multi-select copy/move, a background transfer queue with resume/retry, recursive
 folder upload and conflict handling, streaming/zip downloads, transfer cancel, and
 new files,
-SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts, terminal
+SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts, tmux/zmx/herdr
+session multiplexer auto-attach, terminal
 scrollback search, adjustable scrollback and bell feedback, session transcript
 recording, an English/Simplified Chinese interface, multi-session tabs with
 rename/color/pin, restart restore, tablet terminal/files split and dual-terminal

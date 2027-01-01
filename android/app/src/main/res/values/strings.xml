@@ -507,7 +507,7 @@
     <string name="settings_auto_reconnect">auto-reconnect after disconnect</string>
     <string name="settings_auto_reconnect_hint">automatically reconnect when the connection drops or the shell exits; off by default</string>
     <string name="settings_session_picker">Session picker</string>
-    <string name="settings_session_picker_hint">how tmux and zmx sessions are chosen when you open a host</string>
+    <string name="settings_session_picker_hint">how tmux, zmx, and herdr sessions are chosen when you open a host</string>
     <string name="settings_session_picker_panel">Panel</string>
     <string name="settings_session_picker_browser">Browser</string>
     <string name="settings_accessory_keys">Accessory keys</string>
