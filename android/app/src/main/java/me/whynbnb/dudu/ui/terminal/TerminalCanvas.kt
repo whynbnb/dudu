@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.whynbnb.dudu.service.terminal.TerminalSnapshot
+import me.whynbnb.dudu.ui.theme.DuduFontOption
+import me.whynbnb.dudu.ui.theme.DuduFontStorage
 import me.whynbnb.dudu.ui.theme.LocalDuduFont
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -94,10 +96,14 @@ fun TerminalCanvas(
     val doubleTapTimeoutMillis = remember { ViewConfiguration.getDoubleTapTimeout().toLong() }
     val doubleTapSlopPx = remember(androidViewConfiguration) { androidViewConfiguration.scaledDoubleTapSlop.toFloat() }
     val primaryTypeface = remember(context, fontOption) {
-        runCatching {
-            ResourcesCompat.getFont(context, fontOption.regularFontResId)
-                ?: Typeface.MONOSPACE
-        }.getOrDefault(Typeface.MONOSPACE)
+        if (fontOption == DuduFontOption.Custom) {
+            DuduFontStorage.loadTypeface(context) ?: Typeface.MONOSPACE
+        } else {
+            runCatching {
+                ResourcesCompat.getFont(context, fontOption.regularFontResId)
+                    ?: Typeface.MONOSPACE
+            }.getOrDefault(Typeface.MONOSPACE)
+        }
     }
     val symbolsTypeface = remember(context) {
         runCatching {

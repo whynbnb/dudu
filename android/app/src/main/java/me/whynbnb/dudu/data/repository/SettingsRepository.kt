@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class SettingsRepository(context: Context) {
 
+    private val appContext = context.applicationContext
+
     private val legacyTerminalPrefs: SharedPreferences =
         context.getSharedPreferences(LEGACY_TERMINAL_PREFS, Context.MODE_PRIVATE)
 
@@ -32,7 +34,7 @@ class SettingsRepository(context: Context) {
     val language: StateFlow<String> = _language.asStateFlow()
 
     private val _fontName = MutableStateFlow(
-        DuduFontOption.fromId(prefs.getString(KEY_FONT, DEFAULT_FONT)).id,
+        normalizeFontId(prefs.getString(KEY_FONT, DEFAULT_FONT)),
     )
     val fontName: StateFlow<String> = _fontName.asStateFlow()
 
@@ -147,7 +149,7 @@ class SettingsRepository(context: Context) {
     fun reload() {
         _themeName.value = prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
         _language.value = AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, DEFAULT_LANGUAGE)).code
-        _fontName.value = DuduFontOption.fromId(prefs.getString(KEY_FONT, DEFAULT_FONT)).id
+        _fontName.value = normalizeFontId(prefs.getString(KEY_FONT, DEFAULT_FONT))
         _accessoryLayoutIds.value = loadAccessoryLayoutIds()
         _terminalCustomKeyGroups.value = loadTerminalCustomKeyGroups()
         _showCustomActionsFab.value = prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true)
@@ -198,9 +200,17 @@ class SettingsRepository(context: Context) {
     }
 
     fun setFont(name: String) {
-        val normalized = DuduFontOption.fromId(name).id
+        val normalized = normalizeFontId(name)
         prefs.edit().putString(KEY_FONT, normalized).apply()
         _fontName.value = normalized
+    }
+
+    private fun normalizeFontId(name: String?): String {
+        val option = DuduFontOption.fromId(name)
+        if (option == DuduFontOption.Custom && !me.whynbnb.dudu.ui.theme.DuduFontStorage.hasCustomFont(appContext)) {
+            return DuduFontOption.default.id
+        }
+        return option.id
     }
 
     fun setAccessoryLayoutIds(ids: List<String>) {

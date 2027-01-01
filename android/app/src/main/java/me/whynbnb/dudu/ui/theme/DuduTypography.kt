@@ -9,6 +9,10 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import android.content.Context
+import android.graphics.Typeface
+import android.net.Uri
+import java.io.File
 import me.whynbnb.dudu.R
 
 @Immutable
@@ -30,6 +34,7 @@ enum class DuduFontOption(
     FiraCode("fira_code", "Fira Code", R.font.fira_code_regular),
     Hack("hack", "Hack", R.font.hack_regular),
     GeistMono("geist_mono", "Geist Mono", R.font.geist_mono_regular),
+    Custom("custom", "Custom", 0),
     ;
 
     companion object {
@@ -42,15 +47,64 @@ enum class DuduFontOption(
     }
 }
 
+object DuduFontStorage {
+    private const val CUSTOM_FONT_FILE = "custom_terminal_font.ttf"
+
+    fun file(context: Context): File = File(context.filesDir, CUSTOM_FONT_FILE)
+
+    fun hasCustomFont(context: Context): Boolean {
+        val file = file(context)
+        return file.isFile && file.length() > 0L
+    }
+
+    fun loadTypeface(context: Context): Typeface? {
+        val file = file(context)
+        if (!file.isFile || file.length() == 0L) return null
+        return runCatching { Typeface.createFromFile(file) }.getOrNull()
+    }
+
+    fun install(context: Context, uri: Uri): Boolean {
+        val target = file(context)
+        val tmp = File(context.cacheDir, "custom_terminal_font.tmp")
+        val copied =
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                    true
+                } ?: false
+            }.getOrDefault(false)
+        if (!copied || tmp.length() == 0L) {
+            tmp.delete()
+            return false
+        }
+        val valid = runCatching { Typeface.createFromFile(tmp) }.isSuccess
+        if (!valid) {
+            tmp.delete()
+            return false
+        }
+        target.delete()
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+        }
+        return target.isFile && target.length() > 0L
+    }
+}
+
 val DuduSymbolsFontFamily: FontFamily = FontFamily(
     Font(R.font.symbols_nerd_font_mono_regular, FontWeight.Normal),
 )
 
-private fun monoFamily(option: DuduFontOption): FontFamily = FontFamily(
-    Font(option.regularFontResId, FontWeight.Normal),
-    Font(option.regularFontResId, FontWeight.Medium),
-    Font(option.regularFontResId, FontWeight.SemiBold),
-)
+private fun monoFamily(option: DuduFontOption): FontFamily =
+    if (option == DuduFontOption.Custom || option.regularFontResId == 0) {
+        FontFamily.Monospace
+    } else {
+        FontFamily(
+            Font(option.regularFontResId, FontWeight.Normal),
+            Font(option.regularFontResId, FontWeight.Medium),
+            Font(option.regularFontResId, FontWeight.SemiBold),
+        )
+    }
 
 fun duduTypographyFor(option: DuduFontOption): DuduTypeScale {
     // App chrome uses the platform sans-serif (Roboto) for a familiar Android

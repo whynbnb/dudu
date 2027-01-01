@@ -601,4 +601,8 @@
     <string name="terminal_search_placeholder">在终端中查找</string>
     <string name="terminal_search_no_matches">无匹配</string>
     <string name="terminal_search_close">关闭查找</string>
+    <string name="settings_font_custom">自定义字体</string>
+    <string name="settings_font_import">导入字体文件…</string>
+    <string name="settings_font_imported">字体已导入</string>
+    <string name="settings_font_import_failed">无法加载该字体文件</string>
 </resources>
