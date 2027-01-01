@@ -34,6 +34,7 @@ import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
 import me.whynbnb.dudu.ui.screens.AddServer.AddServerScreen
 import me.whynbnb.dudu.ui.screens.AddServer.AddServerViewModel
+import me.whynbnb.dudu.ui.screens.Guide.GuideScreen
 import me.whynbnb.dudu.ui.screens.Keys.KeysViewModel
 import me.whynbnb.dudu.ui.screens.ServerList.ServerListScreen
 import me.whynbnb.dudu.ui.screens.ServerList.ServerListViewModel
@@ -286,6 +287,22 @@ fun ApplicationNavController() {
                 onRunBatchCommand = vm::startBatchCommand,
                 onClearBatchCommand = vm::clearBatchCommand,
                 onOpenSettings = { navController.navigate("settings") },
+                onOpenGuide = { navController.navigate("guide") },
+            )
+        }
+        composable(
+            route = "guide?topic={topic}",
+            arguments =
+                listOf(
+                    navArgument("topic") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+        ) { backStackEntry ->
+            GuideScreen(
+                initialTopicId = backStackEntry.arguments?.getString("topic")?.takeIf { it.isNotBlank() },
+                onBack = { navController.popBackStack() },
             )
         }
         composable("settings") {
@@ -444,6 +461,11 @@ fun ApplicationNavController() {
                 onTerminalCustomActionsChanged = settingsRepo::setTerminalCustomKeyGroups,
                 backupViewModel = backupViewModel,
                 keysViewModel = keysViewModel,
+                onOpenGuide = { topic ->
+                    navController.navigate(
+                        if (topic.isNullOrBlank()) "guide" else "guide?topic=${Uri.encode(topic)}"
+                    )
+                },
                 onBack = {
                     val currentRoute = navController.currentBackStackEntry?.destination?.route
                     if (currentRoute == "settings") {

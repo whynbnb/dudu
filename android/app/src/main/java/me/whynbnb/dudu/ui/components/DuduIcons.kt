@@ -45,6 +45,7 @@ enum class DuduIcon {
     Check,
     Home,
     Settings,
+    Help,
     Terminal,
     Key,
     Refresh,
@@ -217,6 +218,24 @@ fun DuduIcon(
                     )
                 }
                 drawPath(gear, color)
+            }
+            DuduIcon.Help -> {
+                drawCircle(
+                    color = color,
+                    radius = 8.6f * s,
+                    center = p(12f, 12f),
+                    style = stroke,
+                )
+                path {
+                    moveTo(9.3f * s, 9.6f * s)
+                    cubicTo(9.5f * s, 7.2f * s, 14.8f * s, 6.8f * s, 14.8f * s, 10f * s)
+                    cubicTo(14.8f * s, 12.2f * s, 12f * s, 12.2f * s, 12f * s, 14.4f * s)
+                }
+                drawCircle(
+                    color = color,
+                    radius = 1.15f * s,
+                    center = p(12f, 17.6f),
+                )
             }
             DuduIcon.Terminal -> {
                 drawRoundRect(

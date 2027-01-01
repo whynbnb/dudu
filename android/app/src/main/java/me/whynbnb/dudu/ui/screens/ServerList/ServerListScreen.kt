@@ -142,6 +142,7 @@ fun ServerListScreen(
     onRunBatchCommand: (Collection<Long>, String) -> Unit = { _, _ -> },
     onClearBatchCommand: () -> Unit = {},
     onOpenSettings: () -> Unit,
+    onOpenGuide: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -324,6 +325,11 @@ fun ServerListScreen(
                             contentDescription = stringResource(R.string.quick_connect_title),
                             onClick = { showQuickConnect = true },
                             tint = colors.accent,
+                        )
+                        DuduIconButton(
+                            icon = Icon.Help,
+                            contentDescription = stringResource(R.string.guide_title),
+                            onClick = onOpenGuide,
                         )
                         DuduIconButton(
                             icon = Icon.Settings,

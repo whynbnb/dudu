@@ -2,6 +2,8 @@
 
 Dudu is a native Android SSH client powered by libghostty. Documentation is available in English and Simplified Chinese.
 
+An offline, searchable user guide in English and Simplified Chinese is also built into the app: open it from the help button on the server list or Settings > Help & guide.
+
 ## English
 
 - [Overview](en/README.md)

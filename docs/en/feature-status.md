@@ -243,6 +243,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | UI-10 | 16 KB page-size native compatibility | Partial | Needs explicit build/runtime verification |
 | UI-11 | Android 17 local-network permission readiness | Missing | targetSdk is 36; permission flow not implemented |
 | UI-12 | Desktop windowing / DeX / Chromebook layout | Partial | Tablet layouts exist; desktop windowing not tuned |
+| UI-13 | In-app user guide | Implemented | Offline bilingual beginner/advanced guide with topic search; open it from Settings > Help & guide or the server list help button |
 
 ## Deferred: direct AI/MCP integration
 

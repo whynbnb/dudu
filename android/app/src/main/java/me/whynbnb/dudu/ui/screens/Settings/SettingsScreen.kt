@@ -48,6 +48,7 @@ import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduSegmentedControl
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
+import me.whynbnb.dudu.ui.screens.Guide.GuideCatalog
 import me.whynbnb.dudu.ui.screens.Keys.KeysContent
 import me.whynbnb.dudu.ui.screens.Keys.KeysViewModel
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
@@ -65,6 +66,7 @@ enum class SettingsCategory(@StringRes val labelRes: Int) {
     Keys(R.string.settings_category_keys),
     Network(R.string.settings_category_network),
     Security(R.string.settings_category_security),
+    Help(R.string.settings_category_help),
 }
 
 private val SettingsWideLayoutBreakpoint = 640.dp
@@ -158,6 +160,7 @@ fun SettingsScreen(
     onTerminalCustomActionsChanged: (List<TerminalCustomKeyGroup>) -> Unit,
     backupViewModel: SettingsBackupViewModel? = null,
     keysViewModel: KeysViewModel,
+    onOpenGuide: (String?) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -329,6 +332,28 @@ fun SettingsScreen(
                         onEnabledChanged = onDiagnosticLoggingEnabledChanged,
                     )
                 }
+            SettingsCategory.Help -> {
+                SettingsGroup(
+                    title = stringResource(R.string.guide_settings_header),
+                ) {
+                    SettingsActionRow(
+                        title = stringResource(R.string.guide_settings_open_title),
+                        description = stringResource(R.string.guide_settings_open_hint),
+                        actionLabel = stringResource(R.string.action_open),
+                        onAction = { onOpenGuide(null) },
+                    )
+                }
+                SettingsGroup(title = stringResource(R.string.guide_settings_quick_header)) {
+                    GuideCatalog.popularTopicIds.mapNotNull(GuideCatalog::topicById).forEach { topic ->
+                        SettingsActionRow(
+                            title = stringResource(topic.titleRes),
+                            description = stringResource(topic.summaryRes),
+                            actionLabel = stringResource(R.string.action_open),
+                            onAction = { onOpenGuide(topic.id) },
+                        )
+                    }
+                }
+            }
             SettingsCategory.Security -> {
                 SettingsGroup(title = stringResource(R.string.settings_security_header)) {
                     SettingsSwitchRow(
@@ -664,6 +689,7 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_hide_screen_contents, R.string.settings_hide_screen_contents_hint, SettingsCategory.Security),
         entry(R.string.settings_known_hosts_title, R.string.settings_known_hosts_hint, SettingsCategory.Security),
         entry(R.string.settings_backup_title, R.string.settings_backup_hint, SettingsCategory.Security),
+        entry(R.string.guide_settings_open_title, R.string.guide_settings_open_hint, SettingsCategory.Help),
     )
 }
 

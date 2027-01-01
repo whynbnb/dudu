@@ -40,6 +40,7 @@
 - **Security by default** — Android Keystore encryption for saved passwords/private keys/passphrases, app-lock with delayed relocking, bounded clipboard history with auto-clear, known-hosts management with old/new fingerprint comparison, and opt-in, local-only diagnostic logging with share from error screens.
 - **Backup and restore** — full local backup of hosts, port forwards, SSH keys, settings, known hosts, and clipboard history, with optional master-key encryption.
 - **Phone and tablet, both first-class** — responsive layouts with tablet two-pane settings and terminal/files or dual-terminal splits, plus searchable settings, notification quick actions, IPv4/reconnect tuning, dark/light/system themes, and an English/Simplified Chinese UI.
+- **Built-in user guide** — complete offline English/Simplified Chinese documentation covering beginner quick start, daily terminal workflows, advanced networking, agent usage and troubleshooting, with topic search from the help button or Settings.
 
 ## Screenshots
 

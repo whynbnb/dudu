@@ -21,6 +21,7 @@ A modern, native Android SSH client powered by libghostty.
 - Local and remote port forwarding plus SOCKS5 dynamic forwarding
 - Searchable settings, known hosts management and import with old/new host-key fingerprint comparison, OpenSSH config import, IPv4-only and reconnect-attempt tuning, delayed app-lock relocking, clipboard auto-clear, Android Keystore encryption for saved passwords/private keys/passphrases, opt-in diagnostic logging with share from error screens, and notification quick actions
 - Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption; optional local diagnostic logging with share/clear
+- Built-in offline user guide in English and Simplified Chinese with beginner, daily, advanced and troubleshooting topics plus search
 
 ## Stack
 
