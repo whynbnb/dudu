@@ -204,6 +204,7 @@ fun TerminalScreen(
     openLocalShell: Boolean = false,
     openTarget: String? = null,
     createTarget: Boolean = false,
+    newConnection: Boolean = false,
 ) {
     val sessionState by vm.sessionChrome.collectAsStateWithLifecycle()
     val hasSnapshot by vm.hasSnapshot.collectAsStateWithLifecycle()
@@ -534,7 +535,8 @@ fun TerminalScreen(
     }
 
     var openTargetHandled by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(hostId, openLocalShell) {
+    var newConnectionHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hostId, openLocalShell, newConnection) {
         showPassphrasePrompt = false
         passphraseInput = ""
         pendingTabSpec = null
@@ -550,9 +552,14 @@ fun TerminalScreen(
             openPreparedTab(prepared.spec.withTarget(openTarget, createTarget), false, false)
             return@LaunchedEffect
         }
-        val existing = vm.selectTabForHost(hostId)
-        if (existing != null) {
-            return@LaunchedEffect
+        if (newConnection) {
+            if (newConnectionHandled) return@LaunchedEffect
+            newConnectionHandled = true
+        } else {
+            val existing = vm.selectTabForHost(hostId)
+            if (existing != null) {
+                return@LaunchedEffect
+            }
         }
         val prepared = vm.prepareTabOpenForHost(hostId) ?: return@LaunchedEffect
         vm.refreshTailscaleStatus()

@@ -99,7 +99,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| SESS-01 | Multi-session tabs | Implemented | |
+| SESS-01 | Multi-session tabs | Implemented | A connected host entry can open another independent SSH connection, with each connection kept as its own tab |
 | SESS-02 | Tab rename, color and pin | Implemented | |
 | SESS-03 | Responsive tab strip/dropdown modes | Implemented | |
 | SESS-04 | Restore tabs after restart | Implemented | |

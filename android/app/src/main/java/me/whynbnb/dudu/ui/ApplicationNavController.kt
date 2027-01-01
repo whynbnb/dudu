@@ -253,6 +253,25 @@ fun ApplicationNavController() {
                         }
                     }
                 },
+                onNewConnection = { id ->
+                    val host = hosts.firstOrNull { it.id == id }
+                    val hostRequiresAuth = host?.requireAuthOnConnect == true
+                    val mustVerify = requireAuthOnConnect || hostRequiresAuth
+                    val route = "terminal/$id?new=true"
+                    if (!mustVerify) {
+                        navController.navigate(route)
+                    } else {
+                        requireUserVerification(
+                            context = context,
+                            title = context.getString(R.string.verification_connect_title),
+                            subtitle = context.getString(R.string.verification_connect_subtitle),
+                        ) { result ->
+                            if (result == VerificationResult.Success) {
+                                navController.navigate(route)
+                            }
+                        }
+                    }
+                },
                 onQuickConnect = vm::quickConnect,
                 onDeleteServer = vm::deleteServer,
                 onDeleteServers = vm::deleteServers,
@@ -537,12 +556,13 @@ fun ApplicationNavController() {
             )
         }
         composable(
-            route = "terminal/{id}?target={target}&create={create}",
+            route = "terminal/{id}?target={target}&create={create}&new={new}",
             arguments =
                 listOf(
                     navArgument("id") { type = NavType.LongType },
                     navArgument("target") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("create") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("new") { type = NavType.BoolType; defaultValue = false },
                 ),
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.getLong("id")
@@ -560,6 +580,7 @@ fun ApplicationNavController() {
                 hostId = id,
                 openTarget = openTarget,
                 createTarget = backStackEntry.arguments?.getBoolean("create") == true,
+                newConnection = backStackEntry.arguments?.getBoolean("new") == true,
                 onOpenSettings = { navController.navigate("settings") },
                 onOpenHome = {
                     navController.popBackStack("servers", inclusive = false)

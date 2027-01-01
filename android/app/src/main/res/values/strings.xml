@@ -94,6 +94,7 @@
     <string name="server_list_cd_open_local_shell">Open local shell</string>
     <string name="server_list_swipe_disconnect">Disconnect</string>
     <string name="server_list_cd_connect_to">Connect to %1$s</string>
+    <string name="server_list_cd_new_connection">Open another connection to %1$s</string>
     <string name="server_list_cd_disconnect_from">Disconnect from %1$s</string>
 
     <!-- Add / edit server -->

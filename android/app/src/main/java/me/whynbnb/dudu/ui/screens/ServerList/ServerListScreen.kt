@@ -119,6 +119,7 @@ fun ServerListScreen(
     onEditServer: (Long) -> Unit,
     onCopyServer: (Long) -> Unit,
     onConnectServer: (Long) -> Unit,
+    onNewConnection: (Long) -> Unit = onConnectServer,
     onQuickConnect: suspend (
         host: String,
         port: Int,
@@ -160,6 +161,7 @@ fun ServerListScreen(
     var pendingGroupDialog by remember { mutableStateOf(false) }
     var pendingDisconnectHostId by remember { mutableStateOf<Long?>(null) }
     var pendingConnectHostId by remember { mutableStateOf<Long?>(null) }
+    var pendingNewConnectionHostId by remember { mutableStateOf<Long?>(null) }
     var pendingLocalShell by remember { mutableStateOf(false) }
     var isSearchVisible by remember { mutableStateOf(false) }
     var showQuickConnect by remember { mutableStateOf(false) }
@@ -168,11 +170,14 @@ fun ServerListScreen(
         ActivityResultContracts.RequestPermission(),
     ) {
         val hostId = pendingConnectHostId
+        val newConnectionHostId = pendingNewConnectionHostId
         val openLocalShell = pendingLocalShell
         pendingConnectHostId = null
+        pendingNewConnectionHostId = null
         pendingLocalShell = false
         when {
             openLocalShell -> onOpenLocalShell()
+            newConnectionHostId != null -> onNewConnection(newConnectionHostId)
             hostId != null -> onConnectServer(hostId)
         }
     }
@@ -219,6 +224,15 @@ fun ServerListScreen(
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             onConnectServer(hostId)
+        }
+    }
+
+    fun openNewConnectionWithPermission(hostId: Long) {
+        if (needsNotificationPermission()) {
+            pendingNewConnectionHostId = hostId
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onNewConnection(hostId)
         }
     }
 
@@ -496,6 +510,12 @@ fun ServerListScreen(
                             } else {
                                 clearSelection()
                                 connectHostWithPermission(host.id)
+                            }
+                        },
+                        onNewConnection = {
+                            if (!selectionMode) {
+                                clearSelection()
+                                openNewConnectionWithPermission(host.id)
                             }
                         },
                         onDisconnect = { pendingDisconnectHostId = host.id },
@@ -1147,6 +1167,7 @@ private fun HostRow(
     onToggleSelect: () -> Unit,
     onEdit: () -> Unit,
     onConnect: () -> Unit,
+    onNewConnection: () -> Unit = onConnect,
     onDisconnect: () -> Unit,
 ) {
     val colors = DuduColors.current
@@ -1341,6 +1362,21 @@ private fun HostRow(
                         iconSize = 18.dp,
                         modifier = Modifier.semantics { testTag = "host_edit_${host.id}" },
                     )
+                    if (isConnected) {
+                        DuduIconButton(
+                            icon = Icon.Add,
+                            contentDescription =
+                                stringResource(R.string.server_list_cd_new_connection, host.name),
+                            onClick = onNewConnection,
+                            tint = colors.accent,
+                            buttonSize = 34.dp,
+                            iconSize = 18.dp,
+                            modifier =
+                                Modifier.semantics {
+                                    testTag = "host_new_connection_${host.id}"
+                                },
+                        )
+                    }
                     DuduButton(
                         onClick = { if (isConnected) onDisconnect() else onConnect() },
                         variant = DuduButtonVariant.Ghost,
