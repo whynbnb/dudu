@@ -671,4 +671,6 @@
     <string name="terminal_cancel_transfer">Cancel transfer</string>
     <string name="terminal_transfer_cancelled">Transfer cancelled</string>
     <string name="files_invalid_destination">Choose a different destination folder</string>
+    <string name="settings_restore_tabs">Restore tabs after restart</string>
+    <string name="settings_restore_tabs_hint">Reopen tabs after the app is restarted; reconnect manually</string>
 </resources>

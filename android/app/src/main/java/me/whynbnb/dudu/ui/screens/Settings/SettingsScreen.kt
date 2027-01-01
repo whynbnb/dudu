@@ -82,6 +82,8 @@ fun SettingsScreen(
     remoteClipboardWriteEnabled: Boolean,
     clipboardHistoryEnabled: Boolean = true,
     autoReconnect: Boolean = false,
+    restoreTabsEnabled: Boolean = true,
+    onRestoreTabsEnabledChanged: (Boolean) -> Unit = {},
     currentAccessoryLayoutIds: List<String>,
     accessoryBarSingleRow: Boolean,
     accessoryBarOnlyWithKeyboard: Boolean,
@@ -216,6 +218,8 @@ fun SettingsScreen(
                             onLocalShellEnabledChanged = onLocalShellEnabledChanged,
                             autoReconnect = autoReconnect,
                             onAutoReconnectChanged = onAutoReconnectChanged,
+                            restoreTabsEnabled = restoreTabsEnabled,
+                            onRestoreTabsEnabledChanged = onRestoreTabsEnabledChanged,
                         )
                     TerminalSettingsPage.Keys ->
                         TerminalKeysSettingsPage(

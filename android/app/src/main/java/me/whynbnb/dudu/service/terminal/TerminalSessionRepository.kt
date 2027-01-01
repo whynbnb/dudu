@@ -7,6 +7,8 @@ import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
+import me.whynbnb.dudu.data.repository.SshKeyRepository
+import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.plugin.PluginManager
@@ -17,6 +19,7 @@ import me.whynbnb.dudu.plugin.api.ProgramStatus
 import me.whynbnb.dudu.plugin.api.RemoteMultiplexerSession
 import me.whynbnb.dudu.service.ssh.HostKeyStore
 import me.whynbnb.dudu.service.ssh.NativeSshService
+import me.whynbnb.dudu.service.ssh.SshJumpHost
 import me.whynbnb.dudu.service.ssh.TailscaleStatusChecker
 import me.whynbnb.dudu.service.tailnet.TailnetManager
 import java.util.UUID
@@ -73,6 +76,8 @@ class TerminalSessionRepository private constructor(application: Application) {
     private val tailnet = TailnetManager.getInstance(appContext)
     private val plugins = PluginManager.getInstance(appContext)
     private val hostRepository = HostRepository(AppDatabase.getInstance(appContext).hostProfileDao())
+    private val sshKeyRepository = SshKeyRepository(AppDatabase.getInstance(appContext).sshKeyDao())
+    private val restoreDone = CompletableDeferred<Unit>()
     private val portForwards =
         PortForwardManager(
             scope = scope,
@@ -169,6 +174,15 @@ class TerminalSessionRepository private constructor(application: Application) {
             .map(::forwardingSpecsFor)
 
     init {
+        scope.launch { restoreTabsFromDisk() }
+        scope.launch {
+            combine(_tabs, _activeTabId) { tabs, activeId -> tabs to activeId }
+                .collect { (tabs, activeId) ->
+                    if (!restoreDone.isCompleted) return@collect
+                    if (!settingsRepository.restoreTabsEnabled.value) return@collect
+                    persistSessionTabs(tabs, activeId)
+                }
+        }
         scope.launch { activeTab.collect(::followBrowserGroup) }
         scope.launch { _activeTabId.collect { id -> id?.let(programStatusNotifier::cancel) } }
         scope.launch {
@@ -396,21 +410,120 @@ class TerminalSessionRepository private constructor(application: Application) {
         }
     }
 
+    suspend fun awaitTabsRestored() {
+        restoreDone.await()
+    }
+
+    private fun createEngine(tabId: String): TerminalSessionEngine =
+        TerminalSessionEngine(
+            { text -> publishTerminalClipboard(tabId, text) },
+            scope,
+            newLocalShellService(),
+            hostKeyStore,
+            tailscaleStatusChecker,
+            plugins.multiplexers,
+            plugins.transports,
+            tailnet.network,
+            autoReconnectEnabled = { settingsRepository.autoReconnectEnabled.value },
+            scrollbackLines = { settingsRepository.terminalScrollbackLines.value },
+        )
+
+    private fun persistSessionTabs(tabs: List<TabSession>, activeId: String?) {
+        val snapshot =
+            SavedSessionSnapshot(
+                activeId = activeId,
+                tabs = tabs.map(TabSessionPersistence::descriptorOf),
+            )
+        TabSessionPersistence.save(appContext, snapshot)
+    }
+
+    private suspend fun resolveJumpHostFor(host: HostProfile): SshJumpHost? {
+        val chain = mutableListOf<HostProfile>()
+        val visited = mutableSetOf(host.id)
+        var nextId = host.jumpHostId
+        while (nextId != null && visited.add(nextId) && chain.size < 8) {
+            val jump = hostRepository.getById(nextId) ?: break
+            chain.add(jump)
+            nextId = jump.jumpHostId
+        }
+        if (chain.isEmpty()) return null
+        var resolved: SshJumpHost? = null
+        for (profile in chain.asReversed()) {
+            val key = profile.keyId?.let { sshKeyRepository.getById(it) }
+            resolved = SshJumpHost.fromHostProfile(profile, key, resolved)
+        }
+        return resolved
+    }
+
+    private suspend fun buildRestoredSpec(saved: SavedTabDescriptor): TabSpec? {
+        val transport =
+            Transport.entries.find { it.name == saved.transport } ?: return null
+        if (transport == Transport.LocalShell) {
+            return TabSpec(displayName = saved.displayName, transport = Transport.LocalShell)
+        }
+        val hostId = saved.hostId ?: return null
+        val host = hostRepository.getById(hostId) ?: return null
+        val key = host.keyId?.let { sshKeyRepository.getById(it) }
+        val base =
+            TabSpec.fromHostProfile(
+                host = host,
+                multiplexers = plugins.multiplexers,
+                publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
+                privateKeyPem = key?.privateKeyPem.orEmpty(),
+                keyPassphrase = host.keyPassphrase,
+                jumpHost = resolveJumpHostFor(host),
+            )
+        val savedMux = saved.multiplexer?.let(MultiplexerType::fromPersistedValue)
+        val multiplexer =
+            savedMux?.takeIf { base.transport.hostsMultiplexer && plugins.multiplexers[it.id] != null }
+                ?: base.multiplexer
+        val transportTarget =
+            saved.transportTarget?.let {
+                TransportTarget(it, saved.transportTargetCreates)
+            }
+        return base.copy(
+            multiplexer = multiplexer,
+            multiplexerSessionName = saved.multiplexerSessionName,
+            multiplexerCreateIfMissing = saved.multiplexerCreateIfMissing,
+            transportTarget = transportTarget,
+        )
+    }
+
+    private suspend fun restoreTabsFromDisk() {
+        try {
+            if (!settingsRepository.restoreTabsEnabled.value) {
+                TabSessionPersistence.clear(appContext)
+                return
+            }
+            val snapshot = TabSessionPersistence.load(appContext)
+            if (snapshot.tabs.isEmpty()) return
+            val restored = mutableListOf<TabSession>()
+            val usedIds = mutableSetOf<String>()
+            var restoredActiveId: String? = null
+            snapshot.tabs.forEach { saved ->
+                val spec = buildRestoredSpec(saved) ?: return@forEach
+                val id =
+                    saved.id.takeIf { it.isNotBlank() && usedIds.add(it) }
+                        ?: UUID.randomUUID().toString().also(usedIds::add)
+                val tab = TabSession(id, spec, createEngine(id))
+                restored.add(tab)
+                if (saved.id == snapshot.activeId) restoredActiveId = id
+            }
+            if (restored.isNotEmpty()) {
+                _tabs.value = restored
+                _activeTabId.value = restoredActiveId ?: restored.last().id
+            }
+        } finally {
+            restoreDone.complete(Unit)
+            if (settingsRepository.restoreTabsEnabled.value) {
+                persistSessionTabs(_tabs.value, _activeTabId.value)
+            }
+        }
+    }
+
     fun openTab(spec: TabSpec, select: Boolean = true, connect: Boolean = true): TabSession {
         val id = UUID.randomUUID().toString()
-        val engine =
-            TerminalSessionEngine(
-                { text -> publishTerminalClipboard(id, text) },
-                scope,
-                newLocalShellService(),
-                hostKeyStore,
-                tailscaleStatusChecker,
-                plugins.multiplexers,
-                plugins.transports,
-                tailnet.network,
-                autoReconnectEnabled = { settingsRepository.autoReconnectEnabled.value },
-                scrollbackLines = { settingsRepository.terminalScrollbackLines.value },
-            )
+        val engine = createEngine(id)
         val tab = TabSession(id, spec, engine)
         _tabs.value = _tabs.value + tab
         if (select) {

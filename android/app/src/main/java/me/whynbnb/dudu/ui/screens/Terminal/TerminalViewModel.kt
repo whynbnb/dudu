@@ -174,12 +174,18 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         val requiresVerification: Boolean,
     )
 
+    suspend fun awaitTabsRestored() {
+        sessionRepository.awaitTabsRestored()
+    }
+
     suspend fun prepareTabOpenForHost(hostId: Long): PreparedTabOpen? {
+        sessionRepository.awaitTabsRestored()
         val host = hostRepository.getById(hostId) ?: return null
         return prepareTabOpen(host)
     }
 
     suspend fun prepareTabOpen(host: HostProfile): PreparedTabOpen {
+        sessionRepository.awaitTabsRestored()
         recentConnections.record(host.id)
         val key = host.keyId?.let { sshKeyRepository.getById(it) }
         val spec = TabSpec.fromHostProfile(
@@ -187,6 +193,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             multiplexers = plugins.multiplexers,
             publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
             privateKeyPem = key?.privateKeyPem.orEmpty(),
+            keyPassphrase = host.keyPassphrase,
             jumpHost = resolveJumpHost(host),
         )
         val requiresVerification =

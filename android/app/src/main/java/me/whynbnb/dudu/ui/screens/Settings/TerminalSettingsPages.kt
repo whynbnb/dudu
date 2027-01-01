@@ -255,6 +255,8 @@ internal fun TerminalTabsSettingsPage(
     onLocalShellEnabledChanged: (Boolean) -> Unit,
     autoReconnect: Boolean,
     onAutoReconnectChanged: (Boolean) -> Unit,
+    restoreTabsEnabled: Boolean = true,
+    onRestoreTabsEnabledChanged: (Boolean) -> Unit = {},
 ) {
     val typography = DuduTypography.current
 
@@ -288,6 +290,12 @@ internal fun TerminalTabsSettingsPage(
             description = stringResource(R.string.settings_auto_reconnect_hint),
             checked = autoReconnect,
             onCheckedChange = onAutoReconnectChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_restore_tabs),
+            description = stringResource(R.string.settings_restore_tabs_hint),
+            checked = restoreTabsEnabled,
+            onCheckedChange = onRestoreTabsEnabledChanged,
         )
         SettingsCustomRow(
             title = stringResource(R.string.settings_session_picker),

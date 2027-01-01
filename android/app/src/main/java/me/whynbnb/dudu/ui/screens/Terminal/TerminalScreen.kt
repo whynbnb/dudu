@@ -376,6 +376,7 @@ fun TerminalScreen(
 
     LaunchedEffect(openLocalShell) {
         if (!openLocalShell) return@LaunchedEffect
+        vm.awaitTabsRestored()
         showPassphrasePrompt = false
         passphraseInput = ""
         pendingTabSpec = null
@@ -529,6 +530,7 @@ fun TerminalScreen(
         pendingTabSpec = null
         passphraseFromPicker = false
         if (hostId == null || openLocalShell) return@LaunchedEffect
+        vm.awaitTabsRestored()
         if (openTarget != null) {
             if (openTargetHandled) return@LaunchedEffect
             openTargetHandled = true

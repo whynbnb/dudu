@@ -2,6 +2,7 @@ package me.whynbnb.dudu.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import me.whynbnb.dudu.service.terminal.TabSessionPersistence
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.terminal.BuiltinShortcutStore
@@ -122,6 +123,9 @@ class SettingsRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false))
     val autoReconnectEnabled: StateFlow<Boolean> = _autoReconnectEnabled.asStateFlow()
 
+    private val _restoreTabsEnabled = MutableStateFlow(prefs.getBoolean(KEY_RESTORE_TABS_ENABLED, true))
+    val restoreTabsEnabled: StateFlow<Boolean> = _restoreTabsEnabled.asStateFlow()
+
     private val _terminalTabMode = MutableStateFlow(
         parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name)),
     )
@@ -191,6 +195,7 @@ class SettingsRepository(context: Context) {
         _disableAutocorrect.value = prefs.getBoolean(KEY_DISABLE_AUTOCORRECT, false)
         _clipboardHistoryEnabled.value = prefs.getBoolean(KEY_CLIPBOARD_HISTORY_ENABLED, true)
         _autoReconnectEnabled.value = prefs.getBoolean(KEY_AUTO_RECONNECT_ENABLED, false)
+        _restoreTabsEnabled.value = prefs.getBoolean(KEY_RESTORE_TABS_ENABLED, true)
         _terminalTabMode.value = parseTabMode(prefs.getString(KEY_TAB_MODE, TerminalTabMode.Strip.name))
         _sessionPickerStyle.value =
             parseSessionPickerStyle(prefs.getString(KEY_SESSION_PICKER_STYLE, null))
@@ -365,6 +370,12 @@ class SettingsRepository(context: Context) {
         _autoReconnectEnabled.value = enabled
     }
 
+    fun setRestoreTabsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_RESTORE_TABS_ENABLED, enabled).apply()
+        _restoreTabsEnabled.value = enabled
+        if (!enabled) TabSessionPersistence.clear(appContext)
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _themeMode.value = mode
@@ -464,6 +475,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_DISABLE_AUTOCORRECT = "disable_autocorrect"
         private const val KEY_CLIPBOARD_HISTORY_ENABLED = "clipboard_history_enabled"
         private const val KEY_AUTO_RECONNECT_ENABLED = "auto_reconnect_enabled"
+        private const val KEY_RESTORE_TABS_ENABLED = "restore_tabs_enabled"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"

@@ -197,6 +197,7 @@ fun ApplicationNavController() {
             val clipboardHistoryEnabled by
                 settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
             val autoReconnect by settingsRepo.autoReconnectEnabled.collectAsStateWithLifecycle()
+            val restoreTabsEnabled by settingsRepo.restoreTabsEnabled.collectAsStateWithLifecycle()
             val themeMode by settingsRepo.themeMode.collectAsStateWithLifecycle()
             val terminalFontSize by settingsRepo.terminalFontSize.collectAsStateWithLifecycle()
             val terminalScrollbackLines by
@@ -218,6 +219,8 @@ fun ApplicationNavController() {
                 remoteClipboardWriteEnabled = remoteClipboardWriteEnabled,
                 clipboardHistoryEnabled = clipboardHistoryEnabled,
                 autoReconnect = autoReconnect,
+                restoreTabsEnabled = restoreTabsEnabled,
+                onRestoreTabsEnabledChanged = settingsRepo::setRestoreTabsEnabled,
                 currentAccessoryLayoutIds = accessoryLayoutIds,
                 accessoryBarSingleRow = accessoryBarSingleRow,
                 accessoryBarOnlyWithKeyboard = accessoryBarOnlyWithKeyboard,

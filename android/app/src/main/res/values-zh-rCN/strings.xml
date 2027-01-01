@@ -649,4 +649,6 @@
     <string name="terminal_cancel_transfer">取消传输</string>
     <string name="terminal_transfer_cancelled">传输已取消</string>
     <string name="files_invalid_destination">请选择其他目标文件夹</string>
+    <string name="settings_restore_tabs">重启后恢复标签</string>
+    <string name="settings_restore_tabs_hint">应用重启后再次打开之前的标签，需要手动重连</string>
 </resources>
