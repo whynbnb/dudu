@@ -25,6 +25,7 @@ import me.whynbnb.dudu.service.ssh.TailscaleStatusChecker
 import me.whynbnb.dudu.service.terminal.HostKeyPrompt
 import me.whynbnb.dudu.service.terminal.SessionState
 import me.whynbnb.dudu.service.terminal.TabSession
+import me.whynbnb.dudu.service.terminal.isClosedConnection
 import me.whynbnb.dudu.service.terminal.TabSpec
 import me.whynbnb.dudu.service.terminal.TerminalMouseAction
 import me.whynbnb.dudu.service.terminal.TerminalMouseButton
@@ -148,18 +149,34 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, FileBrowserUiState())
 
+    private fun reconnectIfClosed(tab: TabSession) {
+        if (!tab.sessionState.value.status.isClosedConnection()) return
+        refreshTailscaleStatus()
+        if (tab.spec.usesRuntimeMultiplexer) {
+            initiateMultiplexerReconnect(tab)
+        } else {
+            sessionRepository.reconnectTab(tab)
+        }
+    }
+
+    private fun selectAndResume(tab: TabSession, reconnectSelected: Boolean) {
+        if (!reconnectSelected) reconnectIfClosed(tab)
+    }
+
     fun selectTabForHost(hostId: Long?): TabSession? {
         val existing = sessionRepository.tabsForHost(hostId)
         if (existing.isEmpty()) return null
         val activeId = sessionRepository.activeTabId.value
         val target = existing.firstOrNull { it.id == activeId } ?: existing.last()
-        sessionRepository.selectTab(target.id)
+        val reconnected = sessionRepository.selectTab(target.id)
+        selectAndResume(target, reconnected)
         return target
     }
 
     fun selectTabForTarget(hostId: Long, target: String): TabSession? {
         val existing = sessionRepository.tabsForHost(hostId).firstOrNull { it.target == target } ?: return null
-        sessionRepository.selectTab(existing.id)
+        val reconnected = sessionRepository.selectTab(existing.id)
+        selectAndResume(existing, reconnected)
         return existing
     }
 
@@ -171,7 +188,8 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         if (existing.isEmpty()) return null
         val activeId = sessionRepository.activeTabId.value
         val target = existing.firstOrNull { it.id == activeId } ?: existing.last()
-        sessionRepository.selectTab(target.id)
+        val reconnected = sessionRepository.selectTab(target.id)
+        selectAndResume(target, reconnected)
         return target
     }
 
@@ -562,7 +580,9 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         sessionRepository.setTabPinned(tabId, pinned)
 
     fun selectTab(id: String) {
-        sessionRepository.selectTab(id)
+        val tab = sessionRepository.tabs.value.firstOrNull { it.id == id } ?: return
+        val reconnected = sessionRepository.selectTab(id)
+        selectAndResume(tab, reconnected)
     }
 
     fun refreshTerminal() {

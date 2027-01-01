@@ -103,7 +103,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | SESS-02 | Tab rename, color and pin | Implemented | |
 | SESS-03 | Responsive tab strip/dropdown modes | Implemented | |
 | SESS-04 | Restore tabs after restart | Implemented | |
-| SESS-05 | Exit/disconnect detection | Implemented | |
+| SESS-05 | Exit/disconnect detection | Implemented | Reopening an ended session from a host, shortcut, target or tab automatically starts a fresh connection instead of stopping on the Session ended screen |
 | SESS-06 | Foreground service keeping sessions alive | Implemented | |
 | SESS-07 | tmux discovery and auto-attach | Implemented | |
 | SESS-08 | zmx discovery and auto-attach | Implemented | |

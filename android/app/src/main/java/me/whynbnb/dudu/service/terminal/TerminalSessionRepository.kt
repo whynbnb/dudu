@@ -663,18 +663,21 @@ class TerminalSessionRepository private constructor(application: Application) {
         persistSessionTabs(_tabs.value, _activeTabId.value)
     }
 
-    fun selectTab(id: String) {
-        val tab = _tabs.value.firstOrNull { it.id == id } ?: return
-        if (_activeTabId.value == id) return
+    /** Selects a tab; returns true when an active-only transport was reconnected as part of selection. */
+    fun selectTab(id: String): Boolean {
+        val tab = _tabs.value.firstOrNull { it.id == id } ?: return false
+        if (_activeTabId.value == id) return false
         activate(_activeTabId.value, next = tab)
         _activeTabId.value = id
-        reconnectIfReleased(tab)
+        return reconnectIfReleased(tab)
     }
 
-    private fun reconnectIfReleased(tab: TabSession) {
+    private fun reconnectIfReleased(tab: TabSession): Boolean {
         if (tab.connectsOnlyWhileActive() && tab.sessionState.value.status == SessionStatus.Disconnected) {
             reconnectTab(tab)
+            return true
         }
+        return false
     }
 
     fun leaveHost(hostId: Long) {
