@@ -56,7 +56,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AUTH-18 | ML-DSA key/certificate authentication | Missing | |
 | AUTH-19 | Crypto policy / weak-algorithm refusal | Missing | |
 | AUTH-20 | One-tap public-key installation | Implemented | Install button appends the key idempotently to `~/.ssh/authorized_keys` over an SSH exec channel |
-| AUTH-21 | Key rotation and weak-key audit | Missing | |
+| AUTH-21 | Key rotation and weak-key audit | Implemented | Flags missing/DSA/small-RSA/old keys, and rotates a key to a new Ed25519 key while updating and re-binding host references |
 
 ## Terminal engine and input
 

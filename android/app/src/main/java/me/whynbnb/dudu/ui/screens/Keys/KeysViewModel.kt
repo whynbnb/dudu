@@ -15,12 +15,15 @@ import me.whynbnb.dudu.data.repository.KeyGenerationResult
 import me.whynbnb.dudu.data.repository.RenameResult
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
+import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.service.ssh.BatchCommandRunner
+import me.whynbnb.dudu.service.ssh.KeyAuditReport
 import me.whynbnb.dudu.service.ssh.PublicKeyInstallResult
 import me.whynbnb.dudu.service.ssh.SshJumpHost
+import me.whynbnb.dudu.service.ssh.SshKeyAudit
 import me.whynbnb.dudu.service.ssh.SshPublicKeyInstaller
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,10 +60,15 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
             hostRepository.observeKeyUsageCounts(),
             hostRepository.observeAll(),
         ) { keys, usage, hosts ->
+            val now = System.currentTimeMillis()
             KeysUiState(
                 keys =
                     keys.map { key ->
-                        KeyListItem(key = key, usedByServers = usage[key.id] ?: 0)
+                        KeyListItem(
+                            key = key,
+                            usedByServers = usage[key.id] ?: 0,
+                            audit = SshKeyAudit.audit(key.publicKeyOpenSsh, key.createdAtEpochMs, now),
+                        )
                     },
                 hosts =
                     hosts.filter {
@@ -224,6 +232,66 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun rotateKey(id: Long) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val oldKey = sshKeyRepository.getById(id)
+            if (oldKey == null) {
+                _events.emit(
+                    KeysEvent.RotateFailed(app.getString(R.string.keys_audit_key_missing))
+                )
+                return@launch
+            }
+            when (val generated = sshKeyRepository.generate("${oldKey.name}-rotated", "")) {
+                KeyGenerationResult.Failed ->
+                    _events.emit(
+                        KeysEvent.RotateFailed(app.getString(R.string.add_server_key_generation_failed))
+                    )
+                is KeyGenerationResult.Success -> {
+                    val newKey = generated.key
+                    val affected = hostRepository.getAll().filter { it.keyId == id }
+                    runCatching {
+                        db.withTransaction {
+                            affected.forEach { host ->
+                                hostRepository.upsert(
+                                    host.copy(
+                                        keyId = newKey.id,
+                                        keyPassphrase = "",
+                                        authMethod =
+                                            if (
+                                                host.authMethod == AuthMethod.Key ||
+                                                    host.authMethod == AuthMethod.KeyWithPassphrase
+                                            ) {
+                                                AuthMethod.Key
+                                            } else {
+                                                host.authMethod
+                                            },
+                                    )
+                                )
+                            }
+                            sshKeyRepository.deleteById(id)
+                        }
+                    }.onSuccess {
+                        _events.emit(
+                            KeysEvent.Rotated(
+                                oldName = oldKey.name,
+                                newName = newKey.name,
+                                updatedHosts = affected.size,
+                            )
+                        )
+                    }.onFailure { error ->
+                        runCatching { sshKeyRepository.deleteById(newKey.id) }
+                        _events.emit(
+                            KeysEvent.RotateFailed(
+                                error.message ?: app.getString(R.string.keys_audit_rotate_failed)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private suspend fun resolveJumpHost(host: HostProfile): SshJumpHost? {
         val chain = mutableListOf<HostProfile>()
         val visited = mutableSetOf(host.id)
@@ -248,7 +316,11 @@ data class KeysUiState(
     val hosts: List<HostProfile> = emptyList(),
 )
 
-data class KeyListItem(val key: SshKey, val usedByServers: Int)
+data class KeyListItem(
+    val key: SshKey,
+    val usedByServers: Int,
+    val audit: KeyAuditReport = KeyAuditReport(emptyList()),
+)
 
 sealed interface KeysEvent {
     data class Generated(val name: String) : KeysEvent
@@ -274,6 +346,11 @@ sealed interface KeysEvent {
     ) : KeysEvent
 
     data class InstallFailed(val message: String) : KeysEvent
+
+    data class Rotated(val oldName: String, val newName: String, val updatedHosts: Int) :
+        KeysEvent
+
+    data class RotateFailed(val message: String) : KeysEvent
 
     data object Deleted : KeysEvent
 }

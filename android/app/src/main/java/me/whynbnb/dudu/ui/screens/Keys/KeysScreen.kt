@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.authPublicKeyOpenSsh
+import me.whynbnb.dudu.service.ssh.KeyAuditIssue
+import me.whynbnb.dudu.service.ssh.KeyAuditReport
 import me.whynbnb.dudu.service.ssh.OpenSshCertificate
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
@@ -48,6 +52,7 @@ import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.theme.DuduColors
+import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 
 @Composable
@@ -63,6 +68,8 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
     var showImportDialog by remember { mutableStateOf(false) }
     var certificateTarget by remember { mutableStateOf<KeyListItem?>(null) }
     var installTarget by remember { mutableStateOf<KeyListItem?>(null) }
+    var showAuditDialog by remember { mutableStateOf(false) }
+    val flaggedKeys = state.keys.filter { it.audit.needsRotation }
 
     LaunchedEffect(vm) {
         vm.events.collect { event ->
@@ -130,6 +137,23 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
                         context.getString(R.string.keys_install_failed_message, event.message),
                         Toast.LENGTH_LONG,
                     ).show()
+                is KeysEvent.Rotated ->
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            R.string.keys_audit_rotated,
+                            event.oldName,
+                            event.newName,
+                            event.updatedHosts,
+                        ),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                is KeysEvent.RotateFailed ->
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.keys_audit_rotate_failed_message, event.message),
+                        Toast.LENGTH_LONG,
+                    ).show()
                 KeysEvent.Deleted -> {
                     deleteTarget = null
                     Toast.makeText(
@@ -173,6 +197,32 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
             }
         }
 
+        if (flaggedKeys.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DuduText(
+                    text = stringResource(R.string.keys_audit_banner, flaggedKeys.size),
+                    style = typography.bodySmall,
+                    color = colors.warning,
+                    modifier = Modifier.weight(1f),
+                )
+                DuduButton(
+                    onClick = { showAuditDialog = true },
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.keys_audit_review),
+                        style = typography.labelSmall,
+                        color = colors.warning,
+                    )
+                }
+            }
+        }
         if (state.keys.isEmpty()) {
             DuduText(
                 text = stringResource(R.string.keys_empty),
@@ -222,6 +272,14 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
                 vm.setCertificate(target.key.id, certificate)
             },
             onDismiss = { certificateTarget = null },
+        )
+    }
+
+    if (showAuditDialog) {
+        KeyAuditDialog(
+            items = flaggedKeys,
+            onRotate = { keyId -> vm.rotateKey(keyId) },
+            onDismiss = { showAuditDialog = false },
         )
     }
 
@@ -294,6 +352,15 @@ private fun KeyCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            keyAuditSummary(item.audit)?.let { summary ->
+                DuduText(
+                    text = summary,
+                    style = typography.labelSmall,
+                    color = colors.warning,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         DuduIconButton(
             icon = DuduIcon.Copy,
@@ -347,6 +414,103 @@ private fun KeyCard(
             iconSize = 18.dp,
             onClick = onDelete,
         )
+    }
+}
+
+@Composable
+private fun keyAuditSummary(audit: KeyAuditReport): String? {
+    if (audit.issues.isEmpty()) return null
+    val parts =
+        audit.issues.map { issue ->
+            when (issue) {
+                KeyAuditIssue.MissingPublicKey ->
+                    stringResource(R.string.keys_audit_issue_no_public_key)
+                KeyAuditIssue.LegacyDsa ->
+                    stringResource(R.string.keys_audit_issue_dsa)
+                KeyAuditIssue.RsaTooSmall ->
+                    stringResource(R.string.keys_audit_issue_rsa_small, audit.rsaBits ?: 0)
+                KeyAuditIssue.OldKey ->
+                    stringResource(R.string.keys_audit_issue_old, audit.ageDays ?: 0L)
+            }
+        }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun KeyAuditDialog(
+    items: List<KeyListItem>,
+    onRotate: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    DuduDialog(
+        title = stringResource(R.string.keys_audit_title),
+        confirmLabel = stringResource(R.string.action_close),
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
+        showDismiss = false,
+    ) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (items.isEmpty()) {
+                DuduText(
+                    stringResource(R.string.keys_audit_empty),
+                    style = typography.bodySmall,
+                    color = colors.success,
+                )
+            }
+            items.forEach { item ->
+                Column(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(DuduShapes.medium)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.border, DuduShapes.medium)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DuduText(
+                            item.key.name,
+                            style = typography.label,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        DuduButton(
+                            onClick = { onRotate(item.key.id) },
+                            variant = DuduButtonVariant.Outlined,
+                            bracketed = true,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            DuduText(
+                                stringResource(R.string.keys_audit_rotate),
+                                style = typography.labelSmall,
+                                color = colors.accent,
+                            )
+                        }
+                    }
+                    keyAuditSummary(item.audit)?.let { summary ->
+                        DuduText(
+                            summary,
+                            style = typography.labelSmall,
+                            color = colors.warning,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
