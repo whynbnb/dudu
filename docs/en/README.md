@@ -10,7 +10,8 @@ A modern, native Android SSH client powered by libghostty.
 - Native terminal renderer using libghostty via JNI
 - Kitty image protocol for inline images
 - 400+ Ghostty themes
-- Responsive, grouped terminal settings: two-pane sidebar on tablets and two-layer category tabs on phones
+- Material-inspired interface with dark/light/system themes and an English/Simplified Chinese language switch
+- Responsive settings: two-pane sidebar on tablets and two-layer category tabs on phones; appearance holds theme and language, while terminal display holds the theme preview, terminal font, font size, and input options
 - Multi-session tabs with a responsive tab strip/dropdown (including home and settings shortcuts), command palette, and configurable accessory keys
 - Terminal exit/disconnect detection with manual reconnect and an optional auto-reconnect setting
 - Draggable floating key with consolidated terminal controls and floating overlay mode
@@ -28,6 +29,8 @@ A modern, native Android SSH client powered by libghostty.
 
 ## Screenshots
 
+### Phone
+
 | Server list (dark) | Server list (light) |
 | --- | --- |
 | ![Server list dark](../images/server-list.png) | ![Server list light](../images/server-list-light.png) |
@@ -35,6 +38,16 @@ A modern, native Android SSH client powered by libghostty.
 | Add server | Settings |
 | --- | --- |
 | ![Add server](../images/add-server.png) | ![Settings](../images/settings.png) |
+
+### Tablet
+
+| Server list (dark) | Server list (light) |
+| --- | --- |
+| ![Server list dark tablet](../images/server-list-tablet.png) | ![Server list light tablet](../images/server-list-light-tablet.png) |
+
+| Add server | Settings |
+| --- | --- |
+| ![Add server tablet](../images/add-server-tablet.png) | ![Settings tablet](../images/settings-tablet.png) |
 
 ## Documentation
 

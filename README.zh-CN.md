@@ -23,9 +23,11 @@
 
 ---
 
-Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、多会话标签以及带可选主密钥保护的完整本地备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
+Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题、中英文界面切换、多会话标签以及带可选主密钥保护的完整本地备份。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
 
 ## 截图
+
+### 手机
 
 <table>
   <tr>
@@ -35,6 +37,19 @@ Dudu 支持 SSH、Mosh、Tailscale SSH、SFTP 文件浏览、400+ Ghostty 主题
   <tr>
     <td align="center"><a href="./docs/images/add-server.png"><img src="./docs/images/add-server.png" alt="添加服务器" width="260" /></a><br/>添加服务器</td>
     <td align="center"><a href="./docs/images/settings.png"><img src="./docs/images/settings.png" alt="设置" width="260" /></a><br/>设置</td>
+  </tr>
+</table>
+
+### 平板
+
+<table>
+  <tr>
+    <td align="center"><a href="./docs/images/server-list-tablet.png"><img src="./docs/images/server-list-tablet.png" alt="平板服务器列表深色" width="360" /></a><br/>服务器列表（深色）</td>
+    <td align="center"><a href="./docs/images/server-list-light-tablet.png"><img src="./docs/images/server-list-light-tablet.png" alt="平板服务器列表浅色" width="360" /></a><br/>服务器列表（浅色）</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="./docs/images/add-server-tablet.png"><img src="./docs/images/add-server-tablet.png" alt="平板添加服务器" width="360" /></a><br/>添加服务器</td>
+    <td align="center"><a href="./docs/images/settings-tablet.png"><img src="./docs/images/settings-tablet.png" alt="平板设置" width="360" /></a><br/>设置</td>
   </tr>
 </table>
 

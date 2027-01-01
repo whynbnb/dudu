@@ -24,12 +24,15 @@
 ---
 
 Dudu supports SSH, Mosh, Tailscale SSH, SFTP file browsing, 400+ Ghostty themes,
-multi-session tabs, and full local backups with optional master-key protection. It is a fork of
+an English/Simplified Chinese interface, multi-session tabs, and full local backups
+with optional master-key protection. It is a fork of
 [Chuchu](https://github.com/jossephus/chuchu) by
 [jossephus](https://github.com/jossephus) and retains the MIT license in
 [LICENSE](./LICENSE).
 
 ## Screenshots
+
+### Phone
 
 <table>
   <tr>
@@ -39,6 +42,19 @@ multi-session tabs, and full local backups with optional master-key protection. 
   <tr>
     <td align="center"><a href="./docs/images/add-server.png"><img src="./docs/images/add-server.png" alt="Add server" width="260" /></a><br/>Add server</td>
     <td align="center"><a href="./docs/images/settings.png"><img src="./docs/images/settings.png" alt="Settings" width="260" /></a><br/>Settings</td>
+  </tr>
+</table>
+
+### Tablet
+
+<table>
+  <tr>
+    <td align="center"><a href="./docs/images/server-list-tablet.png"><img src="./docs/images/server-list-tablet.png" alt="Server list dark on tablet" width="360" /></a><br/>Server list (dark)</td>
+    <td align="center"><a href="./docs/images/server-list-light-tablet.png"><img src="./docs/images/server-list-light-tablet.png" alt="Server list light on tablet" width="360" /></a><br/>Server list (light)</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="./docs/images/add-server-tablet.png"><img src="./docs/images/add-server-tablet.png" alt="Add server on tablet" width="360" /></a><br/>Add server</td>
+    <td align="center"><a href="./docs/images/settings-tablet.png"><img src="./docs/images/settings-tablet.png" alt="Settings on tablet" width="360" /></a><br/>Settings</td>
   </tr>
 </table>
 
