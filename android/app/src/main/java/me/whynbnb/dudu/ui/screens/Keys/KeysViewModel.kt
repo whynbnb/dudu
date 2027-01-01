@@ -9,6 +9,7 @@ import androidx.room.withTransaction
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
+import me.whynbnb.dudu.data.repository.CertificateResult
 import me.whynbnb.dudu.data.repository.ImportResult
 import me.whynbnb.dudu.data.repository.KeyGenerationResult
 import me.whynbnb.dudu.data.repository.RenameResult
@@ -96,6 +97,22 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setCertificate(id: Long, certificate: String) {
+        viewModelScope.launch {
+            val event =
+                when (sshKeyRepository.setCertificate(id, certificate)) {
+                    CertificateResult.Success ->
+                        KeysEvent.CertificateUpdated(certificate.isBlank())
+                    CertificateResult.Invalid ->
+                        KeysEvent.CertificateFailed(
+                            getApplication<Application>()
+                                .getString(R.string.keys_certificate_invalid)
+                        )
+                }
+            _events.emit(event)
+        }
+    }
+
     fun rename(id: Long, newName: String) {
         viewModelScope.launch {
             val event =
@@ -139,6 +156,10 @@ sealed interface KeysEvent {
     data class ImportFailed(val message: String) : KeysEvent
 
     data class GenerateFailed(val message: String) : KeysEvent
+
+    data class CertificateUpdated(val removed: Boolean) : KeysEvent
+
+    data class CertificateFailed(val message: String) : KeysEvent
 
     data object Renamed : KeysEvent
 

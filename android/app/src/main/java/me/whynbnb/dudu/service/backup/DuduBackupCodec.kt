@@ -16,7 +16,7 @@ import me.whynbnb.dudu.model.Transport
 
 object DuduBackupCodec {
     const val FORMAT_VERSION: Int = 1
-    const val PAYLOAD_VERSION: Int = 6
+    const val PAYLOAD_VERSION: Int = 7
     const val KDF_ID_PBKDF2_HMAC_SHA1: Int = 1
     const val CIPHER_ID_AES_256_GCM: Int = 1
     const val KDF_ITERATIONS: Int = 210_000
@@ -106,6 +106,9 @@ object DuduBackupCodec {
             writer.writeLong(key.createdAtEpochMs)
             if (version >= 6) {
                 writeStringField(key.passphrase, "key passphrase")
+            }
+            if (version >= 7) {
+                writeStringField(key.certificateOpenSsh, "key certificate")
             }
         }
 
@@ -224,6 +227,8 @@ object DuduBackupCodec {
                         publicKeyOpenSsh = readStringField("public key"),
                         createdAtEpochMs = reader.readLong(),
                         passphrase = if (version >= 6) readStringField("key passphrase") else "",
+                        certificateOpenSsh =
+                            if (version >= 7) readStringField("key certificate") else "",
                     ),
                 )
             }

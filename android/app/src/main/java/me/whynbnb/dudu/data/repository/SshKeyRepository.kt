@@ -6,6 +6,7 @@ import me.whynbnb.dudu.data.security.decryptSecrets
 import me.whynbnb.dudu.data.security.encryptSecrets
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.service.ssh.Ed25519KeyGenerator
+import me.whynbnb.dudu.service.ssh.OpenSshCertificate
 import me.whynbnb.dudu.service.ssh.SshKeyImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -78,6 +79,18 @@ class SshKeyRepository(
         }
     }
 
+    suspend fun setCertificate(id: Long, rawCertificate: String): CertificateResult {
+        val trimmed = rawCertificate.trim()
+        val normalized =
+            if (trimmed.isEmpty()) {
+                ""
+            } else {
+                OpenSshCertificate.normalize(trimmed) ?: return CertificateResult.Invalid
+            }
+        dao.setCertificate(id, normalized)
+        return CertificateResult.Success
+    }
+
     suspend fun rename(id: Long, newName: String): RenameResult {
         val name = newName.trim()
         if (name.isBlank()) return RenameResult.Blank
@@ -109,6 +122,11 @@ class SshKeyRepository(
         }
         return candidate
     }
+}
+
+enum class CertificateResult {
+    Success,
+    Invalid,
 }
 
 enum class RenameResult {

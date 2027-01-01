@@ -11,6 +11,7 @@ import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.BrowserGroup
 import me.whynbnb.dudu.plugin.api.HostBrowserState
@@ -468,7 +469,7 @@ class TerminalSessionRepository private constructor(application: Application) {
             TabSpec.fromHostProfile(
                 host = host,
                 multiplexers = plugins.multiplexers,
-                publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
+                publicKeyOpenSsh = key?.authPublicKeyOpenSsh().orEmpty(),
                 privateKeyPem = key?.privateKeyPem.orEmpty(),
                 keyPassphrase = host.keyPassphrase,
                 jumpHost = resolveJumpHostFor(host),

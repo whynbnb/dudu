@@ -14,7 +14,7 @@ import me.whynbnb.dudu.model.SshKey
 
 @Database(
     entities = [HostProfile::class, SshKey::class],
-    version = 16,
+    version = 17,
     autoMigrations = [
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7, spec = AppDatabase.Migration6To7::class),
@@ -26,6 +26,7 @@ import me.whynbnb.dudu.model.SshKey
         AutoMigration(from = 12, to = 13),
         AutoMigration(from = 13, to = 14),
         AutoMigration(from = 14, to = 16),
+        AutoMigration(from = 16, to = 17),
     ],
 )
 @TypeConverters(Converters::class)

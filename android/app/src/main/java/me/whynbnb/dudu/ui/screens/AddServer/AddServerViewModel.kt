@@ -16,6 +16,7 @@ import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.PortForward
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.MultiplexerProvider
 import me.whynbnb.dudu.plugin.api.TransportProvider
@@ -170,7 +171,7 @@ class AddServerViewModel(
                 _form.value.copy(
                     keyId = keyId,
                     privateKeyPem = selected?.privateKeyPem ?: "",
-                    publicKeyOpenSsh = selected?.publicKeyOpenSsh ?: "",
+                    publicKeyOpenSsh = selected?.authPublicKeyOpenSsh() ?: "",
                     keyPassphrase = storedPassphrase,
                     authMethod =
                         if (storedPassphrase.isNotBlank()) AuthMethod.KeyWithPassphrase
@@ -189,7 +190,7 @@ class AddServerViewModel(
                         _form.value.copy(
                             keyId = result.key.id,
                             privateKeyPem = result.key.privateKeyPem,
-                            publicKeyOpenSsh = result.key.publicKeyOpenSsh,
+                            publicKeyOpenSsh = result.key.authPublicKeyOpenSsh(),
                         )
                 KeyGenerationResult.Failed ->
                     _errorMessage.emit(getApplication<Application>().getString(R.string.add_server_key_generation_failed))
@@ -516,7 +517,7 @@ data class AddServerForm(
                 password = profile.password,
                 keyId = profile.keyId,
                 privateKeyPem = key?.privateKeyPem ?: "",
-                publicKeyOpenSsh = key?.publicKeyOpenSsh ?: "",
+                publicKeyOpenSsh = key?.authPublicKeyOpenSsh() ?: "",
                 keyPassphrase = profile.keyPassphrase,
                 transport = profile.transport,
                 authMethod = profile.authMethod,

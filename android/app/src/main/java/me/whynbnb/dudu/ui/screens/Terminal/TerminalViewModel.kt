@@ -14,6 +14,7 @@ import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.RemoteMultiplexerSession
 import me.whynbnb.dudu.service.ssh.SshJumpHost
@@ -191,7 +192,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         val spec = TabSpec.fromHostProfile(
             host = host,
             multiplexers = plugins.multiplexers,
-            publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
+            publicKeyOpenSsh = key?.authPublicKeyOpenSsh().orEmpty(),
             privateKeyPem = key?.privateKeyPem.orEmpty(),
             keyPassphrase = host.keyPassphrase,
             jumpHost = resolveJumpHost(host),

@@ -453,6 +453,20 @@ class DuduBackupCoreTest {
         multiplexer = MultiplexerType.Tmux,
     )
 
+    @Test
+    fun payloadV7PreservesCertificateAndV6DefaultsItEmpty() {
+        val cert = "ssh-ed25519-cert-v01@openssh.com AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+        val key =
+            sampleKey().copy(certificateOpenSsh = cert)
+        val payload = samplePayload().copy(keys = listOf(BackupSshKey.fromEntity(key)))
+
+        val decoded = DuduBackupCodec.decodePayload(DuduBackupCodec.encodePayload(payload))
+        assertEquals(cert, decoded.keys.single().certificateOpenSsh)
+
+        val v6 = DuduBackupCodec.decodePayload(DuduBackupCodec.encodePayload(payload, version = 6))
+        assertEquals("", v6.keys.single().certificateOpenSsh)
+    }
+
     private val NULL_FIELD_SIZE = 1
 
     private fun encodedNullableStringSize(value: String): Int =

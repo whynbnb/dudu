@@ -665,4 +665,11 @@
     <string name="backup_scheduled_invalid">请选择目标文件并输入有效的匹配口令</string>
     <string name="backup_scheduled_last_ok">上次运行：%1$s</string>
     <string name="backup_scheduled_last_failed">上次运行失败：%1$s</string>
+    <string name="keys_certificate_action">证书</string>
+    <string name="keys_certificate_title">%1$s 的证书</string>
+    <string name="keys_certificate_label">OpenSSH 证书（.pub）</string>
+    <string name="keys_certificate_hint">粘贴或导入与该私钥匹配的 OpenSSH 用户证书，留空可移除。</string>
+    <string name="keys_certificate_invalid">看起来不是 OpenSSH 证书</string>
+    <string name="keys_certificate_saved">证书已保存</string>
+    <string name="keys_certificate_removed">证书已移除</string>
 </resources>

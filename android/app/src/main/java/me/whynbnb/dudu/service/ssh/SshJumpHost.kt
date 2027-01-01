@@ -3,6 +3,7 @@ package me.whynbnb.dudu.service.ssh
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.SshKey
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 
 data class SshJumpHost(
     val host: String,
@@ -26,7 +27,7 @@ data class SshJumpHost(
             username = profile.username,
             authMethod = profile.authMethod,
             password = if (profile.authMethod == AuthMethod.Password) profile.password else "",
-            publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
+            publicKeyOpenSsh = key?.authPublicKeyOpenSsh().orEmpty(),
             privateKeyPem = key?.privateKeyPem.orEmpty(),
             keyPassphrase = profile.keyPassphrase,
             parent = parent,

@@ -687,4 +687,11 @@
     <string name="backup_scheduled_invalid">Choose a destination file and enter a valid matching passphrase</string>
     <string name="backup_scheduled_last_ok">Last run: %1$s</string>
     <string name="backup_scheduled_last_failed">Last run failed: %1$s</string>
+    <string name="keys_certificate_action">Certificate</string>
+    <string name="keys_certificate_title">Certificate for %1$s</string>
+    <string name="keys_certificate_label">OpenSSH certificate (.pub)</string>
+    <string name="keys_certificate_hint">Paste or import an OpenSSH user certificate matching this private key. Leave empty to remove it.</string>
+    <string name="keys_certificate_invalid">That doesn\'t look like an OpenSSH certificate</string>
+    <string name="keys_certificate_saved">Certificate saved</string>
+    <string name="keys_certificate_removed">Certificate removed</string>
 </resources>

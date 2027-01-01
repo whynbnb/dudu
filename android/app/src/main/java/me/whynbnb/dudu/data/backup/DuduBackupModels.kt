@@ -58,6 +58,7 @@ data class BackupSshKey(
     val publicKeyOpenSsh: String,
     val createdAtEpochMs: Long,
     val passphrase: String = "",
+    val certificateOpenSsh: String = "",
 ) {
     fun toEntity(idOverride: Long = id): SshKey = SshKey(
         id = idOverride,
@@ -67,6 +68,7 @@ data class BackupSshKey(
         publicKeyOpenSsh = publicKeyOpenSsh,
         createdAtEpochMs = createdAtEpochMs,
         passphrase = passphrase,
+        certificateOpenSsh = certificateOpenSsh,
     )
 
     companion object {
@@ -78,6 +80,7 @@ data class BackupSshKey(
             publicKeyOpenSsh = key.publicKeyOpenSsh,
             createdAtEpochMs = key.createdAtEpochMs,
             passphrase = key.passphrase,
+            certificateOpenSsh = key.certificateOpenSsh,
         )
     }
 }

@@ -25,6 +25,9 @@ interface SshKeyDao {
     @Query("UPDATE ssh_keys SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)
 
+    @Query("UPDATE ssh_keys SET certificateOpenSsh = :certificate WHERE id = :id")
+    suspend fun setCertificate(id: Long, certificate: String)
+
     @Query("SELECT EXISTS(SELECT 1 FROM ssh_keys WHERE name = :name AND id != :excludeId)")
     suspend fun nameExists(name: String, excludeId: Long): Boolean
 

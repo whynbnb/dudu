@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.model.SshKey
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
@@ -53,6 +55,7 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
     var deleteTarget by remember { mutableStateOf<KeyListItem?>(null) }
     var showGenerateDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var certificateTarget by remember { mutableStateOf<KeyListItem?>(null) }
 
     LaunchedEffect(vm) {
         vm.events.collect { event ->
@@ -76,6 +79,19 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
                 is KeysEvent.ImportFailed ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 is KeysEvent.GenerateFailed ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                is KeysEvent.CertificateUpdated -> {
+                    certificateTarget = null
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            if (event.removed) R.string.keys_certificate_removed
+                            else R.string.keys_certificate_saved
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                is KeysEvent.CertificateFailed ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 KeysEvent.Renamed -> {
                     renameTarget = null
@@ -144,6 +160,7 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
                         item = item,
                         onRename = { renameTarget = item },
                         onDelete = { deleteTarget = item },
+                        onCertificate = { certificateTarget = item },
                     )
                 }
             }
@@ -170,6 +187,16 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
         )
     }
 
+    certificateTarget?.let { target ->
+        CertificateDialog(
+            key = target.key,
+            onConfirm = { certificate ->
+                vm.setCertificate(target.key.id, certificate)
+            },
+            onDismiss = { certificateTarget = null },
+        )
+    }
+
     renameTarget?.let { target ->
         RenameKeyDialog(
             currentName = target.key.name,
@@ -188,7 +215,12 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun KeyCard(item: KeyListItem, onRename: () -> Unit, onDelete: () -> Unit) {
+private fun KeyCard(
+    item: KeyListItem,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onCertificate: () -> Unit,
+) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
     val context = LocalContext.current
@@ -215,7 +247,7 @@ private fun KeyCard(item: KeyListItem, onRename: () -> Unit, onDelete: () -> Uni
                 DuduText(key.algorithm, style = typography.labelSmall, color = colors.textMuted)
             }
             DuduText(
-                text = key.publicKeyOpenSsh,
+                text = key.authPublicKeyOpenSsh(),
                 style = typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                 color = colors.textMuted,
                 maxLines = 1,
@@ -232,16 +264,24 @@ private fun KeyCard(item: KeyListItem, onRename: () -> Unit, onDelete: () -> Uni
                 clipboard.setPrimaryClip(
                     ClipData.newPlainText(
                         context.getString(R.string.add_server_clipboard_label),
-                        key.publicKeyOpenSsh,
+                        key.authPublicKeyOpenSsh(),
                     )
                 )
-                ClipboardHistoryRepository.getInstance(context).record(key.publicKeyOpenSsh)
+                ClipboardHistoryRepository.getInstance(context).record(key.authPublicKeyOpenSsh())
                 Toast.makeText(
                     context,
                     context.getString(R.string.keys_public_key_copied),
                     Toast.LENGTH_SHORT,
                 ).show()
             },
+        )
+        DuduIconButton(
+            icon = DuduIcon.Key,
+            contentDescription = stringResource(R.string.keys_certificate_action),
+            tint = if (key.certificateOpenSsh.isNotBlank()) colors.accent else colors.textSecondary,
+            buttonSize = 34.dp,
+            iconSize = 18.dp,
+            onClick = onCertificate,
         )
         DuduIconButton(
             icon = DuduIcon.Edit,
@@ -427,6 +467,85 @@ private fun ImportKeyDialog(onConfirm: (String, String, String) -> Unit, onDismi
             DuduText(
                 text =
                     stringResource(R.string.keys_import_hint),
+                style = typography.bodySmall,
+                color = colors.textMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CertificateDialog(
+    key: SshKey,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val typography = DuduTypography.current
+    val colors = DuduColors.current
+    val context = LocalContext.current
+    var certificate by remember(key.id) { mutableStateOf(key.certificateOpenSsh) }
+    val fileLauncher =
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val content =
+                runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                            it.readText()
+                        }
+                    }
+                    .getOrNull()
+            if (content.isNullOrBlank()) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.keys_import_read_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } else {
+                certificate = content
+            }
+        }
+    DuduDialog(
+        title = stringResource(R.string.keys_certificate_title, key.name),
+        confirmLabel = stringResource(R.string.action_save),
+        onConfirm = { onConfirm(certificate) },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuduText(
+                    stringResource(R.string.keys_certificate_label),
+                    style = typography.labelSmall,
+                    color = colors.textMuted,
+                )
+                DuduButton(
+                    onClick = { fileLauncher.launch(arrayOf("*/*")) },
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.keys_choose_file),
+                        style = typography.labelSmall,
+                        color = colors.accent,
+                    )
+                }
+            }
+            DuduTextField(
+                value = certificate,
+                onValueChange = { certificate = it },
+                label = "",
+                placeholder = "ssh-ed25519-cert-v01@openssh.com AAAA...",
+                singleLine = false,
+                showLabel = false,
+                autoFocus = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DuduText(
+                stringResource(R.string.keys_certificate_hint),
                 style = typography.bodySmall,
                 color = colors.textMuted,
             )

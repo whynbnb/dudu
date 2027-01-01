@@ -17,4 +17,11 @@ data class SshKey(
     val createdAtEpochMs: Long,
     @androidx.room.ColumnInfo(defaultValue = "''")
     val passphrase: String = "",
+    @androidx.room.ColumnInfo(defaultValue = "''")
+    val certificateOpenSsh: String = "",
 )
+
+/** Public key line presented during authentication; prefers an attached OpenSSH certificate. */
+fun SshKey.authPublicKeyOpenSsh(): String =
+    certificateOpenSsh.trim().takeIf { it.isNotEmpty() } ?: publicKeyOpenSsh
+

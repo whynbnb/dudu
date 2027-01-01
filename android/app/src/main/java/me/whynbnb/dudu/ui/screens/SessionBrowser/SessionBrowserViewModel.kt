@@ -10,6 +10,7 @@ import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.BrowserGroup
@@ -131,7 +132,7 @@ class SessionBrowserViewModel(
             TabSpec.fromHostProfile(
                 host = profile,
                 multiplexers = plugins.multiplexers,
-                publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
+                publicKeyOpenSsh = key?.authPublicKeyOpenSsh().orEmpty(),
                 privateKeyPem = key?.privateKeyPem.orEmpty(),
             )
         val spec = built.copy(multiplexer = built.multiplexer ?: MultiplexerType.Default)
