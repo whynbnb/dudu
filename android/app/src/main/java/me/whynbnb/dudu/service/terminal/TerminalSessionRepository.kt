@@ -359,6 +359,7 @@ class TerminalSessionRepository private constructor(application: Application) {
                 onHostKeyVerificationRequired = { prompt, keyBytes ->
                     verification = PreflightHostKeyVerification(prompt, keyBytes)
                 },
+                scrollbackLines = { settingsRepository.terminalScrollbackLines.value },
             )
         preflightEngine = engine
         return try {
@@ -408,6 +409,7 @@ class TerminalSessionRepository private constructor(application: Application) {
                 plugins.transports,
                 tailnet.network,
                 autoReconnectEnabled = { settingsRepository.autoReconnectEnabled.value },
+                scrollbackLines = { settingsRepository.terminalScrollbackLines.value },
             )
         val tab = TabSession(id, spec, engine)
         _tabs.value = _tabs.value + tab

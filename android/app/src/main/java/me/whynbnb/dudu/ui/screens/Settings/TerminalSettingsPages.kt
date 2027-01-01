@@ -65,6 +65,12 @@ internal fun TerminalDisplaySettingsPage(
     onHideNavigationBarChanged: (Boolean) -> Unit,
     disableAutocorrect: Boolean,
     onDisableAutocorrectChanged: (Boolean) -> Unit,
+    currentTerminalScrollbackLines: Int = 1000,
+    onTerminalScrollbackLinesChanged: (Int) -> Unit = {},
+    bellVibrateEnabled: Boolean = true,
+    onBellVibrateEnabledChanged: (Boolean) -> Unit = {},
+    bellSoundEnabled: Boolean = false,
+    onBellSoundEnabledChanged: (Boolean) -> Unit = {},
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -198,6 +204,41 @@ internal fun TerminalDisplaySettingsPage(
             description = stringResource(R.string.settings_disable_autocorrect_hint),
             checked = disableAutocorrect,
             onCheckedChange = onDisableAutocorrectChanged,
+        )
+    }
+
+    val scrollbackOptions = remember { listOf(500, 1000, 2000, 5000, 10000) }
+    val scrollbackLabels = remember(scrollbackOptions) {
+        scrollbackOptions.associateWith { value ->
+            if (value >= 1000) "${value / 1000}k" else value.toString()
+        }
+    }
+    val currentScrollback =
+        scrollbackOptions.minByOrNull { kotlin.math.abs(it - currentTerminalScrollbackLines) }
+            ?: SettingsRepository.DEFAULT_TERMINAL_SCROLLBACK_LINES
+    SettingsGroup(title = stringResource(R.string.settings_terminal_header)) {
+        SettingsCustomRow(
+            title = stringResource(R.string.settings_scrollback),
+            description = stringResource(R.string.settings_scrollback_hint),
+        ) {
+            DuduSegmentedControl(
+                options = scrollbackOptions,
+                labels = scrollbackLabels,
+                selected = currentScrollback,
+                onSelect = onTerminalScrollbackLinesChanged,
+            )
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_bell_vibrate),
+            description = stringResource(R.string.settings_bell_vibrate_hint),
+            checked = bellVibrateEnabled,
+            onCheckedChange = onBellVibrateEnabledChanged,
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_bell_sound),
+            description = stringResource(R.string.settings_bell_sound_hint),
+            checked = bellSoundEnabled,
+            onCheckedChange = onBellSoundEnabledChanged,
         )
     }
 }

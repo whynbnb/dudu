@@ -145,6 +145,18 @@ class SettingsRepository(context: Context) {
     )
     val terminalFontSize: StateFlow<Float> = _terminalFontSize.asStateFlow()
 
+    private val _terminalScrollbackLines = MutableStateFlow(
+        prefs.getInt(KEY_TERMINAL_SCROLLBACK_LINES, DEFAULT_TERMINAL_SCROLLBACK_LINES)
+            .coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES),
+    )
+    val terminalScrollbackLines: StateFlow<Int> = _terminalScrollbackLines.asStateFlow()
+
+    private val _bellVibrateEnabled = MutableStateFlow(prefs.getBoolean(KEY_BELL_VIBRATE_ENABLED, true))
+    val bellVibrateEnabled: StateFlow<Boolean> = _bellVibrateEnabled.asStateFlow()
+
+    private val _bellSoundEnabled = MutableStateFlow(prefs.getBoolean(KEY_BELL_SOUND_ENABLED, false))
+    val bellSoundEnabled: StateFlow<Boolean> = _bellSoundEnabled.asStateFlow()
+
     /** Re-reads every setting from preferences, e.g. after importing a backup. */
     fun reload() {
         _themeName.value = prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
@@ -186,6 +198,11 @@ class SettingsRepository(context: Context) {
         _lightThemeName.value =
             prefs.getString(KEY_LIGHT_THEME, DEFAULT_LIGHT_THEME) ?: DEFAULT_LIGHT_THEME
         _terminalFontSize.value = loadTerminalFontSize()
+        _terminalScrollbackLines.value =
+            prefs.getInt(KEY_TERMINAL_SCROLLBACK_LINES, DEFAULT_TERMINAL_SCROLLBACK_LINES)
+                .coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
+        _bellVibrateEnabled.value = prefs.getBoolean(KEY_BELL_VIBRATE_ENABLED, true)
+        _bellSoundEnabled.value = prefs.getBoolean(KEY_BELL_SOUND_ENABLED, false)
     }
 
     fun setTheme(name: String) {
@@ -367,6 +384,22 @@ class SettingsRepository(context: Context) {
         _terminalFontSize.value = clamped
     }
 
+    fun setTerminalScrollbackLines(lines: Int) {
+        val clamped = lines.coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
+        prefs.edit().putInt(KEY_TERMINAL_SCROLLBACK_LINES, clamped).apply()
+        _terminalScrollbackLines.value = clamped
+    }
+
+    fun setBellVibrateEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BELL_VIBRATE_ENABLED, enabled).apply()
+        _bellVibrateEnabled.value = enabled
+    }
+
+    fun setBellSoundEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BELL_SOUND_ENABLED, enabled).apply()
+        _bellSoundEnabled.value = enabled
+    }
+
     private fun loadTerminalFontSize(): Float {
         val stored =
             if (prefs.getBoolean(KEY_TERMINAL_FONT_SIZE_CUSTOMIZED, false)) {
@@ -435,6 +468,9 @@ class SettingsRepository(context: Context) {
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"
         private const val KEY_TERMINAL_FONT_SIZE_CUSTOMIZED = "terminal_font_size_customized"
+        private const val KEY_TERMINAL_SCROLLBACK_LINES = "terminal_scrollback_lines"
+        private const val KEY_BELL_VIBRATE_ENABLED = "terminal_bell_vibrate"
+        private const val KEY_BELL_SOUND_ENABLED = "terminal_bell_sound"
         private const val LEGACY_TERMINAL_PREFS = "dudu_terminal"
         const val PREFS_NAME = "dudu_settings"
         const val DEFAULT_THEME = "Catppuccin Mocha"
@@ -445,6 +481,9 @@ class SettingsRepository(context: Context) {
         const val DEFAULT_TERMINAL_FONT_SIZE = 14f
         const val MIN_TERMINAL_FONT_SIZE = 6f
         const val MAX_TERMINAL_FONT_SIZE = 72f
+        const val DEFAULT_TERMINAL_SCROLLBACK_LINES = 1000
+        const val MIN_TERMINAL_SCROLLBACK_LINES = 200
+        const val MAX_TERMINAL_SCROLLBACK_LINES = 10000
 
         fun readLanguage(context: Context): String {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

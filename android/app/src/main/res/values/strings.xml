@@ -650,4 +650,10 @@
     <string name="server_list_recent">Recent</string>
     <string name="quick_connect_title">Quick connect</string>
     <string name="quick_connect_hint">Connect in one step. The host is saved if it is new.</string>
+    <string name="settings_scrollback">Scrollback lines</string>
+    <string name="settings_scrollback_hint">History kept per terminal; applies on new connections</string>
+    <string name="settings_bell_vibrate">Bell vibration</string>
+    <string name="settings_bell_vibrate_hint">Vibrate when the terminal receives a bell</string>
+    <string name="settings_bell_sound">Bell sound</string>
+    <string name="settings_bell_sound_hint">Play a short tone when the terminal receives a bell</string>
 </resources>

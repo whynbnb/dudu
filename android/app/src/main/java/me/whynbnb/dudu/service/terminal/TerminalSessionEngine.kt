@@ -93,6 +93,7 @@ class TerminalSessionEngine(
     private val dialer: SocketDialer,
     private val onHostKeyVerificationRequired: ((HostKeyPrompt, ByteArray) -> Unit)? = null,
     private val autoReconnectEnabled: () -> Boolean = { false },
+    private val scrollbackLines: () -> Int = { 1000 },
 ) {
     private data class ConnectionParams(
         val host: String,
@@ -1100,7 +1101,7 @@ class TerminalSessionEngine(
         moshService.close()
         localShellService.close()
         closePluginConnection()
-        handle = bridge.nativeCreate(cols, rows, 1000)
+        handle = bridge.nativeCreate(cols, rows, scrollbackLines().coerceIn(0, 10000))
         programStatus.clear()
         _state.value = _state.value.copy(programStatus = null)
         applyTerminalOptions()

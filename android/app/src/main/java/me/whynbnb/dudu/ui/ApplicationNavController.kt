@@ -199,6 +199,10 @@ fun ApplicationNavController() {
             val autoReconnect by settingsRepo.autoReconnectEnabled.collectAsStateWithLifecycle()
             val themeMode by settingsRepo.themeMode.collectAsStateWithLifecycle()
             val terminalFontSize by settingsRepo.terminalFontSize.collectAsStateWithLifecycle()
+            val terminalScrollbackLines by
+                settingsRepo.terminalScrollbackLines.collectAsStateWithLifecycle()
+            val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
+            val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
             val lightThemeName by settingsRepo.lightThemeName.collectAsStateWithLifecycle()
             SettingsScreen(
                 currentTheme = themeName,
@@ -265,6 +269,12 @@ fun ApplicationNavController() {
                 onAccessoryOneShotModifiersChanged = settingsRepo::setAccessoryOneShotModifiers,
                 currentTerminalFontSize = terminalFontSize,
                 onTerminalFontSizeChanged = settingsRepo::setTerminalFontSize,
+                currentTerminalScrollbackLines = terminalScrollbackLines,
+                onTerminalScrollbackLinesChanged = settingsRepo::setTerminalScrollbackLines,
+                bellVibrateEnabled = bellVibrateEnabled,
+                onBellVibrateEnabledChanged = settingsRepo::setBellVibrateEnabled,
+                bellSoundEnabled = bellSoundEnabled,
+                onBellSoundEnabledChanged = settingsRepo::setBellSoundEnabled,
                 onTerminalCustomActionsChanged = settingsRepo::setTerminalCustomKeyGroups,
                 backupViewModel = backupViewModel,
                 keysViewModel = keysViewModel,

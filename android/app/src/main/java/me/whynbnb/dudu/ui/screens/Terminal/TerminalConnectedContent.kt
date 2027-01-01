@@ -1,6 +1,8 @@
 package me.whynbnb.dudu.ui.screens.Terminal
 
 import android.content.ClipData
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.view.inputmethod.InputMethodManager
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +116,15 @@ internal fun TerminalConnectedContent(
     val settingsRepo = remember(context) { SettingsRepository.getInstance(context) }
     val clipboardHistoryRepo = remember(context) { ClipboardHistoryRepository.getInstance(context) }
     val clipboardHistoryEnabled by settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
+    val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
+    val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
+    val bellTone =
+        remember {
+            runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 60) }.getOrNull()
+        }
+    DisposableEffect(bellTone) {
+        onDispose { bellTone?.release() }
+    }
     val clipboardHistory by clipboardHistoryRepo.entries.collectAsStateWithLifecycle()
     var currentClipboardText by remember { mutableStateOf<String?>(null) }
     val tabLabels = rememberTerminalTabLabels(tabs)
@@ -169,7 +181,12 @@ internal fun TerminalConnectedContent(
 
         LaunchedEffect(sessionState.bellCount) {
             if (sessionState.bellCount > 0) {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (bellVibrateEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                if (bellSoundEnabled) {
+                    runCatching { bellTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }
+                }
             }
         }
 

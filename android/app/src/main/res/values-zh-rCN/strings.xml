@@ -628,4 +628,10 @@
     <string name="server_list_recent">最近连接</string>
     <string name="quick_connect_title">快速连接</string>
     <string name="quick_connect_hint">一步连接，新主机将自动保存。</string>
+    <string name="settings_scrollback">回滚行数</string>
+    <string name="settings_scrollback_hint">每个终端保留的历史行数，新连接生效</string>
+    <string name="settings_bell_vibrate">响铃振动</string>
+    <string name="settings_bell_vibrate_hint">终端收到响铃时振动</string>
+    <string name="settings_bell_sound">响铃声音</string>
+    <string name="settings_bell_sound_hint">终端收到响铃时播放提示音</string>
 </resources>
