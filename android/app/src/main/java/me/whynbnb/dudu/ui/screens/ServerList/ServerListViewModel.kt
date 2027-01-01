@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.RecentConnectionRepository
+import me.whynbnb.dudu.data.repository.ServerListPreferences
 import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.AuthMethod
@@ -27,6 +28,11 @@ class ServerListViewModel(
     private val hostRepository = HostRepository(db.hostProfileDao())
     private val recentRepository = RecentConnectionRepository.getInstance(application)
     private val sshKeyRepository = SshKeyRepository(db.sshKeyDao())
+    private val serverListPreferences = ServerListPreferences(application)
+
+    val hostOrders: StateFlow<Map<String, List<Long>>> = serverListPreferences.hostOrders
+    val groupOrder: StateFlow<List<String>> = serverListPreferences.groupOrder
+    val collapsedGroups: StateFlow<Set<String>> = serverListPreferences.collapsedGroups
 
     val keys: StateFlow<List<SshKey>> =
         sshKeyRepository.observeAll()
@@ -64,6 +70,18 @@ class ServerListViewModel(
 
     fun updateSearchQuery(value: String) {
         searchQuery.value = value
+    }
+
+    fun reorderHosts(sectionKey: String, orderedIds: List<Long>) {
+        serverListPreferences.setHostOrder(sectionKey, orderedIds)
+    }
+
+    fun setGroupOrder(groups: List<String>) {
+        serverListPreferences.setGroupOrder(groups)
+    }
+
+    fun setGroupCollapsed(groupKey: String, collapsed: Boolean) {
+        serverListPreferences.setGroupCollapsed(groupKey, collapsed)
     }
 
     fun setPinned(id: Long, pinned: Boolean) {

@@ -204,6 +204,12 @@ internal fun TerminalCommandPaletteSheet(
             ui.showTabSheet = false
         },
         onDismiss = { ui.showTabSheet = false },
+        onRenameTab = vm::renameTab,
+        onSetTabColor = vm::setTabColor,
+        onSetTabPinned = vm::setTabPinned,
+        onSplitTab = { id ->
+            if (id != activeTabId) ui.splitTabId = id
+        },
         multiplexerEnabled = multiplexerEnabled,
         multiplexerSessions = multiplexerState.sessions,
         multiplexerSessionsLoading = multiplexerState.sessionsLoading,

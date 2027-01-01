@@ -110,6 +110,8 @@ internal fun TerminalConnectedContent(
     onSetFloatingControlsMode: (Boolean) -> Unit,
     tabStripHidden: Boolean,
     onTabStripHiddenChanged: (Boolean) -> Unit,
+    splitTabId: String? = null,
+    onSplitTabChanged: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -188,6 +190,10 @@ internal fun TerminalConnectedContent(
     }
     var currentClipboardText by remember { mutableStateOf<String?>(null) }
     val tabLabels = rememberTerminalTabLabels(tabs)
+    val splitTab =
+        remember(tabs, splitTabId, activeTabId) {
+            tabs.firstOrNull { it.id == splitTabId && it.id != activeTabId }
+        }
     val tabItems =
         remember(tabs, tabLabels) {
             tabs.mapIndexed { index, tab -> FloatingTabItem(tab.id, tabLabels[index]) }
@@ -431,6 +437,42 @@ internal fun TerminalConnectedContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     TerminalEmptyTabsMessage(onNewConnection)
+                }
+            } else if (selectedTab == ConnectionTab.Terminal && splitTab != null) {
+                BoxWithConstraints(modifier = contentModifier) {
+                    if (maxWidth >= 840.dp) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Box(modifier = Modifier.weight(0.5f).fillMaxHeight()) {
+                                terminalViewport(Modifier.fillMaxSize())
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .fillMaxHeight()
+                                    .background(colors.border)
+                            )
+                            Box(modifier = Modifier.weight(0.5f).fillMaxHeight()) {
+                                val splitLabel =
+                                    tabLabels.getOrNull(tabs.indexOfFirst { it.id == splitTab.id })
+                                        ?: terminalTabDisplayLabel(splitTab)
+                                TerminalMirrorPane(
+                                    tab = splitTab,
+                                    label = splitLabel,
+                                    ghosttyTheme = ghosttyTheme,
+                                    fontSizeSp = ui.terminalFontSizeSp,
+                                    onTap = {
+                                        val previous = activeTabId
+                                        if (previous != null) onSplitTabChanged(previous)
+                                        vm.selectTab(splitTab.id)
+                                    },
+                                    onClose = { onSplitTabChanged(null) },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                    } else {
+                        terminalViewport(contentModifier)
+                    }
                 }
             } else if (selectedTab == ConnectionTab.Files && filesSupported) {
                 BoxWithConstraints(modifier = contentModifier) {

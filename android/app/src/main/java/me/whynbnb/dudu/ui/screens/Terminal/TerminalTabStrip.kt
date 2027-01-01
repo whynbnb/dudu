@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -86,8 +88,9 @@ internal fun rememberTerminalTabLabels(tabs: List<TabSession>): List<String> {
         title
     }
     val overrides = tabs.map { tab ->
+        val custom by tab.customTitle.collectAsStateWithLifecycle()
         val override by tab.titleOverride.collectAsStateWithLifecycle()
-        override?.takeIf(String::isNotBlank)
+        custom?.takeIf(String::isNotBlank) ?: override?.takeIf(String::isNotBlank)
     }
     val titles = tabs.indices.map { overrides[it] ?: terminalTitles[it] }
     val titlePrefixCounts = titles
@@ -137,6 +140,14 @@ fun TerminalTabStrip(
         val status by tab.programStatus.collectAsStateWithLifecycle(initialValue = null)
         status
     }
+    val colorTags = tabs.map { tab ->
+        val tag by remember(tab) { tab.colorTag }.collectAsStateWithLifecycle()
+        tag
+    }
+    val pinnedTabs = tabs.map { tab ->
+        val pinned by remember(tab) { tab.pinned }.collectAsStateWithLifecycle()
+        pinned
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -149,6 +160,8 @@ fun TerminalTabStrip(
                 tabs = tabs,
                 labels = labels,
                 programStatuses = programStatuses,
+                colorTags = colorTags,
+                pinnedTabs = pinnedTabs,
                 activeTabId = activeTabId,
                 onTabSelected = onTabSelected,
                 onAddTab = onAddTab,
@@ -162,6 +175,8 @@ fun TerminalTabStrip(
                 tabs = tabs,
                 labels = labels,
                 programStatuses = programStatuses,
+                colorTags = colorTags,
+                pinnedTabs = pinnedTabs,
                 activeTabId = activeTabId,
                 onTabSelected = onTabSelected,
                 onAddTab = onAddTab,
@@ -179,6 +194,8 @@ private fun WideTabStrip(
     tabs: List<TabSession>,
     labels: List<String>,
     programStatuses: List<ProgramStatus?>,
+    colorTags: List<me.whynbnb.dudu.service.terminal.TabColorTag?>,
+    pinnedTabs: List<Boolean>,
     activeTabId: String?,
     onTabSelected: (String) -> Unit,
     onAddTab: () -> Unit,
@@ -237,6 +254,21 @@ private fun WideTabStrip(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        colorTags.getOrNull(index)?.let { tag ->
+                            Box(
+                                modifier =
+                                    Modifier.size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(tabColorTagColor(tag, colors))
+                            )
+                        }
+                        if (pinnedTabs.getOrNull(index) == true) {
+                            DuduIcon(
+                                icon = DuduIcon.Pin,
+                                color = colors.accent,
+                                size = 12.dp,
+                            )
+                        }
                         ProgramStatusMarker(programStatus)
                         DuduText(
                             text = label,
@@ -272,6 +304,8 @@ private fun CompactTabStrip(
     tabs: List<TabSession>,
     labels: List<String>,
     programStatuses: List<ProgramStatus?>,
+    colorTags: List<me.whynbnb.dudu.service.terminal.TabColorTag?>,
+    pinnedTabs: List<Boolean>,
     activeTabId: String?,
     onTabSelected: (String) -> Unit,
     onAddTab: () -> Unit,
@@ -304,6 +338,17 @@ private fun CompactTabStrip(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                colorTags.getOrNull(activeIndex)?.let { tag ->
+                    Box(
+                        modifier =
+                            Modifier.size(7.dp)
+                                .clip(CircleShape)
+                                .background(tabColorTagColor(tag, colors))
+                    )
+                }
+                if (pinnedTabs.getOrNull(activeIndex) == true) {
+                    DuduIcon(icon = DuduIcon.Pin, color = colors.accent, size = 12.dp)
+                }
                 if (activeLabel != null) {
                     ProgramStatusMarker(programStatuses.getOrNull(activeIndex))
                 }
@@ -370,6 +415,21 @@ private fun CompactTabStrip(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
+                                    colorTags.getOrNull(index)?.let { tag ->
+                                        Box(
+                                            modifier =
+                                                Modifier.size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(tabColorTagColor(tag, colors))
+                                        )
+                                    }
+                                    if (pinnedTabs.getOrNull(index) == true) {
+                                        DuduIcon(
+                                            icon = DuduIcon.Pin,
+                                            color = colors.accent,
+                                            size = 12.dp,
+                                        )
+                                    }
                                     ProgramStatusMarker(programStatuses[index])
                                     DuduText(
                                         text = label,

@@ -17,6 +17,9 @@ data class SavedTabDescriptor(
     val transportId: String? = null,
     val transportTarget: String? = null,
     val transportTargetCreates: Boolean = false,
+    val customTitle: String? = null,
+    val colorTag: String? = null,
+    val pinned: Boolean = false,
 )
 
 @Serializable
@@ -78,6 +81,9 @@ object TabSessionPersistence {
             transportId = spec.transportId,
             transportTarget = spec.transportTarget?.value,
             transportTargetCreates = spec.transportTarget?.creates ?: false,
+            customTitle = tab.customTitle.value,
+            colorTag = tab.colorTag.value?.name,
+            pinned = tab.pinned.value,
         )
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -62,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.ContextCompat
@@ -96,6 +101,9 @@ fun ServerListScreen(
     hosts: List<HostProfile>,
     recentHosts: List<HostProfile> = emptyList(),
     keys: List<SshKey> = emptyList(),
+    hostOrders: Map<String, List<Long>> = emptyMap(),
+    groupOrder: List<String> = emptyList(),
+    collapsedGroups: Set<String> = emptySet(),
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddServer: () -> Unit,
@@ -118,6 +126,9 @@ fun ServerListScreen(
         ids.forEach { onTogglePin(it, pinned) }
     },
     onSetGroup: (Collection<Long>, String) -> Unit = { _, _ -> },
+    onReorderHosts: (String, List<Long>) -> Unit = { _, _ -> },
+    onSetGroupOrder: (List<String>) -> Unit = {},
+    onSetGroupCollapsed: (String, Boolean) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -380,38 +391,89 @@ fun ServerListScreen(
             val hasGroups = hosts.any { it.groupName.isNotBlank() }
             val hasPinned = hosts.any { it.pinned }
             val useSections = trimmedSearch.isEmpty() && (hasGroups || hasPinned)
-            var collapsedGroups by remember { mutableStateOf(setOf<String>()) }
-            val hostContent: @Composable (HostProfile) -> Unit = { host ->
-                val isConnected = host.id in connectedHostIds
-                HostRow(
-                    host = host,
-                    isConnected = isConnected,
-                    forwardStatus = portForwardStatus[host.id],
-                    isSelected = host.id in selectedIds,
-                    selectionMode = selectionMode,
-                    onLongPress = {
-                        if (selectionMode) toggleSelection(host.id)
-                        else {
-                            selectionMode = true
-                            selectedIds = setOf(host.id)
-                        }
-                    },
-                    onToggleSelect = { toggleSelection(host.id) },
-                    onEdit = {
-                        clearSelection()
-                        onEditServer(host.id)
-                    },
-                    onConnect = {
-                        if (selectionMode) {
-                            toggleSelection(host.id)
-                        } else {
-                            clearSelection()
-                            connectHostWithPermission(host.id)
-                        }
-                    },
-                    onDisconnect = { pendingDisconnectHostId = host.id },
-                )
+            val density = LocalDensity.current
+            var draggingHostId by remember { mutableStateOf<Long?>(null) }
+            var dragOffsetY by remember { mutableStateOf(0f) }
+            val rowHeights = remember { mutableStateMapOf<Long, Float>() }
+            fun commitHostReorder(
+                sectionKey: String,
+                sectionHosts: List<HostProfile>,
+                hostId: Long,
+                deltaY: Float,
+            ) {
+                val ids = sectionHosts.map { it.id }
+                val from = ids.indexOf(hostId)
+                if (from < 0) return
+                val heightPx =
+                    rowHeights[hostId]?.takeIf { it > 0f }
+                        ?: with(density) { 62.dp.toPx() }
+                val steps = (deltaY / heightPx).roundToInt()
+                if (steps == 0) return
+                val to = (from + steps).coerceIn(0, ids.lastIndex)
+                if (to == from) return
+                val reordered = ids.toMutableList()
+                reordered.removeAt(from)
+                reordered.add(to, hostId)
+                onReorderHosts(sectionKey, reordered)
             }
+            val hostContent:
+                @Composable (HostProfile, String, List<HostProfile>) -> Unit =
+                { host, sectionKey, sectionHosts ->
+                    val isConnected = host.id in connectedHostIds
+                    val isDragging = draggingHostId == host.id
+                    HostRow(
+                        host = host,
+                        isConnected = isConnected,
+                        forwardStatus = portForwardStatus[host.id],
+                        isSelected = host.id in selectedIds,
+                        selectionMode = selectionMode,
+                        dragEnabled = !selectionMode && trimmedSearch.isEmpty() && sectionHosts.size > 1,
+                        isDragging = isDragging,
+                        dragOffsetY = if (isDragging) dragOffsetY else 0f,
+                        onHeightMeasured = { height ->
+                            val previous = rowHeights[host.id]
+                            if (previous == null || kotlin.math.abs(previous - height) > 0.5f) {
+                                rowHeights[host.id] = height
+                            }
+                        },
+                        onDragStart = {
+                            draggingHostId = host.id
+                            dragOffsetY = 0f
+                        },
+                        onDrag = { deltaY -> dragOffsetY += deltaY },
+                        onDragEnd = {
+                            val delta = dragOffsetY
+                            draggingHostId = null
+                            dragOffsetY = 0f
+                            commitHostReorder(sectionKey, sectionHosts, host.id, delta)
+                        },
+                        onDragCancel = {
+                            draggingHostId = null
+                            dragOffsetY = 0f
+                        },
+                        onLongPress = {
+                            if (selectionMode) toggleSelection(host.id)
+                            else {
+                                selectionMode = true
+                                selectedIds = setOf(host.id)
+                            }
+                        },
+                        onToggleSelect = { toggleSelection(host.id) },
+                        onEdit = {
+                            clearSelection()
+                            onEditServer(host.id)
+                        },
+                        onConnect = {
+                            if (selectionMode) {
+                                toggleSelection(host.id)
+                            } else {
+                                clearSelection()
+                                connectHostWithPermission(host.id)
+                            }
+                        },
+                        onDisconnect = { pendingDisconnectHostId = host.id },
+                    )
+                }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -470,7 +532,11 @@ fun ServerListScreen(
                             }
                         }
                     } else {
-                        items(hosts, key = { it.id }) { host -> hostContent(host) }
+                        val orderedHosts = applyHostOrder(hosts, hostOrders["__all"])
+                        val sectionKey = "__all"
+                        items(orderedHosts, key = { it.id }) { host ->
+                            hostContent(host, sectionKey, orderedHosts)
+                        }
                     }
                 } else {
                     if (localShellEnabled) {
@@ -481,7 +547,8 @@ fun ServerListScreen(
                             )
                         }
                     }
-                    val pinnedHosts = hosts.filter { it.pinned }
+                    val pinnedHosts =
+                        applyHostOrder(hosts.filter { it.pinned }, hostOrders["__pinned"])
                     val rest = hosts.filterNot { it.pinned }
                     if (pinnedHosts.isNotEmpty()) {
                         item(key = "section-pinned") {
@@ -493,14 +560,36 @@ fun ServerListScreen(
                                 onToggle = {},
                             )
                         }
-                        items(pinnedHosts, key = { it.id }) { host -> hostContent(host) }
+                        items(pinnedHosts, key = { it.id }) { host ->
+                            hostContent(host, "__pinned", pinnedHosts)
+                        }
                     }
                     if (hasGroups) {
+                        val orderedGroupNames =
+                            applyGroupOrder(
+                                rest.filter { it.groupName.isNotBlank() }
+                                    .map { it.groupName.trim() }
+                                    .distinct(),
+                                groupOrder,
+                            )
                         val grouped =
-                            rest.filter { it.groupName.isNotBlank() }
-                                .groupBy { it.groupName.trim() }
-                                .toSortedMap()
-                        grouped.forEach { (group, members) ->
+                            orderedGroupNames.associateWith { group ->
+                                applyHostOrder(
+                                    rest.filter { it.groupName.trim() == group },
+                                    hostOrders["group:$group"],
+                                )
+                            }
+                        fun moveGroup(from: Int, to: Int) {
+                            if (from !in orderedGroupNames.indices || to !in orderedGroupNames.indices) {
+                                return
+                            }
+                            val reordered = orderedGroupNames.toMutableList()
+                            val moved = reordered.removeAt(from)
+                            reordered.add(to, moved)
+                            onSetGroupOrder(reordered)
+                        }
+                        orderedGroupNames.forEachIndexed { index, group ->
+                            val members = grouped[group].orEmpty()
                             val isCollapsed = group in collapsedGroups
                             item(key = "section-group:$group") {
                                 HostSectionHeader(
@@ -509,17 +598,33 @@ fun ServerListScreen(
                                     collapsible = true,
                                     collapsed = isCollapsed,
                                     onToggle = {
-                                        collapsedGroups =
-                                            if (isCollapsed) collapsedGroups - group
-                                            else collapsedGroups + group
+                                        onSetGroupCollapsed(group, !isCollapsed)
                                     },
+                                    onMoveUp =
+                                        if (index > 0) {
+                                            ({ moveGroup(index, index - 1) })
+                                        } else {
+                                            null
+                                        },
+                                    onMoveDown =
+                                        if (index < orderedGroupNames.lastIndex) {
+                                            ({ moveGroup(index, index + 1) })
+                                        } else {
+                                            null
+                                        },
                                 )
                             }
                             if (!isCollapsed) {
-                                items(members, key = { it.id }) { host -> hostContent(host) }
+                                items(members, key = { it.id }) { host ->
+                                    hostContent(host, "group:$group", members)
+                                }
                             }
                         }
-                        val ungrouped = rest.filter { it.groupName.isBlank() }
+                        val ungrouped =
+                            applyHostOrder(
+                                rest.filter { it.groupName.isBlank() },
+                                hostOrders["__ungrouped"],
+                            )
                         if (ungrouped.isNotEmpty()) {
                             val key = "__ungrouped"
                             val isCollapsed = key in collapsedGroups
@@ -530,27 +635,30 @@ fun ServerListScreen(
                                     collapsible = true,
                                     collapsed = isCollapsed,
                                     onToggle = {
-                                        collapsedGroups =
-                                            if (isCollapsed) collapsedGroups - key
-                                            else collapsedGroups + key
+                                        onSetGroupCollapsed(key, !isCollapsed)
                                     },
                                 )
                             }
                             if (!isCollapsed) {
-                                items(ungrouped, key = { it.id }) { host -> hostContent(host) }
+                                items(ungrouped, key = { it.id }) { host ->
+                                    hostContent(host, key, ungrouped)
+                                }
                             }
                         }
                     } else if (rest.isNotEmpty()) {
+                        val orderedRest = applyHostOrder(rest, hostOrders["__hosts"])
                         item(key = "section-hosts") {
                             HostSectionHeader(
                                 title = stringResource(R.string.server_list_header_hosts),
-                                count = rest.size,
+                                count = orderedRest.size,
                                 collapsible = false,
                                 collapsed = false,
                                 onToggle = {},
                             )
                         }
-                        items(rest, key = { it.id }) { host -> hostContent(host) }
+                        items(orderedRest, key = { it.id }) { host ->
+                            hostContent(host, "__hosts", orderedRest)
+                        }
                     }
                 }
             }
@@ -984,6 +1092,14 @@ private fun HostRow(
     forwardStatus: PortForwardStatus?,
     isSelected: Boolean,
     selectionMode: Boolean,
+    dragEnabled: Boolean = false,
+    isDragging: Boolean = false,
+    dragOffsetY: Float = 0f,
+    onHeightMeasured: (Float) -> Unit = {},
+    onDragStart: () -> Unit = {},
+    onDrag: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+    onDragCancel: () -> Unit = {},
     onLongPress: () -> Unit,
     onToggleSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -1009,6 +1125,9 @@ private fun HostRow(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .zIndex(if (isDragging) 1f else 0f)
+            .graphicsLayer { translationY = dragOffsetY }
+            .onGloballyPositioned { onHeightMeasured(it.size.height.toFloat()) }
             .clip(DuduShapes.card),
     ) {
         if (isConnected) {
@@ -1136,6 +1255,31 @@ private fun HostRow(
                         }
                     }
                 } else {
+                    if (dragEnabled) {
+                        Box(
+                            modifier =
+                                Modifier.size(24.dp)
+                                    .clip(DuduShapes.small)
+                                    .pointerInput(host.id) {
+                                        detectDragGestures(
+                                            onDragStart = { onDragStart() },
+                                            onDragEnd = { onDragEnd() },
+                                            onDragCancel = { onDragCancel() },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                onDrag(dragAmount.y)
+                                            },
+                                        )
+                                    },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DuduText(
+                                text = "\u22EE\u22EE",
+                                style = typography.labelSmall,
+                                color = colors.textMuted,
+                            )
+                        }
+                    }
                     DuduIconButton(
                         icon = Icon.Edit,
                         contentDescription = stringResource(R.string.action_edit),
@@ -1184,6 +1328,8 @@ private fun HostSectionHeader(
     collapsible: Boolean,
     collapsed: Boolean,
     onToggle: () -> Unit,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -1223,7 +1369,56 @@ private fun HostSectionHeader(
             style = typography.labelSmall,
             color = colors.textMuted,
         )
+        if (onMoveUp != null || onMoveDown != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (onMoveUp != null) {
+                    DuduButton(
+                        onClick = onMoveUp,
+                        variant = DuduButtonVariant.Ghost,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        contentDescription = stringResource(R.string.server_list_group_move_up),
+                    ) {
+                        DuduText(
+                            "\u2191",
+                            style = typography.labelSmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+                if (onMoveDown != null) {
+                    DuduButton(
+                        onClick = onMoveDown,
+                        variant = DuduButtonVariant.Ghost,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        contentDescription = stringResource(R.string.server_list_group_move_down),
+                    ) {
+                        DuduText(
+                            "\u2193",
+                            style = typography.labelSmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+            }
+        }
     }
+}
+
+private fun applyHostOrder(
+    hosts: List<HostProfile>,
+    order: List<Long>?,
+): List<HostProfile> {
+    if (order.isNullOrEmpty()) return hosts
+    val rank = order.withIndex().associate { it.value to it.index }
+    return hosts.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+}
+
+private fun applyGroupOrder(groups: List<String>, order: List<String>): List<String> {
+    if (order.isEmpty()) return groups.sortedBy { it.lowercase() }
+    val rank = order.withIndex().associate { it.value to it.index }
+    return groups.sortedWith(
+        compareBy<String> { rank[it] ?: Int.MAX_VALUE }.thenBy { it.lowercase() }
+    )
 }
 
 @Composable

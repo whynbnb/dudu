@@ -8,6 +8,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+enum class TabColorTag {
+    Accent,
+    Blue,
+    Green,
+    Orange,
+    Red,
+}
+
 class TabSession(
     val id: String,
     var spec: TabSpec,
@@ -16,6 +24,9 @@ class TabSession(
     val sessionState: StateFlow<SessionState> get() = engine.state
     val hostKeyPrompt: StateFlow<HostKeyPrompt?> get() = engine.hostKeyPrompt
     val titleOverride = MutableStateFlow<String?>(null)
+    val customTitle = MutableStateFlow<String?>(null)
+    val colorTag = MutableStateFlow<TabColorTag?>(null)
+    val pinned = MutableStateFlow(false)
     private val hostStatus = MutableStateFlow<HostStatus?>(null)
 
     val programStatus: Flow<ProgramStatus?> =

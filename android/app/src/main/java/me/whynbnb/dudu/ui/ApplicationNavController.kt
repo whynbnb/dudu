@@ -103,11 +103,17 @@ fun ApplicationNavController() {
             val hosts by vm.hosts.collectAsStateWithLifecycle()
             val recentHosts by vm.recentHosts.collectAsStateWithLifecycle()
             val keys by vm.keys.collectAsStateWithLifecycle()
+            val hostOrders by vm.hostOrders.collectAsStateWithLifecycle()
+            val groupOrder by vm.groupOrder.collectAsStateWithLifecycle()
+            val collapsedGroups by vm.collapsedGroups.collectAsStateWithLifecycle()
             val searchQuery by vm.search.collectAsStateWithLifecycle()
             ServerListScreen(
                 hosts = hosts,
                 recentHosts = recentHosts,
                 keys = keys,
+                hostOrders = hostOrders,
+                groupOrder = groupOrder,
+                collapsedGroups = collapsedGroups,
                 searchQuery = searchQuery,
                 onSearchChange = vm::updateSearchQuery,
                 onAddServer = { navController.navigate("servers/add") },
@@ -156,6 +162,9 @@ fun ApplicationNavController() {
                 onTogglePin = vm::setPinned,
                 onSetPinnedHosts = vm::setPinnedForHosts,
                 onSetGroup = vm::setGroupForHosts,
+                onReorderHosts = vm::reorderHosts,
+                onSetGroupOrder = vm::setGroupOrder,
+                onSetGroupCollapsed = vm::setGroupCollapsed,
                 onOpenSettings = { navController.navigate("settings") },
             )
         }

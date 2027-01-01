@@ -740,4 +740,23 @@
     <string name="files_upload_files">上传文件</string>
     <string name="files_upload_folder">上传文件夹</string>
     <string name="files_upload_folder_short">↑目录</string>
+    <string name="server_list_group_move_up">分组上移</string>
+    <string name="server_list_group_move_down">分组下移</string>
+    <string name="tab_options_title">标签选项</string>
+    <string name="tab_name_label">标签名称</string>
+    <string name="tab_name_hint">留空则使用自动生成的标签名称。</string>
+    <string name="tab_color_label">颜色标记</string>
+    <string name="tab_color_default">无颜色</string>
+    <string name="tab_color_accent">强调色</string>
+    <string name="tab_color_blue">蓝色</string>
+    <string name="tab_color_green">绿色</string>
+    <string name="tab_color_orange">橙色</string>
+    <string name="tab_color_red">红色</string>
+    <string name="tab_pin">固定</string>
+    <string name="tab_pinned">已固定</string>
+    <string name="tab_pin_label">保持在最前</string>
+    <string name="tab_split">分屏</string>
+    <string name="terminal_split_tap_to_switch">点击切换</string>
+    <string name="terminal_split_waiting">等待终端输出…</string>
+    <string name="terminal_split_close">关闭分屏</string>
 </resources>

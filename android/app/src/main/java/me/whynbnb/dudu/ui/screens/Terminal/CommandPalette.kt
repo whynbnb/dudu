@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,7 +31,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Modifier
@@ -44,9 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.plugin.api.RemoteMultiplexerSession
+import me.whynbnb.dudu.service.terminal.TabColorTag
 import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduIcon
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.terminal.AccessoryAction
 import me.whynbnb.dudu.ui.terminal.KeyboardAccessoryBar
@@ -75,6 +80,10 @@ fun CommandPalette(
     onCloseTab: (String) -> Unit,
     onAddTab: () -> Unit,
     onDismiss: () -> Unit,
+    onRenameTab: (String, String?) -> Unit = { _, _ -> },
+    onSetTabColor: (String, TabColorTag?) -> Unit = { _, _ -> },
+    onSetTabPinned: (String, Boolean) -> Unit = { _, _ -> },
+    onSplitTab: (String) -> Unit = {},
     // Multiplexer section parameters (optional, scoped to current host)
     multiplexerSessions: List<RemoteMultiplexerSession> = emptyList(),
     multiplexerSessionsLoading: Boolean = false,
@@ -89,7 +98,9 @@ fun CommandPalette(
   val context = LocalContext.current
   val view = LocalView.current
   val keyboardController = LocalSoftwareKeyboardController.current
-  val entries = remember(tabs) { tabs.map { it to terminalTabDisplayLabel(it) } }
+  var optionsTabId by remember { mutableStateOf<String?>(null) }
+  val labels = rememberTerminalTabLabels(tabs)
+  val entries = remember(tabs, labels) { tabs.mapIndexed { index, tab -> tab to labels[index] } }
   val maxIndex = (entries.size - 1).coerceAtLeast(0)
   LaunchedEffect(entries.size) { onFocusedTabIndexChange(focusedTabIndex.coerceIn(0, maxIndex)) }
   LaunchedEffect(activeTabId, entries) {
@@ -144,7 +155,13 @@ fun CommandPalette(
               val title by remember(tab) {
                   tab.sessionState.map { it.title?.takeIf(String::isNotBlank) }
               }.collectAsStateWithLifecycle(initialValue = null)
-              val displayLabel = title ?: alias
+              val customTitle by remember(tab) { tab.customTitle }
+                  .collectAsStateWithLifecycle()
+              val colorTag by remember(tab) { tab.colorTag }
+                  .collectAsStateWithLifecycle()
+              val pinned by remember(tab) { tab.pinned }
+                  .collectAsStateWithLifecycle()
+              val displayLabel = customTitle?.takeIf { it.isNotBlank() } ?: title ?: alias
               Row(
                   modifier =
                       Modifier.fillMaxWidth()
@@ -167,11 +184,57 @@ fun CommandPalette(
                         Modifier.size(8.dp)
                             .background(if (isActive) colors.success else Color.Transparent)
                 )
+                colorTag?.let { tag ->
+                  Box(
+                      modifier =
+                          Modifier.size(8.dp)
+                              .clip(CircleShape)
+                              .background(tabColorTagColor(tag, colors))
+                  )
+                }
+                if (pinned) {
+                  DuduIcon(
+                      icon = DuduIcon.Pin,
+                      color = colors.accent,
+                      size = 13.dp,
+                  )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                   DuduText(
                       displayLabel,
                       style = typography.body,
                       color = if (isFocused) colors.accent else colors.textPrimary,
+                  )
+                }
+                if (!isActive) {
+                  DuduButton(
+                      onClick = {
+                        onSplitTab(tab.id)
+                        onDismiss()
+                      },
+                      variant = DuduButtonVariant.Ghost,
+                      bracketed = true,
+                      borderColor = colors.textMuted,
+                      contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                  ) {
+                    DuduText(
+                        stringResource(R.string.tab_split),
+                        style = typography.labelSmall,
+                        color = colors.accent,
+                    )
+                  }
+                }
+                DuduButton(
+                    onClick = { optionsTabId = tab.id },
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    borderColor = colors.textMuted,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                  DuduText(
+                      stringResource(R.string.action_edit),
+                      style = typography.labelSmall,
+                      color = colors.textMuted,
                   )
                 }
                 if (tabs.size > 1) {
@@ -271,5 +334,17 @@ fun CommandPalette(
                   .background(colors.background.copy(alpha = 0.92f)),
       )
     }
+  }
+  tabs.firstOrNull { it.id == optionsTabId }?.let { tab ->
+    TabOptionsDialog(
+        tab = tab,
+        onDismiss = { optionsTabId = null },
+        onApply = { title, color, pinned ->
+          onRenameTab(tab.id, title)
+          onSetTabColor(tab.id, color)
+          onSetTabPinned(tab.id, pinned)
+          optionsTabId = null
+        },
+    )
   }
 }

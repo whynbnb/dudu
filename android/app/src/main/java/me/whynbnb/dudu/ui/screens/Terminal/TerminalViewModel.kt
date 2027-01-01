@@ -521,6 +521,14 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         if (shouldNavigateBack) onBack()
     }
 
+    fun renameTab(tabId: String, title: String?) = sessionRepository.setTabCustomTitle(tabId, title)
+
+    fun setTabColor(tabId: String, tag: me.whynbnb.dudu.service.terminal.TabColorTag?) =
+        sessionRepository.setTabColorTag(tabId, tag)
+
+    fun setTabPinned(tabId: String, pinned: Boolean) =
+        sessionRepository.setTabPinned(tabId, pinned)
+
     fun selectTab(id: String) {
         sessionRepository.selectTab(id)
     }

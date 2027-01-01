@@ -52,6 +52,7 @@ enum class DuduIcon {
     Play,
     Star,
     StarFilled,
+    Pin,
 }
 
 @Composable
@@ -282,6 +283,11 @@ fun DuduIcon(
                 } else {
                     drawPath(star, color, style = stroke)
                 }
+            }
+            DuduIcon.Pin -> {
+                drawCircle(color, radius = 4.2f * s, center = p(12f, 8f), style = stroke)
+                line(12f, 12.2f, 12f, 20.5f)
+                line(8.5f, 15.2f, 15.5f, 15.2f)
             }
         }
     }

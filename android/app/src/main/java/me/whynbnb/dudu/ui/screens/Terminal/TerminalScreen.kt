@@ -585,6 +585,23 @@ fun TerminalScreen(
         }
     }
 
+    var previousActiveTabId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeTabId, tabs) {
+        val activeId = activeTabId ?: return@LaunchedEffect
+        val previous = previousActiveTabId
+        val split = ui.splitTabId
+        if (split != null && (split == activeId || tabs.none { it.id == split })) {
+            val splitWasActive = split == activeId
+            ui.splitTabId =
+                when {
+                    previous != null && previous != activeId && tabs.any { it.id == previous } -> previous
+                    splitWasActive -> tabs.firstOrNull { it.id != activeId }?.id
+                    else -> null
+                }
+        }
+        previousActiveTabId = activeId
+    }
+
     LaunchedEffect(ui.showGlobalTabManager, activeTab?.id) {
         if (ui.showGlobalTabManager && activeTab?.spec?.usesRuntimeMultiplexer == true) {
             vm.listMultiplexerSessionsForCurrentHost()
@@ -761,6 +778,8 @@ fun TerminalScreen(
                     onSetFloatingControlsMode = settingsRepo::setFloatingControlsMode,
                     tabStripHidden = tabStripHidden,
                     onTabStripHiddenChanged = settingsRepo::setTabStripHidden,
+                    splitTabId = ui.splitTabId,
+                    onSplitTabChanged = { ui.splitTabId = it },
                     modifier = screenInsetsModifier,
                 )
             } else {
@@ -805,6 +824,12 @@ fun TerminalScreen(
             },
             onAddTab = openAnotherSessionForCurrentHost,
             onDismiss = { ui.showGlobalTabManager = false },
+            onRenameTab = vm::renameTab,
+            onSetTabColor = vm::setTabColor,
+            onSetTabPinned = vm::setTabPinned,
+            onSplitTab = { id ->
+                if (id != activeTabId) ui.splitTabId = id
+            },
             multiplexerEnabled = activeTab?.spec?.usesRuntimeMultiplexer == true,
             multiplexerSessions = multiplexerState.sessions,
             multiplexerSessionsLoading = multiplexerState.sessionsLoading,

@@ -762,4 +762,23 @@
     <string name="files_upload_files">Upload files</string>
     <string name="files_upload_folder">Upload folder</string>
     <string name="files_upload_folder_short">↑dir</string>
+    <string name="server_list_group_move_up">Move group up</string>
+    <string name="server_list_group_move_down">Move group down</string>
+    <string name="tab_options_title">Tab options</string>
+    <string name="tab_name_label">Tab name</string>
+    <string name="tab_name_hint">Leave empty to use the automatic tab name.</string>
+    <string name="tab_color_label">Color tag</string>
+    <string name="tab_color_default">No color</string>
+    <string name="tab_color_accent">Accent</string>
+    <string name="tab_color_blue">Blue</string>
+    <string name="tab_color_green">Green</string>
+    <string name="tab_color_orange">Orange</string>
+    <string name="tab_color_red">Red</string>
+    <string name="tab_pin">Pin</string>
+    <string name="tab_pinned">Pinned</string>
+    <string name="tab_pin_label">Always keep at front</string>
+    <string name="tab_split">Split</string>
+    <string name="terminal_split_tap_to_switch">tap to switch</string>
+    <string name="terminal_split_waiting">Waiting for terminal…</string>
+    <string name="terminal_split_close">Close split view</string>
 </resources>

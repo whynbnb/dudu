@@ -513,12 +513,17 @@ class TerminalSessionRepository private constructor(application: Application) {
                     saved.id.takeIf { it.isNotBlank() && usedIds.add(it) }
                         ?: UUID.randomUUID().toString().also(usedIds::add)
                 val tab = TabSession(id, spec, createEngine(id))
+                tab.customTitle.value = saved.customTitle?.takeIf { it.isNotBlank() }
+                tab.colorTag.value =
+                    saved.colorTag?.let { name -> TabColorTag.entries.firstOrNull { it.name == name } }
+                tab.pinned.value = saved.pinned
                 restored.add(tab)
                 if (saved.id == snapshot.activeId) restoredActiveId = id
             }
             if (restored.isNotEmpty()) {
-                _tabs.value = restored
-                _activeTabId.value = restoredActiveId ?: restored.last().id
+                val ordered = restored.filter { it.pinned.value } + restored.filterNot { it.pinned.value }
+                _tabs.value = ordered
+                _activeTabId.value = restoredActiveId ?: ordered.last().id
             }
         } finally {
             restoreDone.complete(Unit)
@@ -539,6 +544,29 @@ class TerminalSessionRepository private constructor(application: Application) {
         }
         if (connect) reconnectTab(tab)
         return tab
+    }
+
+    fun setTabCustomTitle(tabId: String, title: String?) {
+        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
+        tab.customTitle.value = title?.trim()?.takeIf { it.isNotEmpty() }
+        persistSessionTabs(_tabs.value, _activeTabId.value)
+    }
+
+    fun setTabColorTag(tabId: String, tag: TabColorTag?) {
+        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
+        tab.colorTag.value = tag
+        persistSessionTabs(_tabs.value, _activeTabId.value)
+    }
+
+    fun setTabPinned(tabId: String, pinned: Boolean) {
+        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
+        tab.pinned.value = pinned
+        val current = _tabs.value
+        val reordered = current.filter { it.pinned.value } + current.filterNot { it.pinned.value }
+        if (reordered.map { it.id } != current.map { it.id }) {
+            _tabs.value = reordered
+        }
+        persistSessionTabs(_tabs.value, _activeTabId.value)
     }
 
     fun selectTab(id: String) {

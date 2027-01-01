@@ -8,7 +8,8 @@ import androidx.compose.ui.res.stringResource
 import me.whynbnb.dudu.R
 
 internal fun terminalTabDisplayLabel(tab: TabSession): String =
-    tab.titleOverride.value?.takeIf(String::isNotBlank)
+    tab.customTitle.value?.takeIf(String::isNotBlank)
+        ?: tab.titleOverride.value?.takeIf(String::isNotBlank)
         ?: if (tab.spec.transport == Transport.LocalShell) tab.spec.tabLabel else terminalTabAlias(tab)
 
 @Composable

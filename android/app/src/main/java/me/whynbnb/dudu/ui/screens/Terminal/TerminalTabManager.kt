@@ -35,7 +35,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,9 +65,11 @@ import me.whynbnb.dudu.service.terminal.SessionStatus
 import me.whynbnb.dudu.service.terminal.SessionState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import me.whynbnb.dudu.service.terminal.TabColorTag
 import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduIcon
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColorPalette
 import me.whynbnb.dudu.ui.theme.DuduColors
@@ -97,6 +101,10 @@ fun TerminalTabManager(
     onDuplicateTab: (String) -> Unit,
     onAddTab: () -> Unit,
     onDismiss: () -> Unit,
+    onRenameTab: (String, String?) -> Unit = { _, _ -> },
+    onSetTabColor: (String, TabColorTag?) -> Unit = { _, _ -> },
+    onSetTabPinned: (String, Boolean) -> Unit = { _, _ -> },
+    onSplitTab: (String) -> Unit = {},
     // Multiplexer session controls (optional, current-host only)
     multiplexerEnabled: Boolean = false,
     multiplexerSessions: List<RemoteMultiplexerSession> = emptyList(),
@@ -112,6 +120,7 @@ fun TerminalTabManager(
     val view = LocalView.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val entries = tabs
+    var optionsTabId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val maxIndex = (entries.size - 1).coerceAtLeast(0)
     val focusRequester = remember { FocusRequester() }
@@ -226,7 +235,18 @@ fun TerminalTabManager(
                         itemsIndexed(entries, key = { _, tab -> tab.id }) { idx, tab ->
                             val isActive = tab.id == activeTabId
                             val isFocused = idx == focusedTabIndex
-                            val label = terminalTabDisplayLabel(tab)
+                            val customTitle by remember(tab) { tab.customTitle }
+                                .collectAsStateWithLifecycle()
+                            val titleOverride by remember(tab) { tab.titleOverride }
+                                .collectAsStateWithLifecycle()
+                            val colorTag by remember(tab) { tab.colorTag }
+                                .collectAsStateWithLifecycle()
+                            val pinned by remember(tab) { tab.pinned }
+                                .collectAsStateWithLifecycle()
+                            val label =
+                                customTitle?.takeIf { it.isNotBlank() }
+                                    ?: titleOverride?.takeIf { it.isNotBlank() }
+                                    ?: terminalTabDisplayLabel(tab)
                             val userHost = terminalTabEndpointLabel(tab)
                             val rowState by remember(tab) {
                                 tab.sessionState
@@ -289,6 +309,21 @@ fun TerminalTabManager(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
+                                            colorTag?.let { tag ->
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(9.dp)
+                                                        .clip(CircleShape)
+                                                        .background(tabColorTagColor(tag, colors)),
+                                                )
+                                            }
+                                            if (pinned) {
+                                                DuduIcon(
+                                                    icon = DuduIcon.Pin,
+                                                    color = colors.accent,
+                                                    size = 13.dp,
+                                                )
+                                            }
                                             DuduText(
                                                 text = displayLabel,
                                                 style = typography.label,
@@ -352,6 +387,45 @@ fun TerminalTabManager(
                                         color = statusDotColor(status, colors),
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (!isActive) {
+                                            DuduButton(
+                                                onClick = {
+                                                    onSplitTab(tab.id)
+                                                    onDismiss()
+                                                },
+                                                modifier = Modifier.defaultMinSize(minHeight = 40.dp, minWidth = 48.dp),
+                                                variant = DuduButtonVariant.Ghost,
+                                                bracketed = true,
+                                                contentPadding = PaddingValues(
+                                                    horizontal = 8.dp,
+                                                    vertical = 4.dp,
+                                                ),
+                                            ) {
+                                                DuduText(
+                                                    stringResource(R.string.tab_split),
+                                                    style = typography.labelSmall,
+                                                    color = colors.accent,
+                                                )
+                                            }
+                                        }
+                                        DuduButton(
+                                            onClick = { optionsTabId = tab.id },
+                                            modifier = Modifier.defaultMinSize(minHeight = 40.dp, minWidth = 48.dp),
+                                            variant = DuduButtonVariant.Ghost,
+                                            bracketed = true,
+                                            contentPadding = PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 4.dp,
+                                            ),
+                                            contentDescription =
+                                                stringResource(R.string.action_edit),
+                                        ) {
+                                            DuduText(
+                                                stringResource(R.string.action_edit),
+                                                style = typography.labelSmall,
+                                                color = colors.textSecondary,
+                                            )
+                                        }
                                         DuduButton(
                                             onClick = {
                                                 onDuplicateTab(tab.id)
@@ -471,6 +545,18 @@ fun TerminalTabManager(
                 }
             }
         }
+    }
+    tabs.firstOrNull { it.id == optionsTabId }?.let { tab ->
+        TabOptionsDialog(
+            tab = tab,
+            onDismiss = { optionsTabId = null },
+            onApply = { title, color, pinned ->
+                onRenameTab(tab.id, title)
+                onSetTabColor(tab.id, color)
+                onSetTabPinned(tab.id, pinned)
+                optionsTabId = null
+            },
+        )
     }
 }
 
