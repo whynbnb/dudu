@@ -15,12 +15,20 @@ internal fun DiagnosticsSection(
     onEnabledChanged: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
-    SettingsGroup(title = stringResource(R.string.settings_diagnostics_header)) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_diagnostics_header),
+        badge = stringResource(R.string.settings_advanced_badge),
+    ) {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_diagnostic_logging),
             description = stringResource(R.string.settings_diagnostic_logging_hint),
             checked = enabled,
             onCheckedChange = onEnabledChanged,
+            onReset = if (enabled) {
+                { onEnabledChanged(false) }
+            } else {
+                null
+            },
         )
         SettingsActionRow(
             title = stringResource(R.string.settings_diagnostic_log_share),

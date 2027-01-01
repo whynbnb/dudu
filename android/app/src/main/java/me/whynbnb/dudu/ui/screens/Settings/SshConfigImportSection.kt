@@ -99,7 +99,10 @@ internal fun SshConfigImportSection() {
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
-    SettingsGroup(title = stringResource(R.string.settings_import_header)) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_import_header),
+        badge = stringResource(R.string.settings_advanced_badge),
+    ) {
         SettingsActionRow(
             title = stringResource(R.string.settings_import_ssh_config_title),
             description = stringResource(R.string.settings_import_ssh_config_hint),

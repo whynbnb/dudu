@@ -57,6 +57,9 @@ import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxStore
+import me.whynbnb.dudu.ui.terminal.BuiltinShortcutStore
+import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
+import me.whynbnb.dudu.ui.terminal.TerminalCustomActionStore
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduLayout
@@ -99,6 +102,8 @@ fun SettingsScreen(
     onRestoreTabsEnabledChanged: (Boolean) -> Unit = {},
     diagnosticLoggingEnabled: Boolean = false,
     onDiagnosticLoggingEnabledChanged: (Boolean) -> Unit = {},
+    settingsAdvancedVisible: Boolean = false,
+    onSettingsAdvancedVisibleChanged: (Boolean) -> Unit = {},
     ipv4Only: Boolean = false,
     onIpv4OnlyChanged: (Boolean) -> Unit = {},
     reconnectMaxAttempts: Int = 8,
@@ -221,16 +226,22 @@ fun SettingsScreen(
                 onSelect = { entry ->
                     selectedCategory = entry.category
                     entry.terminalPage?.let { selectedTerminalPage = it }
+                    if (entry.advanced && !settingsAdvancedVisible) {
+                        onSettingsAdvancedVisibleChanged(true)
+                    }
                     searchQuery = ""
                 },
             )
         } else when (selectedCategory) {
             SettingsCategory.Appearance -> {
-                AppearanceThemeModeSection(
+                AppearanceThemeSection(
                     themeMode = themeMode,
                     onThemeModeChanged = onThemeModeChanged,
+                    darkThemeName = currentTheme,
+                    onDarkThemeSelected = onThemeSelected,
+                    lightThemeName = lightThemeName,
+                    onLightThemeSelected = onLightThemeSelected,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
                 LanguageSettingsSection(
                     language = currentLanguage,
                     onLanguageSelected = onLanguageSelected,
@@ -240,11 +251,6 @@ fun SettingsScreen(
                 when (selectedTerminalPage) {
                     TerminalSettingsPage.Display ->
                         TerminalDisplaySettingsPage(
-                            darkThemeName = currentTheme,
-                            onDarkThemeSelected = onThemeSelected,
-                            lightThemeName = lightThemeName,
-                            onLightThemeSelected = onLightThemeSelected,
-                            themeMode = themeMode,
                             currentFont = currentFont,
                             onFontSelected = onFontSelected,
                             currentTerminalFontSize = currentTerminalFontSize,
@@ -263,6 +269,8 @@ fun SettingsScreen(
                             onHideNavigationBarChanged = onHideNavigationBarChanged,
                             disableAutocorrect = disableAutocorrect,
                             onDisableAutocorrectChanged = onDisableAutocorrectChanged,
+                            showAdvanced = settingsAdvancedVisible,
+                            onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
                         )
                     TerminalSettingsPage.Tabs ->
                         TerminalTabsSettingsPage(
@@ -280,6 +288,8 @@ fun SettingsScreen(
                             onAutoReconnectChanged = onAutoReconnectChanged,
                             restoreTabsEnabled = restoreTabsEnabled,
                             onRestoreTabsEnabledChanged = onRestoreTabsEnabledChanged,
+                            showAdvanced = settingsAdvancedVisible,
+                            onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
                         )
                     TerminalSettingsPage.Keys ->
                         TerminalKeysSettingsPage(
@@ -302,6 +312,20 @@ fun SettingsScreen(
                             onEditDuduCommands = { showDuduCommandsEditor = true },
                             commandSnippetCount = commandSnippets.size,
                             onEditCommandSnippets = { showSnippetsEditor = true },
+                            onResetAccessoryLayout = {
+                                onAccessoryLayoutChanged(TerminalAccessoryLayoutStore.defaultLayoutIds())
+                            },
+                            onResetCustomActions = {
+                                onTerminalCustomActionsChanged(
+                                    TerminalCustomActionStore.defaultGroups(),
+                                )
+                            },
+                            onResetDuduCommands = {
+                                onBuiltinShortcutsChanged(BuiltinShortcutStore.defaults)
+                            },
+                            onResetCommandSnippets = { onCommandSnippetsChanged(emptyList()) },
+                            showAdvanced = settingsAdvancedVisible,
+                            onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
                         )
                     TerminalSettingsPage.Floating ->
                         TerminalFloatingSettingsPage(
@@ -316,6 +340,8 @@ fun SettingsScreen(
                             onToolboxOrderChanged = onToolboxOrderChanged,
                             onToolboxItemHiddenChanged = onToolboxItemHiddenChanged,
                             onResetToolboxCustomization = onResetToolboxCustomization,
+                            showAdvanced = settingsAdvancedVisible,
+                            onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
                         )
                     TerminalSettingsPage.Clipboard ->
                         TerminalClipboardSettingsPage(
@@ -326,23 +352,25 @@ fun SettingsScreen(
                             onClipboardHistoryEnabledChanged = onClipboardHistoryEnabledChanged,
                             clipboardAutoClearSeconds = clipboardAutoClearSeconds,
                             onClipboardAutoClearSecondsChanged = onClipboardAutoClearSecondsChanged,
+                            showAdvanced = settingsAdvancedVisible,
+                            onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
                         )
                 }
             }
             SettingsCategory.Keys -> KeysContent(vm = keysViewModel)
-            SettingsCategory.Network ->
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            SettingsCategory.Network -> {
+                ConnectionTuningSection(
+                    ipv4Only = ipv4Only,
+                    onIpv4OnlyChanged = onIpv4OnlyChanged,
+                    reconnectAttempts = reconnectMaxAttempts,
+                    onReconnectAttemptsChanged = onReconnectMaxAttemptsChanged,
+                    keepaliveSeconds = sshKeepaliveSeconds,
+                    onKeepaliveSecondsChanged = onSshKeepaliveSecondsChanged,
+                )
+                SettingsAdvancedArea(
+                    showAdvanced = settingsAdvancedVisible,
+                    onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
                 ) {
-                    ConnectionTuningSection(
-                        ipv4Only = ipv4Only,
-                        onIpv4OnlyChanged = onIpv4OnlyChanged,
-                        reconnectAttempts = reconnectMaxAttempts,
-                        onReconnectAttemptsChanged = onReconnectMaxAttemptsChanged,
-                        keepaliveSeconds = sshKeepaliveSeconds,
-                        onKeepaliveSecondsChanged = onSshKeepaliveSecondsChanged,
-                    )
                     TailnetSettingsSection()
                     SshConfigImportSection()
                     DiagnosticsSection(
@@ -350,6 +378,7 @@ fun SettingsScreen(
                         onEnabledChanged = onDiagnosticLoggingEnabledChanged,
                     )
                 }
+            }
             SettingsCategory.Help -> {
                 SettingsGroup(
                     title = stringResource(R.string.guide_settings_header),
@@ -373,11 +402,16 @@ fun SettingsScreen(
                 }
             }
             SettingsCategory.Security -> {
-                SettingsGroup(title = stringResource(R.string.settings_security_header)) {
+                SettingsGroup(title = stringResource(R.string.settings_app_protection_header)) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_lock_app_on_open),
                         checked = appLockEnabled,
                         onCheckedChange = onAppLockEnabledChanged,
+                        onReset = if (appLockEnabled) {
+                            { onAppLockEnabledChanged(false) }
+                        } else {
+                            null
+                        },
                     )
                     val lockDelayOptions =
                         remember { listOf(0, 15, 30, 60, 300) }
@@ -392,6 +426,12 @@ fun SettingsScreen(
                     SettingsCustomRow(
                         title = stringResource(R.string.settings_app_lock_delay),
                         description = stringResource(R.string.settings_app_lock_delay_hint),
+                        onReset =
+                            if (appLockDelaySeconds != 0) {
+                                { onAppLockDelaySecondsChanged(0) }
+                            } else {
+                                null
+                            },
                     ) {
                         DuduSegmentedControl(
                             options = lockDelayOptions,
@@ -408,27 +448,50 @@ fun SettingsScreen(
                         description = stringResource(R.string.settings_verify_before_connect_hint),
                         checked = requireAuthOnConnect,
                         onCheckedChange = onRequireAuthOnConnectChanged,
+                        onReset = if (requireAuthOnConnect) {
+                            { onRequireAuthOnConnectChanged(false) }
+                        } else {
+                            null
+                        },
                     )
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_hide_screen_contents),
                         description = stringResource(R.string.settings_hide_screen_contents_hint),
                         checked = hideScreenContents,
                         onCheckedChange = onHideScreenContentsChanged,
-                    )
-                    SettingsActionRow(
-                        title = stringResource(R.string.settings_known_hosts_title),
-                        description = stringResource(R.string.settings_known_hosts_hint),
-                        actionLabel = stringResource(R.string.action_manage),
-                        onAction = { showKnownHosts = true },
+                        onReset = if (hideScreenContents) {
+                            { onHideScreenContentsChanged(false) }
+                        } else {
+                            null
+                        },
                     )
                 }
-                SettingsGroup(title = stringResource(R.string.settings_backup_header)) {
-                    SettingsActionRow(
-                        title = stringResource(R.string.settings_backup_title),
-                        description = stringResource(R.string.settings_backup_hint),
-                        actionLabel = stringResource(R.string.action_manage),
-                        onAction = { showBackupSheet = true },
-                    )
+                SettingsAdvancedArea(
+                    showAdvanced = settingsAdvancedVisible,
+                    onShowAdvancedChange = onSettingsAdvancedVisibleChanged,
+                ) {
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_known_hosts_title),
+                        badge = stringResource(R.string.settings_advanced_badge),
+                    ) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_known_hosts_title),
+                            description = stringResource(R.string.settings_known_hosts_hint),
+                            actionLabel = stringResource(R.string.action_manage),
+                            onAction = { showKnownHosts = true },
+                        )
+                    }
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_backup_header),
+                        badge = stringResource(R.string.settings_advanced_badge),
+                    ) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_backup_title),
+                            description = stringResource(R.string.settings_backup_hint),
+                            actionLabel = stringResource(R.string.action_manage),
+                            onAction = { showBackupSheet = true },
+                        )
+                    }
                 }
             }
         }
@@ -483,11 +546,23 @@ fun SettingsScreen(
                                     style = typography.headline,
                                     modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
                                 )
-                                SettingsSearchBar(
-                                    query = searchQuery,
-                                    onQueryChange = { searchQuery = it },
-                                    modifier = Modifier.padding(bottom = 6.dp),
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    SettingsSearchBar(
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    SettingsAdvancedToggle(
+                                        visible = settingsAdvancedVisible,
+                                        onToggle = onSettingsAdvancedVisibleChanged,
+                                    )
+                                }
                             }
                         }
                         SettingsPageList(
@@ -525,11 +600,23 @@ fun SettingsScreen(
                             modifier = Modifier.padding(start = 2.dp),
                         )
                     }
-                    SettingsSearchBar(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SettingsSearchBar(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                        SettingsAdvancedToggle(
+                            visible = settingsAdvancedVisible,
+                            onToggle = onSettingsAdvancedVisibleChanged,
+                        )
+                    }
                     if (trimmedSearch.isEmpty()) {
                         Row(
                             modifier = Modifier
@@ -638,6 +725,7 @@ private data class SettingsSearchEntry(
     val category: SettingsCategory,
     val terminalPage: TerminalSettingsPage? = null,
     val scope: String,
+    val advanced: Boolean = false,
 )
 
 @Composable
@@ -648,6 +736,7 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         @StringRes descriptionRes: Int?,
         category: SettingsCategory,
         page: TerminalSettingsPage? = null,
+        advanced: Boolean = false,
     ): SettingsSearchEntry {
         val scope =
             buildString {
@@ -663,21 +752,21 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
             category = category,
             terminalPage = page,
             scope = scope,
+            advanced = advanced,
         )
     }
 
     return listOf(
         entry(R.string.settings_theme_header, null, SettingsCategory.Appearance),
         entry(R.string.settings_language_header, null, SettingsCategory.Appearance),
-        entry(R.string.settings_theme_header, null, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_font_header, null, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_font_size, null, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_scrollback, R.string.settings_scrollback_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_bell_vibrate, R.string.settings_bell_vibrate_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_bell_sound, R.string.settings_bell_sound_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_keep_screen_awake, R.string.settings_keep_screen_awake_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
-        entry(R.string.settings_hide_status_bar, R.string.settings_hide_status_bar_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
-        entry(R.string.settings_hide_navigation_bar, R.string.settings_hide_navigation_bar_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
+        entry(R.string.settings_hide_status_bar, R.string.settings_hide_status_bar_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display, advanced = true),
+        entry(R.string.settings_hide_navigation_bar, R.string.settings_hide_navigation_bar_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display, advanced = true),
         entry(R.string.settings_disable_autocorrect, R.string.settings_disable_autocorrect_hint, SettingsCategory.Terminal, TerminalSettingsPage.Display),
         entry(R.string.settings_tab_interface, null, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),
         entry(R.string.settings_tab_position, null, SettingsCategory.Terminal, TerminalSettingsPage.Tabs),
@@ -691,33 +780,79 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_bar_only_with_keyboard, R.string.settings_bar_only_with_keyboard_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
         entry(R.string.settings_hide_accessory_bar, R.string.settings_hide_accessory_bar_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
         entry(R.string.settings_one_shot_modifiers, R.string.settings_one_shot_modifiers_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
-        entry(R.string.settings_custom_actions, null, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
-        entry(R.string.settings_show_actions_button, R.string.settings_show_actions_button_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
+        entry(R.string.settings_custom_actions, null, SettingsCategory.Terminal, TerminalSettingsPage.Keys, advanced = true),
+        entry(R.string.settings_show_actions_button, R.string.settings_show_actions_button_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys, advanced = true),
         entry(R.string.settings_dudu_commands, null, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
-        entry(R.string.settings_command_snippets_title, R.string.settings_command_snippets_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
-        entry(R.string.settings_shortcut_bindings, null, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
+        entry(R.string.settings_command_snippets_title, R.string.settings_command_snippets_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys, advanced = true),
+        entry(R.string.settings_shortcut_bindings, null, SettingsCategory.Terminal, TerminalSettingsPage.Keys, advanced = true),
         entry(R.string.settings_floating_toolbox, R.string.settings_floating_toolbox_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_toolbox_style, R.string.settings_toolbox_style_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_floating_controls_mode, R.string.settings_floating_controls_mode_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
-        entry(R.string.settings_toolbox_items, R.string.settings_toolbox_items_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
-        entry(R.string.settings_allow_remote_clipboard, R.string.settings_allow_remote_clipboard_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
+        entry(R.string.settings_toolbox_items, R.string.settings_toolbox_items_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating, advanced = true),
+        entry(R.string.settings_allow_remote_clipboard, R.string.settings_allow_remote_clipboard_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard, advanced = true),
         entry(R.string.settings_clipboard_history, R.string.settings_clipboard_history_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
         entry(R.string.settings_clipboard_auto_clear, R.string.settings_clipboard_auto_clear_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
         entry(R.string.settings_category_keys, null, SettingsCategory.Keys),
         entry(R.string.settings_ipv4_only, R.string.settings_ipv4_only_hint, SettingsCategory.Network),
         entry(R.string.settings_reconnect_attempts, R.string.settings_reconnect_attempts_hint, SettingsCategory.Network),
         entry(R.string.settings_ssh_keepalive, R.string.settings_ssh_keepalive_hint, SettingsCategory.Network),
-        entry(R.string.settings_import_ssh_config_title, R.string.settings_import_ssh_config_hint, SettingsCategory.Network),
-        entry(R.string.settings_tailnet_header, null, SettingsCategory.Network),
-        entry(R.string.settings_diagnostic_logging, R.string.settings_diagnostic_logging_hint, SettingsCategory.Network),
+        entry(R.string.settings_import_ssh_config_title, R.string.settings_import_ssh_config_hint, SettingsCategory.Network, advanced = true),
+        entry(R.string.settings_tailnet_header, null, SettingsCategory.Network, advanced = true),
+        entry(R.string.settings_diagnostic_logging, R.string.settings_diagnostic_logging_hint, SettingsCategory.Network, advanced = true),
         entry(R.string.settings_lock_app_on_open, null, SettingsCategory.Security),
         entry(R.string.settings_app_lock_delay, R.string.settings_app_lock_delay_hint, SettingsCategory.Security),
         entry(R.string.settings_verify_before_connect, R.string.settings_verify_before_connect_hint, SettingsCategory.Security),
         entry(R.string.settings_hide_screen_contents, R.string.settings_hide_screen_contents_hint, SettingsCategory.Security),
-        entry(R.string.settings_known_hosts_title, R.string.settings_known_hosts_hint, SettingsCategory.Security),
-        entry(R.string.settings_backup_title, R.string.settings_backup_hint, SettingsCategory.Security),
+        entry(R.string.settings_known_hosts_title, R.string.settings_known_hosts_hint, SettingsCategory.Security, advanced = true),
+        entry(R.string.settings_backup_title, R.string.settings_backup_hint, SettingsCategory.Security, advanced = true),
         entry(R.string.guide_settings_open_title, R.string.guide_settings_open_hint, SettingsCategory.Help),
     )
+}
+
+@Composable
+private fun SettingsAdvancedToggle(
+    visible: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    DuduButton(
+        onClick = { onToggle(!visible) },
+        variant = DuduButtonVariant.Ghost,
+        backgroundColor =
+            if (visible) colors.accent.copy(alpha = 0.16f) else colors.surface,
+        selected = visible,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        modifier = modifier,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuduIcon(
+                icon = DuduIcon.Tune,
+                color = if (visible) colors.accent else colors.textSecondary,
+                size = 15.dp,
+            )
+            DuduText(
+                text = stringResource(R.string.settings_advanced_title),
+                style = typography.labelSmall,
+                color = if (visible) colors.accent else colors.textSecondary,
+                maxLines = 1,
+            )
+            DuduText(
+                text =
+                    stringResource(
+                        if (visible) R.string.settings_advanced_on
+                        else R.string.settings_advanced_off,
+                    ),
+                style = typography.labelSmall,
+                color = if (visible) colors.accent else colors.textMuted,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 @Composable

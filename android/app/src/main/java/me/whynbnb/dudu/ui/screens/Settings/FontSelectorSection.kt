@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduSectionHeader
@@ -70,7 +71,15 @@ internal fun FontSelectorSection(
             }
         }
 
-    SettingsGroup(title = stringResource(R.string.settings_font_header)) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_font_header),
+        onReset =
+            if (currentFont != SettingsRepository.DEFAULT_FONT) {
+                { onFontSelected(SettingsRepository.DEFAULT_FONT) }
+            } else {
+                null
+            },
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

@@ -67,6 +67,7 @@ class SettingsRepositoryTest {
         assertEquals(TerminalToolboxMode.Floating, repo.terminalToolboxMode.first())
         assertEquals(false, repo.autoReconnectEnabled.first())
         assertEquals(false, repo.tabStripHidden.first())
+        assertEquals(false, repo.settingsAdvancedVisible.first())
         assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_X, repo.floatingToolboxX.first())
         assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_Y, repo.floatingToolboxY.first())
     }
@@ -90,6 +91,7 @@ class SettingsRepositoryTest {
         repo.setAutoReconnectEnabled(true)
         repo.setTabStripHidden(true)
         repo.setFloatingToolboxPosition(0.25f, 0.75f)
+        repo.setSettingsAdvancedVisible(true)
 
         // Simulate a process restart: a brand-new instance over the same pref files.
         val reloaded = newRepository()
@@ -109,6 +111,7 @@ class SettingsRepositoryTest {
         assertEquals(true, reloaded.tabStripHidden.first())
         assertEquals(0.25f, reloaded.floatingToolboxX.first())
         assertEquals(0.75f, reloaded.floatingToolboxY.first())
+        assertEquals(true, reloaded.settingsAdvancedVisible.first())
     }
 
     @Test

@@ -54,7 +54,10 @@ fun TailnetSettingsSection() {
         }
     }
 
-    SettingsGroup(title = stringResource(R.string.settings_tailnet_header)) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_tailnet_header),
+        badge = stringResource(R.string.settings_advanced_badge),
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -361,6 +361,8 @@ fun ApplicationNavController() {
             val restoreTabsEnabled by settingsRepo.restoreTabsEnabled.collectAsStateWithLifecycle()
             val diagnosticLoggingEnabled by
                 settingsRepo.diagnosticLoggingEnabled.collectAsStateWithLifecycle()
+            val settingsAdvancedVisible by
+                settingsRepo.settingsAdvancedVisible.collectAsStateWithLifecycle()
             val ipv4Only by settingsRepo.ipv4Only.collectAsStateWithLifecycle()
             val reconnectMaxAttempts by
                 settingsRepo.reconnectMaxAttempts.collectAsStateWithLifecycle()
@@ -395,6 +397,8 @@ fun ApplicationNavController() {
                 onRestoreTabsEnabledChanged = settingsRepo::setRestoreTabsEnabled,
                 diagnosticLoggingEnabled = diagnosticLoggingEnabled,
                 onDiagnosticLoggingEnabledChanged = settingsRepo::setDiagnosticLoggingEnabled,
+                settingsAdvancedVisible = settingsAdvancedVisible,
+                onSettingsAdvancedVisibleChanged = settingsRepo::setSettingsAdvancedVisible,
                 ipv4Only = ipv4Only,
                 onIpv4OnlyChanged = settingsRepo::setIpv4Only,
                 reconnectMaxAttempts = reconnectMaxAttempts,

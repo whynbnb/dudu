@@ -234,7 +234,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | UI-01 | Material-inspired Compose UI | Implemented | |
 | UI-02 | Dark/light/system theme modes | Implemented | |
 | UI-03 | English and Simplified Chinese UI | Implemented | |
-| UI-04 | Searchable settings | Implemented | |
+| UI-04 | Searchable settings | Implemented | Settings are grouped and ordered by task; a remembered Advanced toggle reveals collapsed advanced groups with an On/Off state and badges; every configurable option has reset-to-default |
 | UI-05 | Tablet two-pane settings | Implemented | |
 | UI-06 | Phone two-layer settings categories | Implemented | |
 | UI-07 | Notification quick actions | Implemented | |

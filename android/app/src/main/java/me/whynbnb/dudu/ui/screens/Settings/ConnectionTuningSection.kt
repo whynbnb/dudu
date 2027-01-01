@@ -37,10 +37,25 @@ internal fun ConnectionTuningSection(
             description = stringResource(R.string.settings_ipv4_only_hint),
             checked = ipv4Only,
             onCheckedChange = onIpv4OnlyChanged,
+            onReset = if (ipv4Only) {
+                { onIpv4OnlyChanged(false) }
+            } else {
+                null
+            },
         )
         SettingsCustomRow(
             title = stringResource(R.string.settings_reconnect_attempts),
             description = stringResource(R.string.settings_reconnect_attempts_hint),
+            onReset =
+                if (reconnectAttempts != SettingsRepository.DEFAULT_RECONNECT_MAX_ATTEMPTS) {
+                    {
+                        onReconnectAttemptsChanged(
+                            SettingsRepository.DEFAULT_RECONNECT_MAX_ATTEMPTS,
+                        )
+                    }
+                } else {
+                    null
+                },
         ) {
             DuduSegmentedControl(
                 options = options,
@@ -52,6 +67,16 @@ internal fun ConnectionTuningSection(
         SettingsCustomRow(
             title = stringResource(R.string.settings_ssh_keepalive),
             description = stringResource(R.string.settings_ssh_keepalive_hint),
+            onReset =
+                if (keepaliveSeconds != SettingsRepository.DEFAULT_SSH_KEEPALIVE_SECONDS) {
+                    {
+                        onKeepaliveSecondsChanged(
+                            SettingsRepository.DEFAULT_SSH_KEEPALIVE_SECONDS,
+                        )
+                    }
+                } else {
+                    null
+                },
         ) {
             DuduSegmentedControl(
                 options = keepaliveOptions,

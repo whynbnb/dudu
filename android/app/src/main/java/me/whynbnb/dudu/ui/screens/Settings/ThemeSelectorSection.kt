@@ -43,6 +43,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduSegmentedControl
@@ -58,34 +59,13 @@ import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
 import me.whynbnb.dudu.ui.theme.ThemeMode
 
 @Composable
-internal fun AppearanceThemeModeSection(
+internal fun AppearanceThemeSection(
     themeMode: ThemeMode,
     onThemeModeChanged: (ThemeMode) -> Unit,
-) {
-    val modeOptions = listOf(ThemeMode.System, ThemeMode.Dark, ThemeMode.Light)
-    val labels = modeOptions.associateWith { stringResource(it.labelRes) }
-    SettingsGroup(title = stringResource(R.string.settings_theme_header)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DuduSegmentedControl(
-                options = modeOptions,
-                labels = labels,
-                selected = themeMode,
-                onSelect = onThemeModeChanged,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun TerminalThemeSection(
     darkThemeName: String,
     onDarkThemeSelected: (String) -> Unit,
     lightThemeName: String,
     onLightThemeSelected: (String) -> Unit,
-    themeMode: ThemeMode,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -94,10 +74,45 @@ internal fun TerminalThemeSection(
     val themeByName = remember(context, availableThemes) {
         availableThemes.associateWith { themeName -> GhosttyThemeRegistry.getTheme(context, themeName) }
     }
+    val modeOptions = listOf(ThemeMode.System, ThemeMode.Dark, ThemeMode.Light)
+    val modeLabels = modeOptions.associateWith { stringResource(it.labelRes) }
+    val resetMode =
+        if (themeMode != SettingsRepository.DEFAULT_THEME_MODE) {
+            { onThemeModeChanged(SettingsRepository.DEFAULT_THEME_MODE) }
+        } else {
+            null
+        }
 
-    SettingsGroup(title = stringResource(R.string.settings_theme_header)) {
+    val resetAppearance =
+        if (themeMode != SettingsRepository.DEFAULT_THEME_MODE ||
+            darkThemeName != SettingsRepository.DEFAULT_THEME ||
+            lightThemeName != SettingsRepository.DEFAULT_LIGHT_THEME
+        ) {
+            {
+                onThemeModeChanged(SettingsRepository.DEFAULT_THEME_MODE)
+                onDarkThemeSelected(SettingsRepository.DEFAULT_THEME)
+                onLightThemeSelected(SettingsRepository.DEFAULT_LIGHT_THEME)
+            }
+        } else {
+            null
+        }
+    SettingsGroup(
+        title = stringResource(R.string.settings_theme_header),
+        onReset = resetAppearance,
+    ) {
+        SettingsCustomRow(
+            title = stringResource(R.string.settings_theme_mode),
+            onReset = resetMode,
+        ) {
+            DuduSegmentedControl(
+                options = modeOptions,
+                labels = modeLabels,
+                selected = themeMode,
+                onSelect = onThemeModeChanged,
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (themeMode) {
@@ -105,25 +120,57 @@ internal fun TerminalThemeSection(
                     currentTheme = darkThemeName,
                     onThemeSelected = onDarkThemeSelected,
                     themeByName = themeByName,
+                    onReset =
+                        if (darkThemeName != SettingsRepository.DEFAULT_THEME) {
+                            { onDarkThemeSelected(SettingsRepository.DEFAULT_THEME) }
+                        } else {
+                            null
+                        },
                 )
                 ThemeMode.Light -> SingleThemePicker(
                     currentTheme = lightThemeName,
                     onThemeSelected = onLightThemeSelected,
                     themeByName = themeByName,
+                    onReset =
+                        if (lightThemeName != SettingsRepository.DEFAULT_LIGHT_THEME) {
+                            { onLightThemeSelected(SettingsRepository.DEFAULT_LIGHT_THEME) }
+                        } else {
+                            null
+                        },
                 )
                 ThemeMode.System -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DuduText(stringResource(R.string.settings_theme_dark), style = typography.labelSmall, color = colors.textMuted)
+                    DuduText(
+                        stringResource(R.string.settings_theme_dark_default),
+                        style = typography.labelSmall,
+                        color = colors.textMuted,
+                    )
                     SingleThemePicker(
                         currentTheme = darkThemeName,
                         onThemeSelected = onDarkThemeSelected,
                         themeByName = themeByName,
+                        onReset =
+                            if (darkThemeName != SettingsRepository.DEFAULT_THEME) {
+                                { onDarkThemeSelected(SettingsRepository.DEFAULT_THEME) }
+                            } else {
+                                null
+                            },
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    DuduText(stringResource(R.string.settings_theme_light), style = typography.labelSmall, color = colors.textMuted)
+                    DuduText(
+                        stringResource(R.string.settings_theme_light_default),
+                        style = typography.labelSmall,
+                        color = colors.textMuted,
+                    )
                     SingleThemePicker(
                         currentTheme = lightThemeName,
                         onThemeSelected = onLightThemeSelected,
                         themeByName = themeByName,
+                        onReset =
+                            if (lightThemeName != SettingsRepository.DEFAULT_LIGHT_THEME) {
+                                { onLightThemeSelected(SettingsRepository.DEFAULT_LIGHT_THEME) }
+                            } else {
+                                null
+                            },
                     )
                 }
             }
@@ -136,6 +183,7 @@ private fun SingleThemePicker(
     currentTheme: String,
     onThemeSelected: (String) -> Unit,
     themeByName: Map<String, GhosttyTheme?>,
+    onReset: (() -> Unit)? = null,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -167,11 +215,22 @@ private fun SingleThemePicker(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (previewTheme != null) ThemePreview(theme = previewTheme, name = currentTheme)
 
-        ThemePickerButton(
-            currentTheme = currentTheme,
-            expanded = expanded,
-            onToggle = { expanded = !expanded },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                ThemePickerButton(
+                    currentTheme = currentTheme,
+                    expanded = expanded,
+                    onToggle = { expanded = !expanded },
+                )
+            }
+            if (onReset != null) {
+                SettingsResetButton(onClick = onReset)
+            }
+        }
 
         AnimatedVisibility(visible = expanded, enter = expandVertically(), exit = shrinkVertically()) {
             ThemePickerDropdown(

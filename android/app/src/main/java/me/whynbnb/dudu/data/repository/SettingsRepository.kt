@@ -192,6 +192,10 @@ class SettingsRepository(context: Context) {
         MutableStateFlow(prefs.getBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, false))
     val diagnosticLoggingEnabled: StateFlow<Boolean> = _diagnosticLoggingEnabled.asStateFlow()
 
+    private val _settingsAdvancedVisible =
+        MutableStateFlow(prefs.getBoolean(KEY_SETTINGS_ADVANCED_VISIBLE, false))
+    val settingsAdvancedVisible: StateFlow<Boolean> = _settingsAdvancedVisible.asStateFlow()
+
     init {
         DiagnosticLog.configure(appContext, _diagnosticLoggingEnabled.value)
     }
@@ -288,6 +292,8 @@ class SettingsRepository(context: Context) {
         _diagnosticLoggingEnabled.value =
             prefs.getBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, false)
         DiagnosticLog.configure(appContext, _diagnosticLoggingEnabled.value)
+        _settingsAdvancedVisible.value =
+            prefs.getBoolean(KEY_SETTINGS_ADVANCED_VISIBLE, false)
         _terminalScrollbackLines.value =
             prefs.getInt(KEY_TERMINAL_SCROLLBACK_LINES, DEFAULT_TERMINAL_SCROLLBACK_LINES)
                 .coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
@@ -609,6 +615,11 @@ class SettingsRepository(context: Context) {
         DiagnosticLog.configure(appContext, enabled)
     }
 
+    fun setSettingsAdvancedVisible(visible: Boolean) {
+        prefs.edit().putBoolean(KEY_SETTINGS_ADVANCED_VISIBLE, visible).apply()
+        _settingsAdvancedVisible.value = visible
+    }
+
     fun setTerminalScrollbackLines(lines: Int) {
         val clamped = lines.coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
         prefs.edit().putInt(KEY_TERMINAL_SCROLLBACK_LINES, clamped).apply()
@@ -699,6 +710,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_AUTO_RECONNECT_ENABLED = "auto_reconnect_enabled"
         private const val KEY_RESTORE_TABS_ENABLED = "restore_tabs_enabled"
         private const val KEY_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled"
+        private const val KEY_SETTINGS_ADVANCED_VISIBLE = "settings_advanced_visible"
         private const val KEY_IPV4_ONLY = "ipv4_only"
         private const val KEY_RECONNECT_MAX_ATTEMPTS = "reconnect_max_attempts"
         private const val KEY_SSH_KEEPALIVE_SECONDS = "ssh_keepalive_seconds"
