@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduSegmentedControl
 import me.whynbnb.dudu.ui.components.DuduSectionHeader
 import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduText
@@ -61,12 +62,19 @@ internal fun AppearanceThemeModeSection(
     themeMode: ThemeMode,
     onThemeModeChanged: (ThemeMode) -> Unit,
 ) {
+    val modeOptions = listOf(ThemeMode.System, ThemeMode.Dark, ThemeMode.Light)
+    val labels = modeOptions.associateWith { stringResource(it.labelRes) }
     SettingsGroup(title = stringResource(R.string.settings_theme_header)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ThemeModePills(themeMode = themeMode, onThemeModeChanged = onThemeModeChanged)
+            DuduSegmentedControl(
+                options = modeOptions,
+                labels = labels,
+                selected = themeMode,
+                onSelect = onThemeModeChanged,
+            )
         }
     }
 }
@@ -118,42 +126,6 @@ internal fun TerminalThemeSection(
                         themeByName = themeByName,
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ThemeModePills(
-    themeMode: ThemeMode,
-    onThemeModeChanged: (ThemeMode) -> Unit,
-) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(DuduShapes.button)
-            .background(colors.surfaceVariant),
-    ) {
-        ThemeMode.entries.forEach { mode ->
-            val isSelected = mode == themeMode
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(
-                        color = if (isSelected) colors.accent else Color.Transparent,
-                    )
-                    .clickable { onThemeModeChanged(mode) }
-                    .padding(vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                DuduText(
-                    stringResource(mode.labelRes),
-                    style = typography.label,
-                    color = if (isSelected) colors.onAccent else colors.textSecondary,
-                )
             }
         }
     }
