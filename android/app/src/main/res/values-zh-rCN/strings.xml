@@ -831,6 +831,8 @@
     <string name="batch_command_exec_failed">远端服务器未能打开 exec 通道</string>
     <string name="notification_action_files">文件</string>
     <string name="notification_action_open">打开</string>
+    <string name="notification_action_reply">回复</string>
+    <string name="notification_action_reply_hint">回复终端</string>
     <string name="notification_action_send_enter">回车</string>
     <string name="notification_action_send_escape">Esc</string>
     <string name="notification_action_dismiss">忽略</string>

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
 import me.whynbnb.dudu.MainActivity
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.plugin.api.ProgramState
@@ -61,6 +62,19 @@ class ProgramStatusNotifier(private val context: Context) {
         }
         val enterPending = inputPending(NotificationActionReceiver.ACTION_SEND_ENTER, 1)
         val escapePending = inputPending(NotificationActionReceiver.ACTION_SEND_ESCAPE, 2)
+        val replyPending = inputPending(NotificationActionReceiver.ACTION_REPLY_TO_TAB, 3)
+        val replyRemoteInput =
+            RemoteInput.Builder(NotificationActionReceiver.EXTRA_REPLY_TEXT)
+                .setLabel(context.getString(R.string.notification_action_reply_hint))
+                .build()
+        val replyAction =
+            NotificationCompat.Action.Builder(
+                    0,
+                    context.getString(R.string.notification_action_reply),
+                    replyPending,
+                )
+                .addRemoteInput(replyRemoteInput)
+                .build()
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(icon?.drawable ?: R.drawable.ic_notification)
@@ -72,6 +86,7 @@ class ProgramStatusNotifier(private val context: Context) {
                 .setCategory(if (status.state == ProgramState.Error) NotificationCompat.CATEGORY_ERROR else NotificationCompat.CATEGORY_STATUS)
                 .setContentIntent(tap)
                 .addAction(0, context.getString(R.string.notification_action_open), tap)
+                .addAction(replyAction)
                 .addAction(0, context.getString(R.string.notification_action_send_enter), enterPending)
                 .addAction(0, context.getString(R.string.notification_action_send_escape), escapePending)
                 .addAction(0, context.getString(R.string.notification_action_dismiss), dismissPending)

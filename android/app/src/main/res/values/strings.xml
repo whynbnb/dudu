@@ -854,6 +854,8 @@
     <string name="batch_command_exec_failed">Remote server did not open an exec channel</string>
     <string name="notification_action_files">Files</string>
     <string name="notification_action_open">Open</string>
+    <string name="notification_action_reply">Reply</string>
+    <string name="notification_action_reply_hint">Reply to terminal</string>
     <string name="notification_action_send_enter">Enter</string>
     <string name="notification_action_send_escape">Esc</string>
     <string name="notification_action_dismiss">Dismiss</string>

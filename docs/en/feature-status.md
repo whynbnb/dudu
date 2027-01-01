@@ -125,7 +125,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | --- | --- | --- | --- |
 | AGENT-01 | Program status badges and app icons | Implemented | TUI badges and program icons |
 | AGENT-02 | Local program-status notifications | Implemented | Open/dismiss quick actions |
-| AGENT-03 | Actionable agent notifications (reply/approve/deny/Esc) | Partial | Notification can send Enter/Esc and open the tab; explicit reply/approve cards are not implemented |
+| AGENT-03 | Actionable agent notifications (reply/approve/deny/Esc) | Partial | Notification supports inline reply, Enter/Esc and open tab; explicit parsed approve/deny buttons are not implemented |
 | AGENT-04 | Cross-host agent attention inbox | Implemented | Floating-toolbox inbox aggregates needs-you/error/done/working statuses and offers open/Enter/Esc actions |
 | AGENT-05 | Agent CLI detection from command line/title | Partial | Icon mapping exists; detection relies on programs reporting OSC 7501 |
 | AGENT-06 | Multiline prompt composer with history | Implemented | Floating-toolbox Prompt opens a multiline composer with insert/send and persisted recent history |
