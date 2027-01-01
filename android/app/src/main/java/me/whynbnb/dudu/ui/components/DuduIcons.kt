@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -175,13 +176,30 @@ fun DuduIcon(
                 }
             }
             DuduIcon.Settings -> {
-                drawCircle(color, radius = 3.2f * s, center = p(12f, 12f), style = stroke)
-                for (i in 0 until 8) {
-                    val angle = Math.toRadians((i * 45).toDouble())
-                    val cx = 12f + (6.6f * kotlin.math.cos(angle)).toFloat()
-                    val cy = 12f + (6.6f * kotlin.math.sin(angle)).toFloat()
-                    line(12f + (4.8f * kotlin.math.cos(angle)).toFloat(), 12f + (4.8f * kotlin.math.sin(angle)).toFloat(), cx, cy)
+                // Material-style solid gear with a center cutout.
+                val gear = Path().apply {
+                    fillType = PathFillType.EvenOdd
+                    val teeth = 8
+                    val outerRadius = 8.6f
+                    val rootRadius = 6.9f
+                    val steps = teeth * 8
+                    for (i in 0 until steps) {
+                        val angle = (i.toDouble() / steps) * Math.PI * 2.0 - Math.PI / 2.0
+                        val inTooth = (i % 8) in 1..3
+                        val r = if (inTooth) outerRadius else rootRadius
+                        val x = 12f + (r * kotlin.math.cos(angle)).toFloat()
+                        val y = 12f + (r * kotlin.math.sin(angle)).toFloat()
+                        if (i == 0) moveTo(x * s, y * s) else lineTo(x * s, y * s)
+                    }
+                    close()
+                    addOval(
+                        androidx.compose.ui.geometry.Rect(
+                            center = p(12f, 12f),
+                            radius = 3.1f * s,
+                        ),
+                    )
                 }
+                drawPath(gear, color)
             }
             DuduIcon.Terminal -> {
                 drawRoundRect(

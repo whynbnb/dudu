@@ -6,6 +6,7 @@ import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.terminal.BuiltinShortcutStore
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
+import me.whynbnb.dudu.ui.theme.AppLanguage
 import me.whynbnb.dudu.ui.theme.DuduFontOption
 import me.whynbnb.dudu.ui.theme.ThemeMode
 import me.whynbnb.dudu.ui.terminal.TerminalCustomActionStore
@@ -24,6 +25,11 @@ class SettingsRepository(context: Context) {
 
     private val _themeName = MutableStateFlow(prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME)
     val themeName: StateFlow<String> = _themeName.asStateFlow()
+
+    private val _language = MutableStateFlow(
+        AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, DEFAULT_LANGUAGE)).code,
+    )
+    val language: StateFlow<String> = _language.asStateFlow()
 
     private val _fontName = MutableStateFlow(
         DuduFontOption.fromId(prefs.getString(KEY_FONT, DEFAULT_FONT)).id,
@@ -140,6 +146,7 @@ class SettingsRepository(context: Context) {
     /** Re-reads every setting from preferences, e.g. after importing a backup. */
     fun reload() {
         _themeName.value = prefs.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
+        _language.value = AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, DEFAULT_LANGUAGE)).code
         _fontName.value = DuduFontOption.fromId(prefs.getString(KEY_FONT, DEFAULT_FONT)).id
         _accessoryLayoutIds.value = loadAccessoryLayoutIds()
         _terminalCustomKeyGroups.value = loadTerminalCustomKeyGroups()
@@ -182,6 +189,12 @@ class SettingsRepository(context: Context) {
     fun setTheme(name: String) {
         prefs.edit().putString(KEY_THEME, name).apply()
         _themeName.value = name
+    }
+
+    fun setLanguage(code: String) {
+        val normalized = AppLanguage.fromCode(code).code
+        prefs.edit().putString(KEY_LANGUAGE, normalized).apply()
+        _language.value = normalized
     }
 
     fun setFont(name: String) {
@@ -377,6 +390,7 @@ class SettingsRepository(context: Context) {
 
     companion object {
         private const val KEY_THEME = "theme_name"
+        private const val KEY_LANGUAGE = "language"
         private const val KEY_FONT = "font_name"
         private const val KEY_ACCESSORY_LAYOUT = "terminal_accessory_layout"
         private const val KEY_TERMINAL_CUSTOM_ACTIONS = "terminal_custom_actions"
@@ -415,11 +429,17 @@ class SettingsRepository(context: Context) {
         const val PREFS_NAME = "dudu_settings"
         const val DEFAULT_THEME = "Catppuccin Mocha"
         const val DEFAULT_LIGHT_THEME = "Catppuccin Latte"
+        const val DEFAULT_LANGUAGE = "system"
         val DEFAULT_THEME_MODE = ThemeMode.System
         const val DEFAULT_FONT = "jetbrains_mono"
         const val DEFAULT_TERMINAL_FONT_SIZE = 14f
         const val MIN_TERMINAL_FONT_SIZE = 6f
         const val MAX_TERMINAL_FONT_SIZE = 72f
+
+        fun readLanguage(context: Context): String {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, DEFAULT_LANGUAGE)).code
+        }
 
         @Volatile
         private var instance: SettingsRepository? = null

@@ -48,6 +48,13 @@ enum class TerminalSettingsPage(@StringRes val labelRes: Int) {
 
 @Composable
 internal fun TerminalDisplaySettingsPage(
+    darkThemeName: String,
+    onDarkThemeSelected: (String) -> Unit,
+    lightThemeName: String,
+    onLightThemeSelected: (String) -> Unit,
+    themeMode: me.whynbnb.dudu.ui.theme.ThemeMode,
+    currentFont: String,
+    onFontSelected: (String) -> Unit,
     currentTerminalFontSize: Float,
     onTerminalFontSizeChanged: (Float) -> Unit,
     keepScreenAwake: Boolean,
@@ -59,79 +66,112 @@ internal fun TerminalDisplaySettingsPage(
     disableAutocorrect: Boolean,
     onDisableAutocorrectChanged: (Boolean) -> Unit,
 ) {
+    val colors = DuduColors.current
     val typography = DuduTypography.current
 
+    TerminalThemeSection(
+        darkThemeName = darkThemeName,
+        onDarkThemeSelected = onDarkThemeSelected,
+        lightThemeName = lightThemeName,
+        onLightThemeSelected = onLightThemeSelected,
+        themeMode = themeMode,
+    )
+    FontSelectorSection(currentFont = currentFont, onFontSelected = onFontSelected)
+
     SettingsGroup(title = stringResource(R.string.settings_display_header)) {
-        SettingsCustomRow(title = stringResource(R.string.settings_font_size)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DuduText(
+                stringResource(R.string.settings_font_size),
+                style = typography.body,
+                modifier = Modifier.weight(1f),
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                DuduButton(
+                    onClick = {
+                        onTerminalFontSizeChanged(
+                            (currentTerminalFontSize.roundToInt() - 1)
+                                .coerceAtLeast(SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt())
+                                .toFloat(),
+                        )
+                    },
+                    variant = DuduButtonVariant.Ghost,
+                    backgroundColor = colors.surfaceVariant,
+                    enabled =
+                        currentTerminalFontSize.roundToInt() >
+                            SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt(),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.width(36.dp),
                 ) {
-                    DuduButton(
-                        onClick = {
-                            onTerminalFontSizeChanged(
-                                (currentTerminalFontSize.roundToInt() - 1)
-                                    .coerceAtLeast(SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt())
-                                    .toFloat(),
-                            )
-                        },
-                        variant = DuduButtonVariant.Outlined,
-                        bracketed = true,
-                        enabled =
-                            currentTerminalFontSize.roundToInt() >
-                                SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt(),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        DuduText("-", style = typography.label)
-                    }
-                    DuduTextField(
-                        value = "${currentTerminalFontSize.toInt()}",
-                        onValueChange = { value ->
-                            val digits = value.filter { it.isDigit() }
-                            if (digits.isNotEmpty()) {
-                                val parsed =
-                                    digits.toIntOrNull()
-                                        ?: SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt()
-                                onTerminalFontSizeChanged(
-                                    parsed
-                                        .coerceIn(
-                                            SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt(),
-                                            SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt(),
-                                        )
-                                        .toFloat(),
-                                )
-                            }
-                        },
-                        label = "",
-                        showLabel = false,
-                        singleLine = true,
-                        modifier = Modifier.width(64.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        autoFocus = false,
-                        textAlign = TextAlign.Center,
+                    DuduText(
+                        "−",
+                        style = typography.title,
+                        color =
+                            if (currentTerminalFontSize.roundToInt() > SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt()) {
+                                colors.textPrimary
+                            } else {
+                                colors.disabledText
+                            },
                     )
-                    DuduButton(
-                        onClick = {
+                }
+                DuduTextField(
+                    value = "${currentTerminalFontSize.toInt()}",
+                    onValueChange = { value ->
+                        val digits = value.filter { it.isDigit() }
+                        if (digits.isNotEmpty()) {
+                            val parsed =
+                                digits.toIntOrNull()
+                                    ?: SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt()
                             onTerminalFontSizeChanged(
-                                (currentTerminalFontSize.roundToInt() + 1)
-                                    .coerceAtMost(SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt())
+                                parsed
+                                    .coerceIn(
+                                        SettingsRepository.MIN_TERMINAL_FONT_SIZE.toInt(),
+                                        SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt(),
+                                    )
                                     .toFloat(),
                             )
-                        },
-                        variant = DuduButtonVariant.Outlined,
-                        bracketed = true,
-                        enabled =
-                            currentTerminalFontSize.roundToInt() <
-                                SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt(),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        DuduText("+", style = typography.label)
-                    }
+                        }
+                    },
+                    label = "",
+                    showLabel = false,
+                    singleLine = true,
+                    modifier = Modifier.width(56.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    autoFocus = false,
+                    textAlign = TextAlign.Center,
+                )
+                DuduButton(
+                    onClick = {
+                        onTerminalFontSizeChanged(
+                            (currentTerminalFontSize.roundToInt() + 1)
+                                .coerceAtMost(SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt())
+                                .toFloat(),
+                        )
+                    },
+                    variant = DuduButtonVariant.Ghost,
+                    backgroundColor = colors.surfaceVariant,
+                    enabled =
+                        currentTerminalFontSize.roundToInt() <
+                            SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt(),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.width(36.dp),
+                ) {
+                    DuduText(
+                        "+",
+                        style = typography.title,
+                        color =
+                            if (currentTerminalFontSize.roundToInt() < SettingsRepository.MAX_TERMINAL_FONT_SIZE.toInt()) {
+                                colors.textPrimary
+                            } else {
+                                colors.disabledText
+                            },
+                    )
                 }
             }
         }

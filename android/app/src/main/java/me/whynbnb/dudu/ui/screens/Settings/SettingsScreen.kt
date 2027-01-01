@@ -104,6 +104,8 @@ fun SettingsScreen(
     onThemeSelected: (String) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onLightThemeSelected: (String) -> Unit,
+    currentLanguage: String = "system",
+    onLanguageSelected: (String) -> Unit = {},
     onFontSelected: (String) -> Unit,
     onAppLockEnabledChanged: (Boolean) -> Unit,
     onRequireAuthOnConnectChanged: (Boolean) -> Unit,
@@ -157,21 +159,27 @@ fun SettingsScreen(
     val pageContent: @Composable () -> Unit = {
         when (selectedCategory) {
             SettingsCategory.Appearance -> {
-                ThemeSelectorSection(
-                    darkThemeName = currentTheme,
-                    onDarkThemeSelected = onThemeSelected,
-                    lightThemeName = lightThemeName,
-                    onLightThemeSelected = onLightThemeSelected,
+                AppearanceThemeModeSection(
                     themeMode = themeMode,
                     onThemeModeChanged = onThemeModeChanged,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                FontSelectorSection(currentFont = currentFont, onFontSelected = onFontSelected)
+                Spacer(modifier = Modifier.height(10.dp))
+                LanguageSettingsSection(
+                    language = currentLanguage,
+                    onLanguageSelected = onLanguageSelected,
+                )
             }
             SettingsCategory.Terminal -> {
                 when (selectedTerminalPage) {
                     TerminalSettingsPage.Display ->
                         TerminalDisplaySettingsPage(
+                            darkThemeName = currentTheme,
+                            onDarkThemeSelected = onThemeSelected,
+                            lightThemeName = lightThemeName,
+                            onLightThemeSelected = onLightThemeSelected,
+                            themeMode = themeMode,
+                            currentFont = currentFont,
+                            onFontSelected = onFontSelected,
                             currentTerminalFontSize = currentTerminalFontSize,
                             onTerminalFontSizeChanged = onTerminalFontSizeChanged,
                             keepScreenAwake = keepScreenAwake,

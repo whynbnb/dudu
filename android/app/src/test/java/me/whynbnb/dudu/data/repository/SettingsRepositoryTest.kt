@@ -3,8 +3,10 @@ package me.whynbnb.dudu.data.repository
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.theme.AppLocale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -47,6 +49,7 @@ class SettingsRepositoryTest {
         val repo = newRepository()
 
         assertEquals(SettingsRepository.DEFAULT_THEME, repo.themeName.first())
+        assertEquals(SettingsRepository.DEFAULT_LANGUAGE, repo.language.first())
         assertEquals(SettingsRepository.DEFAULT_LIGHT_THEME, repo.lightThemeName.first())
         assertEquals(SettingsRepository.DEFAULT_THEME_MODE, repo.themeMode.first())
         assertEquals(SettingsRepository.DEFAULT_TERMINAL_FONT_SIZE, repo.terminalFontSize.first())
@@ -70,6 +73,7 @@ class SettingsRepositoryTest {
         val repo = newRepository()
 
         repo.setTheme("Dracula")
+        repo.setLanguage("zh")
         repo.setLightTheme("Nord Light")
         repo.setTerminalTabMode(TerminalTabMode.Classic)
         repo.setSessionPickerStyle(SessionPickerStyle.Browser)
@@ -86,6 +90,7 @@ class SettingsRepositoryTest {
         val reloaded = newRepository()
 
         assertEquals("Dracula", reloaded.themeName.first())
+        assertEquals("zh", reloaded.language.first())
         assertEquals("Nord Light", reloaded.lightThemeName.first())
         assertEquals(TerminalTabMode.Classic, reloaded.terminalTabMode.first())
         assertEquals(SessionPickerStyle.Browser, reloaded.sessionPickerStyle.first())
@@ -137,12 +142,14 @@ class SettingsRepositoryTest {
             .putString("terminal_tab_mode", "NOT_A_REAL_MODE")
             .putString("theme_mode", "NOT_A_REAL_MODE")
             .putString("session_picker_style", "NOT_A_REAL_MODE")
+            .putString("language", "NOT_A_REAL_LANGUAGE")
             .commit()
 
         val repo = newRepository()
         assertEquals(TerminalTabMode.Strip, repo.terminalTabMode.first())
         assertEquals(SettingsRepository.DEFAULT_THEME_MODE, repo.themeMode.first())
         assertEquals(SessionPickerStyle.Panel, repo.sessionPickerStyle.first())
+        assertEquals(SettingsRepository.DEFAULT_LANGUAGE, repo.language.first())
     }
 
     @Test
@@ -155,6 +162,7 @@ class SettingsRepositoryTest {
         context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString("theme_name", "Dracula")
+            .putString("language", "en")
             .putBoolean("auto_reconnect_enabled", true)
             .putFloat("terminal_font_size_sp", 18f)
             .putBoolean("terminal_font_size_customized", true)
@@ -162,8 +170,15 @@ class SettingsRepositoryTest {
         repo.reload()
 
         assertEquals("Dracula", repo.themeName.first())
+        assertEquals("en", repo.language.first())
         assertEquals(true, repo.autoReconnectEnabled.first())
         assertEquals(18f, repo.terminalFontSize.first())
+    }
+
+    @Test
+    fun `app locale wrap resolves the chosen language resources`() {
+        assertEquals("设置", AppLocale.wrap(context, "zh").getString(R.string.settings_title))
+        assertEquals("Settings", AppLocale.wrap(context, "en").getString(R.string.settings_title))
     }
 
     @Test

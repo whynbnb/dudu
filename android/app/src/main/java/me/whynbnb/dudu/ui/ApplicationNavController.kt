@@ -157,6 +157,7 @@ fun ApplicationNavController() {
             val keysViewModel: KeysViewModel =
                 viewModel(factory = KeysViewModel.factory(application))
             val themeName by settingsRepo.themeName.collectAsStateWithLifecycle()
+            val language by settingsRepo.language.collectAsStateWithLifecycle()
             val fontName by settingsRepo.fontName.collectAsStateWithLifecycle()
             val appLockEnabled by settingsRepo.appLockEnabled.collectAsStateWithLifecycle()
             val requireAuthOnConnect by
@@ -231,6 +232,8 @@ fun ApplicationNavController() {
                 onThemeSelected = settingsRepo::setTheme,
                 onThemeModeChanged = settingsRepo::setThemeMode,
                 onLightThemeSelected = settingsRepo::setLightTheme,
+                currentLanguage = language,
+                onLanguageSelected = settingsRepo::setLanguage,
                 onFontSelected = settingsRepo::setFont,
                 onAppLockEnabledChanged = settingsRepo::setAppLockEnabled,
                 onRequireAuthOnConnectChanged = settingsRepo::setRequireAuthOnConnect,

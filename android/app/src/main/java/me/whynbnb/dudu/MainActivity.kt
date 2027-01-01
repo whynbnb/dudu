@@ -1,5 +1,6 @@
 package me.whynbnb.dudu
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
@@ -20,6 +21,7 @@ import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.service.terminal.ProgramStatusNotifier
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
 import me.whynbnb.dudu.ui.ApplicationNavController
+import me.whynbnb.dudu.ui.theme.AppLocale
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduTheme
 import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
@@ -27,9 +29,24 @@ import me.whynbnb.dudu.ui.theme.resolveActiveThemeName
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(
+            AppLocale.wrap(newBase, SettingsRepository.readLanguage(newBase)),
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = SettingsRepository.getInstance(this)
+        var appliedLanguage = SettingsRepository.readLanguage(this)
+        lifecycleScope.launch {
+            settings.language.collect { language ->
+                if (language != appliedLanguage) {
+                    appliedLanguage = language
+                    recreate()
+                }
+            }
+        }
         lifecycleScope.launch {
             settings.hideScreenContents.collect { hideScreenContents ->
                 if (hideScreenContents) {

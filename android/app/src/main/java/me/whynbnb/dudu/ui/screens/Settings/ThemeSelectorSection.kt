@@ -57,13 +57,27 @@ import me.whynbnb.dudu.ui.theme.GhosttyThemeRegistry
 import me.whynbnb.dudu.ui.theme.ThemeMode
 
 @Composable
-internal fun ThemeSelectorSection(
+internal fun AppearanceThemeModeSection(
+    themeMode: ThemeMode,
+    onThemeModeChanged: (ThemeMode) -> Unit,
+) {
+    SettingsGroup(title = stringResource(R.string.settings_theme_header)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ThemeModePills(themeMode = themeMode, onThemeModeChanged = onThemeModeChanged)
+        }
+    }
+}
+
+@Composable
+internal fun TerminalThemeSection(
     darkThemeName: String,
     onDarkThemeSelected: (String) -> Unit,
     lightThemeName: String,
     onLightThemeSelected: (String) -> Unit,
     themeMode: ThemeMode,
-    onThemeModeChanged: (ThemeMode) -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -76,10 +90,8 @@ internal fun ThemeSelectorSection(
     SettingsGroup(title = stringResource(R.string.settings_theme_header)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ThemeModePills(themeMode = themeMode, onThemeModeChanged = onThemeModeChanged)
-
             when (themeMode) {
                 ThemeMode.Dark -> SingleThemePicker(
                     currentTheme = darkThemeName,
@@ -161,7 +173,6 @@ private fun SingleThemePicker(
         val query = themeQuery.trim()
         if (query.isEmpty()) themeByName.keys.toList() else themeByName.keys.filter { it.contains(query, ignoreCase = true) }
     }
-    var showPreview by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(expanded) {
@@ -182,20 +193,7 @@ private fun SingleThemePicker(
     val previewTheme = remember(currentTheme, themeByName) { themeByName[currentTheme] }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DuduText(
-                stringResource(R.string.settings_theme_show_preview),
-                style = typography.body,
-                color = colors.textSecondary,
-            )
-            DuduSwitch(checked = showPreview, onCheckedChange = { showPreview = it })
-        }
-
-        if (showPreview && previewTheme != null) ThemePreview(theme = previewTheme, name = currentTheme)
+        if (previewTheme != null) ThemePreview(theme = previewTheme, name = currentTheme)
 
         ThemePickerButton(
             currentTheme = currentTheme,

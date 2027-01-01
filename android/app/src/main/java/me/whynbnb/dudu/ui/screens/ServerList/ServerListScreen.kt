@@ -204,45 +204,55 @@ fun ServerListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .padding(start = 16.dp, end = 4.dp),
+                        .padding(start = if (isSearchVisible) 9.dp else 16.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    DuduText(
-                        text = "Dudu",
-                        style = typography.headline,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (hosts.isNotEmpty()) {
-                        DuduIconButton(
+                    if (isSearchVisible) {
+                        DuduIcon(
                             icon = Icon.Search,
-                            contentDescription = stringResource(R.string.action_filter),
-                            onClick = { isSearchVisible = !isSearchVisible },
+                            color = colors.textMuted,
+                            size = 18.dp,
+                        )
+                        DuduTextField(
+                            value = searchQuery,
+                            onValueChange = onSearchChange,
+                            label = "",
+                            placeholder = stringResource(R.string.server_list_filter_placeholder),
+                            singleLine = true,
+                            showLabel = false,
+                            autoFocus = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        DuduIconButton(
+                            icon = Icon.Close,
+                            contentDescription = stringResource(R.string.action_cancel),
+                            onClick = {
+                                onSearchChange("")
+                                isSearchVisible = false
+                            },
+                        )
+                    } else {
+                        DuduText(
+                            text = "Dudu",
+                            style = typography.headline,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (hosts.isNotEmpty()) {
+                            DuduIconButton(
+                                icon = Icon.Search,
+                                contentDescription = stringResource(R.string.action_filter),
+                                onClick = { isSearchVisible = true },
+                            )
+                        }
+                        DuduIconButton(
+                            icon = Icon.Settings,
+                            contentDescription = stringResource(R.string.settings_title),
+                            onClick = onOpenSettings,
+                            tint = colors.textPrimary,
                         )
                     }
-                    DuduIconButton(
-                        icon = Icon.Settings,
-                        contentDescription = stringResource(R.string.settings_title),
-                        onClick = onOpenSettings,
-                    )
                 }
-            }
-
-            if (isSearchVisible) {
-                DuduTextField(
-                    value = searchQuery,
-                    onValueChange = { value ->
-                        onSearchChange(value)
-                        if (value.isBlank()) isSearchVisible = false
-                    },
-                    label = "",
-                    placeholder = stringResource(R.string.server_list_filter_placeholder),
-                    singleLine = true,
-                    showLabel = false,
-                    autoFocus = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                )
             }
 
             LazyColumn(
