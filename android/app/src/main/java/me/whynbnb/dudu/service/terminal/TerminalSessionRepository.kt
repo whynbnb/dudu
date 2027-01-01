@@ -80,6 +80,7 @@ class TerminalSessionRepository private constructor(application: Application) {
     private val plugins = PluginManager.getInstance(appContext)
     private val hostRepository = HostRepository(AppDatabase.getInstance(appContext).hostProfileDao())
     private val sshKeyRepository = SshKeyRepository(AppDatabase.getInstance(appContext).sshKeyDao())
+    private val hostEnvironment = me.whynbnb.dudu.service.ssh.HostEnvironmentPreferences(appContext)
     private val restoreDone = CompletableDeferred<Unit>()
     private val portForwards =
         PortForwardManager(
@@ -584,6 +585,8 @@ class TerminalSessionRepository private constructor(application: Application) {
                 settingsRepository.multiplexerOpenModeForHost(host.id) ==
                     me.whynbnb.dudu.model.MultiplexerOpenMode.New,
             transportTarget = transportTarget,
+            postConnectCommand =
+                hostEnvironment.commandFor(host.id, host.postConnectCommand),
         )
     }
 

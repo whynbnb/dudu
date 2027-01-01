@@ -828,6 +828,9 @@
     <string name="command_snippet_name">Name</string>
     <string name="command_snippet_command">Command</string>
     <string name="command_snippet_add">Add snippet</string>
+    <string name="add_server_env_vars">Environment variables</string>
+    <string name="add_server_env_vars_placeholder">KEY=value</string>
+    <string name="add_server_env_vars_hint">One KEY=value per line. Exported on connect before the auto-run command; stored encrypted on this device.</string>
     <string name="command_snippet_export_pack">Export pack</string>
     <string name="command_snippet_import_pack">Import pack</string>
     <string name="command_snippet_pack_exported">Snippet pack exported</string>

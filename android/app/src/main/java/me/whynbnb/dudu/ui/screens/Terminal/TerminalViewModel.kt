@@ -19,6 +19,7 @@ import me.whynbnb.dudu.model.authPublicKeyOpenSsh
 import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.RemoteMultiplexerSession
 import me.whynbnb.dudu.service.ssh.BatchCommandRunner
+import me.whynbnb.dudu.service.ssh.HostEnvironmentPreferences
 import me.whynbnb.dudu.service.ssh.SshJumpHost
 import me.whynbnb.dudu.service.ssh.TailscaleStatusChecker
 import me.whynbnb.dudu.service.terminal.HostKeyPrompt
@@ -68,6 +69,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     private val database = AppDatabase.getInstance(application)
     private val hostRepository = HostRepository(database.hostProfileDao())
     private val sshKeyRepository = SshKeyRepository(database.sshKeyDao())
+    private val hostEnvironment = HostEnvironmentPreferences(application)
     private val settingsRepository = SettingsRepository.getInstance(application)
     private val recentConnections = RecentConnectionRepository.getInstance(application)
     private val plugins = PluginManager.getInstance(application)
@@ -207,6 +209,8 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         ).copy(
             multiplexerNewOnOpen =
                 settingsRepository.multiplexerOpenModeForHost(host.id) == MultiplexerOpenMode.New,
+            postConnectCommand =
+                hostEnvironment.commandFor(host.id, host.postConnectCommand),
         )
         val requiresVerification =
             settingsRepository.requireAuthOnConnect.value || host.requireAuthOnConnect

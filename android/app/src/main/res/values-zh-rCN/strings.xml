@@ -805,6 +805,9 @@
     <string name="command_snippet_name">名称</string>
     <string name="command_snippet_command">命令</string>
     <string name="command_snippet_add">添加片段</string>
+    <string name="add_server_env_vars">环境变量</string>
+    <string name="add_server_env_vars_placeholder">KEY=value</string>
+    <string name="add_server_env_vars_hint">每行一个 KEY=value，连接后会在自动命令之前导出；在本机加密保存。</string>
     <string name="command_snippet_export_pack">导出片段包</string>
     <string name="command_snippet_import_pack">导入片段包</string>
     <string name="command_snippet_pack_exported">已导出片段包</string>

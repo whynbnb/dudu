@@ -424,6 +424,11 @@ fun AddServerScreen(
                 SectionDivider()
             }
             if (!isPluginTransport) {
+                EnvironmentVariablesSection(
+                    value = form.environmentVariables,
+                    onChange = vm::updateEnvironmentVariables,
+                )
+                SectionDivider()
                 PostConnectActionSection(
                     command = form.postConnectCommand,
                     onCommandChange = vm::updatePostConnectCommand,
@@ -839,6 +844,28 @@ private fun MultiplexerSection(
             onSelect = onOpenModeChange,
         )
     }
+}
+
+@Composable
+private fun EnvironmentVariablesSection(value: String, onChange: (String) -> Unit) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    DuduText(stringResource(R.string.add_server_env_vars), style = typography.label)
+    DuduTextField(
+        value = value,
+        onValueChange = onChange,
+        label = "",
+        placeholder = stringResource(R.string.add_server_env_vars_placeholder),
+        showLabel = false,
+        singleLine = false,
+        autoFocus = false,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    DuduText(
+        stringResource(R.string.add_server_env_vars_hint),
+        style = typography.bodySmall,
+        color = colors.textMuted,
+    )
 }
 
 @Composable

@@ -16,6 +16,7 @@ import me.whynbnb.dudu.plugin.PluginManager
 import me.whynbnb.dudu.plugin.api.BrowserGroup
 import me.whynbnb.dudu.plugin.api.HostBrowser
 import me.whynbnb.dudu.plugin.api.HostBrowserState
+import me.whynbnb.dudu.service.ssh.HostEnvironmentPreferences
 import me.whynbnb.dudu.service.terminal.HostKeyPrompt
 import me.whynbnb.dudu.service.terminal.TabSpec
 import me.whynbnb.dudu.service.terminal.TerminalSessionRepository
@@ -135,7 +136,13 @@ class SessionBrowserViewModel(
                 publicKeyOpenSsh = key?.authPublicKeyOpenSsh().orEmpty(),
                 privateKeyPem = key?.privateKeyPem.orEmpty(),
             )
-        val spec = built.copy(multiplexer = built.multiplexer ?: MultiplexerType.Default)
+        val spec =
+            built.copy(
+                multiplexer = built.multiplexer ?: MultiplexerType.Default,
+                postConnectCommand =
+                    HostEnvironmentPreferences(app)
+                        .commandFor(profile.id, profile.postConnectCommand),
+            )
         _state.value = _state.value.copy(sourceLabel = spec.multiplexer?.label.orEmpty())
         return MultiplexerHostBrowser(app, sessionRepository, spec)
     }
