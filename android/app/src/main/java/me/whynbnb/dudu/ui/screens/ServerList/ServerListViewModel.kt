@@ -7,11 +7,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
+import me.whynbnb.dudu.data.repository.RecentConnectionRepository
+import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -20,6 +23,7 @@ class ServerListViewModel(
 ) : AndroidViewModel(application) {
     private val db = AppDatabase.getInstance(application)
     private val hostRepository = HostRepository(db.hostProfileDao())
+    private val recentRepository = RecentConnectionRepository.getInstance(application)
 
     private val searchQuery = MutableStateFlow("")
 
@@ -39,6 +43,18 @@ class ServerListViewModel(
             emptyList(),
         )
 
+    val recentHosts: StateFlow<List<HostProfile>> =
+        hostRepository.observeAll()
+            .combine(recentRepository.hostIds) { hosts, recentIds ->
+                val byId = hosts.associateBy { it.id }
+                recentIds.mapNotNull { byId[it] }.take(5)
+            }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                emptyList(),
+            )
+
     fun updateSearchQuery(value: String) {
         searchQuery.value = value
     }
@@ -51,7 +67,54 @@ class ServerListViewModel(
         viewModelScope.launch {
             val host = hostRepository.getById(id) ?: return@launch
             hostRepository.delete(host)
+            recentRepository.remove(id)
         }
+    }
+
+    /**
+     * Connects to an ad-hoc host. Matching saved hosts are reused; otherwise the
+     * profile is saved with a derived name so the terminal can load its config.
+     */
+    suspend fun quickConnect(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+    ): Long? {
+        val trimmedHost = host.trim()
+        val trimmedUser = username.trim()
+        if (trimmedHost.isEmpty() || trimmedUser.isEmpty()) return null
+        val safePort = port.takeIf { it in 1..65535 } ?: 22
+        val allHosts = hostRepository.getAll()
+        val existing =
+            allHosts.firstOrNull {
+                it.host.equals(trimmedHost, ignoreCase = true) &&
+                    it.port == safePort &&
+                    it.username == trimmedUser &&
+                    it.transport == me.whynbnb.dudu.model.Transport.SSH
+            }
+        if (existing != null) return existing.id
+        val takenNames = allHosts.mapTo(HashSet()) { it.name }
+        val baseName = "$trimmedUser@$trimmedHost"
+        var candidate = baseName
+        var suffix = 2
+        while (candidate in takenNames) {
+            candidate = "$baseName ($suffix)"
+            suffix += 1
+        }
+        val id =
+            hostRepository.upsert(
+                HostProfile(
+                    name = candidate,
+                    host = trimmedHost,
+                    port = safePort,
+                    username = trimmedUser,
+                    password = password,
+                    authMethod = AuthMethod.Password,
+                )
+            )
+        recentRepository.record(id)
+        return id
     }
 
     val search: StateFlow<String> = searchQuery.stateIn(

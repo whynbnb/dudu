@@ -647,4 +647,7 @@
     <string name="known_hosts_import_done">Imported %1$d trusted keys</string>
     <string name="known_hosts_import_none">No usable entries in that file</string>
     <string name="known_hosts_import_failed">Couldn\'t read that file</string>
+    <string name="server_list_recent">Recent</string>
+    <string name="quick_connect_title">Quick connect</string>
+    <string name="quick_connect_hint">Connect in one step. The host is saved if it is new.</string>
 </resources>

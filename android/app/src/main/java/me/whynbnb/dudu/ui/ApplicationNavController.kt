@@ -101,9 +101,11 @@ fun ApplicationNavController() {
             val localShellEnabled by settingsRepo.localShellEnabled.collectAsStateWithLifecycle()
             val sessionPickerStyle by settingsRepo.sessionPickerStyle.collectAsStateWithLifecycle()
             val hosts by vm.hosts.collectAsStateWithLifecycle()
+            val recentHosts by vm.recentHosts.collectAsStateWithLifecycle()
             val searchQuery by vm.search.collectAsStateWithLifecycle()
             ServerListScreen(
                 hosts = hosts,
+                recentHosts = recentHosts,
                 searchQuery = searchQuery,
                 onSearchChange = vm::updateSearchQuery,
                 onAddServer = { navController.navigate("servers/add") },
@@ -146,6 +148,7 @@ fun ApplicationNavController() {
                         }
                     }
                 },
+                onQuickConnect = vm::quickConnect,
                 onDeleteServer = vm::deleteServer,
                 onTogglePin = vm::setPinned,
                 onOpenSettings = { navController.navigate("settings") },

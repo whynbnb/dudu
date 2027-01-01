@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
+import me.whynbnb.dudu.data.repository.RecentConnectionRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.HostProfile
@@ -63,6 +64,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     private val hostRepository = HostRepository(database.hostProfileDao())
     private val sshKeyRepository = SshKeyRepository(database.sshKeyDao())
     private val settingsRepository = SettingsRepository.getInstance(application)
+    private val recentConnections = RecentConnectionRepository.getInstance(application)
     private val plugins = PluginManager.getInstance(application)
 
     private sealed class PendingMultiplexerAction(open val spec: TabSpec) {
@@ -176,6 +178,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     }
 
     suspend fun prepareTabOpen(host: HostProfile): PreparedTabOpen {
+        recentConnections.record(host.id)
         val key = host.keyId?.let { sshKeyRepository.getById(it) }
         val spec = TabSpec.fromHostProfile(
             host = host,

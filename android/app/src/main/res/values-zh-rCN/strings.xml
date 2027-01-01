@@ -625,4 +625,7 @@
     <string name="known_hosts_import_done">已导入 %1$d 个信任密钥</string>
     <string name="known_hosts_import_none">文件中没有可用的条目</string>
     <string name="known_hosts_import_failed">无法读取该文件</string>
+    <string name="server_list_recent">最近连接</string>
+    <string name="quick_connect_title">快速连接</string>
+    <string name="quick_connect_hint">一步连接，新主机将自动保存。</string>
 </resources>

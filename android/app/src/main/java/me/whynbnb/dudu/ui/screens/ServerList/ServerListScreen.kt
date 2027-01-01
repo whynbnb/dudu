@@ -13,6 +13,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,6 +53,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -82,6 +88,7 @@ import me.whynbnb.dudu.ui.theme.DuduTypography
 @Composable
 fun ServerListScreen(
     hosts: List<HostProfile>,
+    recentHosts: List<HostProfile> = emptyList(),
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddServer: () -> Unit,
@@ -90,12 +97,15 @@ fun ServerListScreen(
     onEditServer: (Long) -> Unit,
     onCopyServer: (Long) -> Unit,
     onConnectServer: (Long) -> Unit,
+    onQuickConnect: suspend (host: String, port: Int, username: String, password: String) -> Long? =
+        { _, _, _, _ -> null },
     onDeleteServer: (Long) -> Unit,
     onTogglePin: (Long, Boolean) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val application = context.applicationContext as Application
     val sessionRepo = remember(application) { TerminalSessionRepository.getInstance(application) }
     val connectedHostIds by sessionRepo.connectedHostIds.collectAsStateWithLifecycle()
@@ -108,6 +118,7 @@ fun ServerListScreen(
     var pendingConnectHostId by remember { mutableStateOf<Long?>(null) }
     var pendingLocalShell by remember { mutableStateOf(false) }
     var isSearchVisible by remember { mutableStateOf(false) }
+    var showQuickConnect by remember { mutableStateOf(false) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
@@ -140,6 +151,15 @@ fun ServerListScreen(
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             onOpenLocalShell()
+        }
+    }
+
+    fun connectHostWithPermission(hostId: Long) {
+        if (needsNotificationPermission()) {
+            pendingConnectHostId = hostId
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onConnectServer(hostId)
         }
     }
 
@@ -257,6 +277,12 @@ fun ServerListScreen(
                             )
                         }
                         DuduIconButton(
+                            icon = Icon.Play,
+                            contentDescription = stringResource(R.string.quick_connect_title),
+                            onClick = { showQuickConnect = true },
+                            tint = colors.accent,
+                        )
+                        DuduIconButton(
                             icon = Icon.Settings,
                             contentDescription = stringResource(R.string.settings_title),
                             onClick = onOpenSettings,
@@ -285,12 +311,7 @@ fun ServerListScreen(
                     },
                     onConnect = {
                         selectedHostId = null
-                        if (needsNotificationPermission()) {
-                            pendingConnectHostId = host.id
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            onConnectServer(host.id)
-                        }
+                        connectHostWithPermission(host.id)
                     },
                     onDisconnect = { pendingDisconnectHostId = host.id },
                 )
@@ -301,6 +322,14 @@ fun ServerListScreen(
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (trimmedSearch.isEmpty() && recentHosts.isNotEmpty()) {
+                    item(key = "recent-connections") {
+                        RecentConnectionsRow(
+                            hosts = recentHosts,
+                            onConnect = { hostId -> connectHostWithPermission(hostId) },
+                        )
+                    }
+                }
                 if (!useSections) {
                     item(key = "hosts-header") {
                         Row(
@@ -453,6 +482,19 @@ fun ServerListScreen(
             }
         }
 
+        if (showQuickConnect) {
+            QuickConnectDialog(
+                onDismiss = { showQuickConnect = false },
+                onConnect = { host, port, username, password ->
+                    showQuickConnect = false
+                    scope.launch {
+                        val id = onQuickConnect(host, port, username, password)
+                        if (id != null) connectHostWithPermission(id)
+                    }
+                },
+            )
+        }
+
         val pendingDisconnectHost = hosts.firstOrNull { it.id == pendingDisconnectHostId }
         if (pendingDisconnectHost != null) {
             val sessionCount = openTabs.count { it.spec.hostId == pendingDisconnectHost.id }
@@ -482,6 +524,135 @@ fun ServerListScreen(
                     color = colors.warning,
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RecentConnectionsRow(
+    hosts: List<HostProfile>,
+    onConnect: (Long) -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        DuduText(
+            text = stringResource(R.string.server_list_recent),
+            style = typography.labelSmall.copy(fontSize = 13.sp),
+            color = colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            hosts.forEach { host ->
+                DuduCard(
+                    modifier = Modifier
+                        .combinedClickable(onClick = { onConnect(host.id) })
+                        .semantics { testTag = "recent_host_${host.id}" },
+                    background = colors.surface,
+                    border = colors.border.copy(alpha = 0.35f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(colors.accent.copy(alpha = 0.13f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DuduIcon(Icon.Terminal, color = colors.accent, size = 14.dp)
+                        }
+                        Column {
+                            DuduText(
+                                text = host.name,
+                                style = typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            DuduText(
+                                text = host.transport.endpoint(host.username, host.host, host.port),
+                                style = typography.bodySmall,
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickConnectDialog(
+    onDismiss: () -> Unit,
+    onConnect: (host: String, port: Int, username: String, password: String) -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var host by remember { mutableStateOf("") }
+    var port by remember { mutableStateOf("22") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val parsedPort = port.toIntOrNull() ?: 22
+    val canConnect = host.isNotBlank() && username.isNotBlank()
+    DuduDialog(
+        title = stringResource(R.string.quick_connect_title),
+        confirmLabel = stringResource(R.string.action_connect),
+        onConfirm = { onConnect(host, parsedPort, username, password) },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DuduText(
+                stringResource(R.string.quick_connect_hint),
+                style = typography.bodySmall,
+                color = colors.textMuted,
+            )
+            DuduTextField(
+                value = host,
+                onValueChange = { host = it.filterNot { c -> c.isWhitespace() } },
+                label = stringResource(R.string.field_host),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                autoFocus = true,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DuduTextField(
+                    value = username,
+                    onValueChange = { username = it.filterNot { c -> c.isWhitespace() } },
+                    label = stringResource(R.string.field_username),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    autoFocus = false,
+                )
+                DuduTextField(
+                    value = port,
+                    onValueChange = { value -> port = value.filter { it.isDigit() }.take(5) },
+                    label = stringResource(R.string.field_port),
+                    singleLine = true,
+                    modifier = Modifier.width(78.dp),
+                    autoFocus = false,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+            DuduTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = stringResource(R.string.field_password),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                autoFocus = false,
+                visualTransformation = PasswordVisualTransformation(),
+            )
         }
     }
 }
