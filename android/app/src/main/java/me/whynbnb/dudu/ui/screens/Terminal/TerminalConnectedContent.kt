@@ -66,6 +66,7 @@ import me.whynbnb.dudu.ui.terminal.TerminalAccessoryDispatcher
 import me.whynbnb.dudu.ui.terminal.TerminalCustomAction
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.terminal.TerminalInputView
+import me.whynbnb.dudu.ui.terminal.TerminalSpecialKey
 import me.whynbnb.dudu.ui.terminal.decodeCustomActionValue
 import me.whynbnb.dudu.ui.terminal.modifierStateForCustomAction
 import me.whynbnb.dudu.ui.theme.DuduColors
@@ -136,6 +137,7 @@ internal fun TerminalConnectedContent(
     val clipboardHistoryRepo = remember(context) { ClipboardHistoryRepository.getInstance(context) }
     val clipboardHistoryEnabled by settingsRepo.clipboardHistoryEnabled.collectAsStateWithLifecycle()
     val commandSnippets by settingsRepo.commandSnippets.collectAsStateWithLifecycle()
+    val promptHistory by settingsRepo.promptHistory.collectAsStateWithLifecycle()
     val agentAttention by vm.agentAttention.collectAsStateWithLifecycle()
     val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
     val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
@@ -641,6 +643,7 @@ internal fun TerminalConnectedContent(
                     onOpenSnippets = { ui.showSnippets = true },
                     onAttachFile = { attachFileLauncher.launch("*/*") },
                     onPasteImage = pasteClipboardImage,
+                    onOpenPromptComposer = { ui.showPromptComposer = true },
                     agentAttentionCount = agentAttention.size,
                     onOpenAgentInbox = { ui.showAgentInbox = true },
                     onOpenSearch = { ui.showSearch = true },
@@ -768,6 +771,22 @@ internal fun TerminalConnectedContent(
                 requestInputFocus()
             },
             onDismiss = { ui.showSnippets = false },
+        )
+    }
+    if (ui.showPromptComposer) {
+        PromptComposerOverlay(
+            history = promptHistory,
+            onInsert = { text, submit ->
+                settingsRepo.recordPromptHistory(text)
+                vm.onPasteText(text)
+                if (submit) {
+                    vm.onSpecialKeyInput(TerminalSpecialKey.Enter, 0)
+                }
+                ui.showPromptComposer = false
+                requestInputFocus()
+            },
+            onClearHistory = settingsRepo::clearPromptHistory,
+            onDismiss = { ui.showPromptComposer = false },
         )
     }
     if (ui.showAgentInbox) {

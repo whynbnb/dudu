@@ -24,6 +24,7 @@ internal class TerminalScreenUiState(initialFontSizeSp: Float) {
     var splitTabId by mutableStateOf<String?>(null)
     var showSnippets by mutableStateOf(false)
     var showAgentInbox by mutableStateOf(false)
+    var showPromptComposer by mutableStateOf(false)
 
     fun clearSelection() {
         selection = null

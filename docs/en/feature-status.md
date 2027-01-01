@@ -128,7 +128,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AGENT-03 | Actionable agent notifications (reply/approve/deny/Esc) | Partial | Notification can send Enter/Esc and open the tab; explicit reply/approve cards are not implemented |
 | AGENT-04 | Cross-host agent attention inbox | Implemented | Floating-toolbox inbox aggregates needs-you/error/done/working statuses and offers open/Enter/Esc actions |
 | AGENT-05 | Agent CLI detection from command line/title | Partial | Icon mapping exists; detection relies on programs reporting OSC 7501 |
-| AGENT-06 | Multiline prompt composer with history | Missing | |
+| AGENT-06 | Multiline prompt composer with history | Implemented | Floating-toolbox Prompt opens a multiline composer with insert/send and persisted recent history |
 | AGENT-07 | File attachment via SFTP with path insertion | Implemented | Floating-toolbox Attach picks a file, uploads to the current PWD, and inserts the quoted path |
 | AGENT-08 | Image/screenshot paste upload and path insertion | Implemented | Floating-toolbox Image uploads the clipboard image to PWD and inserts the quoted path |
 | AGENT-09 | Localhost port preview / in-app browser | Missing | Reuse existing port forwarding once wired |

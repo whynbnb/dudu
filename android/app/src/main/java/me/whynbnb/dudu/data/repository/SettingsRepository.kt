@@ -19,6 +19,7 @@ import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
 
 class SettingsRepository(context: Context) {
 
@@ -51,6 +52,9 @@ class SettingsRepository(context: Context) {
 
     private val _commandSnippets = MutableStateFlow(loadCommandSnippets())
     val commandSnippets: StateFlow<List<CommandSnippet>> = _commandSnippets.asStateFlow()
+
+    private val _promptHistory = MutableStateFlow(loadPromptHistory())
+    val promptHistory: StateFlow<List<String>> = _promptHistory.asStateFlow()
 
     private val _showCustomActionsFab = MutableStateFlow(prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true))
     val showCustomActionsFab: StateFlow<Boolean> = _showCustomActionsFab.asStateFlow()
@@ -210,6 +214,7 @@ class SettingsRepository(context: Context) {
         _accessoryLayoutIds.value = loadAccessoryLayoutIds()
         _terminalCustomKeyGroups.value = loadTerminalCustomKeyGroups()
         _commandSnippets.value = loadCommandSnippets()
+        _promptHistory.value = loadPromptHistory()
         _showCustomActionsFab.value = prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true)
         _floatingToolboxEnabled.value = prefs.getBoolean(KEY_FLOATING_TOOLBOX_ENABLED, true)
         _floatingControlsMode.value = prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true)
@@ -302,6 +307,39 @@ class SettingsRepository(context: Context) {
         val normalized = CommandSnippetStore.normalize(snippets)
         prefs.edit().putString(KEY_COMMAND_SNIPPETS, CommandSnippetStore.serialize(normalized)).apply()
         _commandSnippets.value = normalized
+    }
+
+    fun recordPromptHistory(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        val updated = (listOf(trimmed) + _promptHistory.value.filter { it != trimmed }).take(MAX_PROMPT_HISTORY)
+        savePromptHistory(updated)
+        _promptHistory.value = updated
+    }
+
+    fun clearPromptHistory() {
+        savePromptHistory(emptyList())
+        _promptHistory.value = emptyList()
+    }
+
+    private fun loadPromptHistory(): List<String> {
+        val stored = prefs.getString(KEY_PROMPT_HISTORY, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(stored)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optString(index).trim()
+                    if (item.isNotEmpty()) add(item)
+                }
+            }.take(MAX_PROMPT_HISTORY)
+        }
+            .getOrDefault(emptyList())
+    }
+
+    private fun savePromptHistory(items: List<String>) {
+        val array = JSONArray()
+        items.forEach { array.put(it) }
+        prefs.edit().putString(KEY_PROMPT_HISTORY, array.toString()).apply()
     }
 
     fun setTerminalCustomKeyGroups(groups: List<TerminalCustomKeyGroup>) {
@@ -595,6 +633,8 @@ class SettingsRepository(context: Context) {
         private const val KEY_APP_LOCK_DELAY_SECONDS = "app_lock_delay_seconds"
         private const val KEY_CLIPBOARD_AUTO_CLEAR_SECONDS = "clipboard_auto_clear_seconds"
         private const val KEY_COMMAND_SNIPPETS = "command_snippets"
+        private const val KEY_PROMPT_HISTORY = "prompt_history"
+        private const val MAX_PROMPT_HISTORY = 30
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"

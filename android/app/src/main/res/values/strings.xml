@@ -810,6 +810,14 @@
     <string name="terminal_toolbox_snippets">Snippets</string>
     <string name="terminal_toolbox_agent">Agents</string>
     <string name="terminal_toolbox_attach">Attach</string>
+    <string name="terminal_toolbox_prompt">Prompt</string>
+    <string name="prompt_composer_title">Prompt composer</string>
+    <string name="prompt_composer_label">Prompt</string>
+    <string name="prompt_composer_placeholder">Write a prompt or multi-line message…</string>
+    <string name="prompt_composer_insert">Insert</string>
+    <string name="prompt_composer_send">Send</string>
+    <string name="prompt_composer_history">Recent</string>
+    <string name="prompt_composer_clear_history">Clear</string>
     <string name="terminal_toolbox_paste_image">Image</string>
     <string name="terminal_attachment_uploaded">Uploaded to %1$s</string>
     <string name="terminal_attachment_failed">Attachment upload failed</string>

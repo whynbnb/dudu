@@ -114,6 +114,7 @@ internal fun TerminalFloatingToolbox(
     onOpenSnippets: () -> Unit = {},
     onAttachFile: () -> Unit = {},
     onPasteImage: () -> Unit = {},
+    onOpenPromptComposer: () -> Unit = {},
     agentAttentionCount: Int = 0,
     onOpenAgentInbox: () -> Unit = {},
     onOpenSearch: () -> Unit,
@@ -456,6 +457,14 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onPasteImage()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_prompt),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onOpenPromptComposer()
                             },
                         )
                         ToolboxChip(

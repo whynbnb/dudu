@@ -816,6 +816,7 @@ fun TerminalScreen(
 
     BackHandler(enabled = ui.showSnippets) { ui.showSnippets = false }
     BackHandler(enabled = ui.showAgentInbox) { ui.showAgentInbox = false }
+    BackHandler(enabled = ui.showPromptComposer) { ui.showPromptComposer = false }
     BackHandler(enabled = ui.showClipboardHistory) { ui.showClipboardHistory = false }
     BackHandler(enabled = ui.showGlobalTabManager) { ui.showGlobalTabManager = false }
 
