@@ -129,8 +129,8 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | AGENT-04 | Cross-host agent attention inbox | Implemented | Floating-toolbox inbox aggregates needs-you/error/done/working statuses and offers open/Enter/Esc actions |
 | AGENT-05 | Agent CLI detection from command line/title | Partial | Icon mapping exists; detection relies on programs reporting OSC 7501 |
 | AGENT-06 | Multiline prompt composer with history | Missing | |
-| AGENT-07 | File attachment via SFTP with path insertion | Missing | |
-| AGENT-08 | Image/screenshot paste upload and path insertion | Missing | |
+| AGENT-07 | File attachment via SFTP with path insertion | Implemented | Floating-toolbox Attach picks a file, uploads to the current PWD, and inserts the quoted path |
+| AGENT-08 | Image/screenshot paste upload and path insertion | Implemented | Floating-toolbox Image uploads the clipboard image to PWD and inserts the quoted path |
 | AGENT-09 | Localhost port preview / in-app browser | Missing | Reuse existing port forwarding once wired |
 | AGENT-10 | Git status and diff review panel | Missing | |
 | AGENT-11 | Agent launcher commands/buttons | Missing | |

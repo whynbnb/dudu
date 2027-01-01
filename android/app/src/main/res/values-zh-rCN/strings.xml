@@ -786,6 +786,11 @@
     </plurals>
     <string name="terminal_toolbox_snippets">片段</string>
     <string name="terminal_toolbox_agent">Agent</string>
+    <string name="terminal_toolbox_attach">附加文件</string>
+    <string name="terminal_toolbox_paste_image">图片</string>
+    <string name="terminal_attachment_uploaded">已上传到 %1$s</string>
+    <string name="terminal_attachment_failed">附件上传失败</string>
+    <string name="terminal_attachment_no_image">剪贴板中没有图片</string>
     <string name="agent_inbox_title">Agent 收件箱</string>
     <string name="agent_inbox_empty">暂无活跃的 Agent 或程序状态。</string>
     <string name="agent_inbox_open">打开</string>

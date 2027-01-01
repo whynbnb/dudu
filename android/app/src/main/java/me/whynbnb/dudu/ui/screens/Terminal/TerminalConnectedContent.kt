@@ -3,12 +3,15 @@ package me.whynbnb.dudu.ui.screens.Terminal
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -33,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +73,10 @@ import me.whynbnb.dudu.ui.theme.GhosttyTheme
 import me.whynbnb.dudu.ui.theme.toRgbIntArray
 import me.whynbnb.dudu.ui.theme.toTerminalPaletteBytes
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun TerminalConnectedContent(
@@ -118,6 +125,7 @@ internal fun TerminalConnectedContent(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val colors = DuduColors.current
+    val uiScope = rememberCoroutineScope()
     var modifierState by remember(oneShotModifiers) { mutableStateOf(ModifierState(oneShot = oneShotModifiers)) }
     val inputViewRef = remember { mutableStateOf<TerminalInputView?>(null) }
     var menuSize by remember { mutableStateOf(IntSize.Zero) }
@@ -237,6 +245,102 @@ internal fun TerminalConnectedContent(
     }
     val requestInputFocus: () -> Unit = {
         inputViewRef.value?.let { view -> view.showKeyboard(inputMethodManager) }
+    }
+
+    suspend fun uploadAttachmentAndInsertPath(bytes: ByteArray, fileName: String) {
+        val path =
+            runCatching { vm.uploadAttachmentToActiveTab(bytes, fileName) }.getOrNull()
+        if (path.isNullOrBlank()) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.terminal_attachment_failed),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        vm.onTextInput(vm.quotedRemotePath(path) + " ")
+        requestInputFocus()
+        Toast.makeText(
+            context,
+            context.getString(R.string.terminal_attachment_uploaded, path),
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    fun readUriBytes(uri: Uri): ByteArray? =
+        runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+            .getOrNull()
+
+    fun displayNameFor(uri: Uri): String {
+        val name =
+            runCatching {
+                context.contentResolver
+                    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }
+            }
+                .getOrNull()
+        return name?.takeIf { it.isNotBlank() } ?: "attachment_${System.currentTimeMillis()}"
+    }
+
+    val attachFileLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            uiScope.launch {
+                val bytes =
+                    withContext(Dispatchers.IO) { readUriBytes(uri) }
+                if (bytes == null || bytes.isEmpty()) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.terminal_attachment_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    uploadAttachmentAndInsertPath(bytes, displayNameFor(uri))
+                }
+            }
+        }
+
+    val pasteClipboardImage: () -> Unit = {
+        val clip =
+            runCatching { clipboard?.takeIf { it.hasPrimaryClip() }?.primaryClip }.getOrNull()
+        val item = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+        val uri = item?.uri
+        val mime =
+            clip?.description?.getMimeType(0)
+                ?: uri?.let { runCatching { context.contentResolver.getType(it) }.getOrNull() }
+                ?: "image/png"
+        if (uri == null || !mime.startsWith("image/")) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.terminal_attachment_no_image),
+                Toast.LENGTH_SHORT,
+            ).show()
+        } else {
+            uiScope.launch {
+                val bytes = withContext(Dispatchers.IO) { readUriBytes(uri) }
+                if (bytes == null || bytes.isEmpty()) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.terminal_attachment_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    val extension =
+                        when (mime.lowercase()) {
+                            "image/jpeg" -> "jpg"
+                            "image/webp" -> "webp"
+                            "image/gif" -> "gif"
+                            else -> "png"
+                        }
+                    uploadAttachmentAndInsertPath(
+                        bytes,
+                        "pasted_image_${System.currentTimeMillis()}.$extension",
+                    )
+                }
+            }
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -535,6 +639,8 @@ internal fun TerminalConnectedContent(
                     },
                     onOpenClipboard = { ui.showClipboardHistory = true },
                     onOpenSnippets = { ui.showSnippets = true },
+                    onAttachFile = { attachFileLauncher.launch("*/*") },
+                    onPasteImage = pasteClipboardImage,
                     agentAttentionCount = agentAttention.size,
                     onOpenAgentInbox = { ui.showAgentInbox = true },
                     onOpenSearch = { ui.showSearch = true },

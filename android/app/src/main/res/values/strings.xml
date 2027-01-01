@@ -809,6 +809,11 @@
     </plurals>
     <string name="terminal_toolbox_snippets">Snippets</string>
     <string name="terminal_toolbox_agent">Agents</string>
+    <string name="terminal_toolbox_attach">Attach</string>
+    <string name="terminal_toolbox_paste_image">Image</string>
+    <string name="terminal_attachment_uploaded">Uploaded to %1$s</string>
+    <string name="terminal_attachment_failed">Attachment upload failed</string>
+    <string name="terminal_attachment_no_image">Clipboard has no image</string>
     <string name="agent_inbox_title">Agent inbox</string>
     <string name="agent_inbox_empty">No active agent or program status yet.</string>
     <string name="agent_inbox_open">Open</string>

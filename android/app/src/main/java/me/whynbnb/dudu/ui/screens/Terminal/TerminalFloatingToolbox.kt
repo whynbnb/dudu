@@ -112,6 +112,8 @@ internal fun TerminalFloatingToolbox(
     onToggleFiles: () -> Unit,
     onOpenClipboard: () -> Unit,
     onOpenSnippets: () -> Unit = {},
+    onAttachFile: () -> Unit = {},
+    onPasteImage: () -> Unit = {},
     agentAttentionCount: Int = 0,
     onOpenAgentInbox: () -> Unit = {},
     onOpenSearch: () -> Unit,
@@ -438,6 +440,22 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenSnippets()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_attach),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onAttachFile()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_paste_image),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onPasteImage()
                             },
                         )
                         ToolboxChip(
