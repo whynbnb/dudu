@@ -656,6 +656,8 @@
     <string name="port_forward_type_dynamic">Dynamic</string>
     <string name="port_forward_dynamic_hint">SOCKS5 proxy on localhost:%1$s; apps can reach hosts through the server.</string>
     <string name="settings_import_header">Import</string>
+    <string name="settings_import_host_file_title">CSV / PuTTY sessions</string>
+    <string name="settings_import_host_file_hint">Import a CSV with name,host,port,user columns or a PuTTY sessions .reg export</string>
     <string name="settings_import_ssh_config_title">OpenSSH config</string>
     <string name="settings_import_ssh_config_hint">Import host entries from an ssh_config file</string>
     <string name="settings_import_ssh_config_done">Imported %1$d hosts, skipped %2$d duplicates</string>

@@ -191,7 +191,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | HOST-20 | Share target to session | Implemented | Shared text is inserted into the active terminal; shared files upload over SFTP |
 | HOST-21 | Home-screen widgets / Quick Settings tile | Implemented | Home-screen quick-launch widget and Quick Settings tile open the app |
 | HOST-22 | Per-network host rules | Missing | |
-| HOST-23 | CSV/PuTTY/session-file host import | Missing | |
+| HOST-23 | CSV/PuTTY/session-file host import | Implemented | Imports CSV host lists (with or without headers) and PuTTY sessions `.reg` exports through the host-import planner |
 | HOST-24 | Host search and filtering | Implemented | |
 
 ## Networking and forwarding

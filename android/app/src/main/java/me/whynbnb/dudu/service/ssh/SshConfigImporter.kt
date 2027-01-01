@@ -10,6 +10,7 @@ data class ImportedSshHost(
     val username: String = "",
     val proxyJump: String = "",
     val portForwards: List<PortForward> = emptyList(),
+    val groupName: String = "",
 )
 
 /** Parses Host blocks from an OpenSSH client config file. */

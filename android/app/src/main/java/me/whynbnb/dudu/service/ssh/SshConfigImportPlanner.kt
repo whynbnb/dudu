@@ -99,6 +99,7 @@ class SshConfigImportPlanner(
                 transport = Transport.SSH,
                 jumpHostId = jumpId,
                 portForwards = item.portForwards,
+                groupName = item.groupName.trim(),
             )
         val id = hostRepository.upsert(profile)
         byName[key] = profile.copy(id = id)
