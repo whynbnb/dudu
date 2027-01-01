@@ -157,6 +157,9 @@ class TerminalSessionEngine(
     private var reconnectJob: Job? = null
     private var remoteResizeJob: Job? = null
     private var disconnectRequested = false
+    private var remoteSessionReady = false
+    private var canvasGeometryKnown = false
+    private var lastCanvasResizeAtMs = 0L
 
 
     private val nativeVersion =
@@ -446,11 +449,10 @@ class TerminalSessionEngine(
                 cellHeight = newCellHeight
                 screenWidth = newScreenWidth
                 screenHeight = newScreenHeight
+                canvasGeometryKnown = true
+                lastCanvasResizeAtMs = SystemClock.elapsedRealtime()
                 if (handle != 0L) {
                     bridge.nativeResize(handle, cols, rows, cellWidth, cellHeight)
-                    // Flush pty output from the resize (e.g. the DEC 2048 in-band
-                    // size report) so Textual-based TUIs detect the resize.
-                    flushPtyWrites(fromRemoteOutput = true)
                     bridge.nativeSetMouseEncodingSize(
                         handle,
                         screenWidth,
@@ -462,12 +464,37 @@ class TerminalSessionEngine(
                         0,
                         0,
                     )
-                    scheduleRemoteResize()
+                    if (remoteSessionReady) {
+                        // Flush pty output from the resize (e.g. the DEC 2048 in-band
+                        // size report) so Textual-based TUIs detect the resize.
+                        flushPtyWrites(fromRemoteOutput = true)
+                        scheduleRemoteResize()
+                    }
                     requestSnapshot(force = true)
                 }
             } catch (e: Exception) {
                 handleResizeFailure(e)
             }
+        }
+    }
+
+    /**
+     * The first remote pty is opened with the terminal grid, so wait for the on-screen
+     * canvas to report its real size (including any IME animation) before opening the
+     * shell. Otherwise the shell starts at the 80x24 default and a later SIGWINCH makes
+     * readline redraw the prompt, which looks like a duplicated prompt on first connect.
+     * Connection setup runs before this wait where possible, so auth latency hides it.
+     */
+    private suspend fun awaitInitialCanvasGeometry() {
+        if (!isActive) return
+        val deadline = SystemClock.elapsedRealtime() + INITIAL_GEOMETRY_TIMEOUT_MS
+        while (true) {
+            val now = SystemClock.elapsedRealtime()
+            if (canvasGeometryKnown && now - lastCanvasResizeAtMs >= INITIAL_GEOMETRY_SETTLE_MS) {
+                return
+            }
+            if (now >= deadline) return
+            delay(16L)
         }
     }
 
@@ -671,6 +698,7 @@ class TerminalSessionEngine(
         // A pending resize would hit the closed connection and report an error.
         remoteResizeJob?.cancel()
         remoteResizeJob = null
+        remoteSessionReady = false
         lastConnectionParams = null
         cancelHostKeyPrompt()
         scope.launch(dispatcher) {
@@ -1039,6 +1067,9 @@ class TerminalSessionEngine(
     }
 
     private suspend fun establishConnection(params: ConnectionParams, username: String) {
+        remoteResizeJob?.cancel()
+        remoteResizeJob = null
+        remoteSessionReady = false
         if (handle != 0L) {
             bridge.nativeDestroy(handle)
             handle = 0L
@@ -1051,6 +1082,11 @@ class TerminalSessionEngine(
         programStatus.clear()
         _state.value = _state.value.copy(programStatus = null)
         applyTerminalOptions()
+        // Give the UI a blank grid to measure before the remote pty is created. Keep
+        // an existing snapshot during reconnects so the last screen stays visible.
+        if (_state.value.snapshot == null) {
+            requestSnapshot(force = true)
+        }
 
         when (params.transport) {
             Transport.Mosh -> establishMoshConnection(params, username)
@@ -1058,12 +1094,14 @@ class TerminalSessionEngine(
             Transport.Plugin -> establishPluginConnection(params)
             else -> establishSshConnection(params, username)
         }
+        remoteSessionReady = true
     }
 
     private suspend fun establishPluginConnection(params: ConnectionParams) {
         val provider =
             transports[params.transportId]
                 ?: throw IllegalStateException("The '${params.transportId}' transport plugin isn't available")
+        awaitInitialCanvasGeometry()
         val pinned = pinnedTarget
         val target = if (pinned != null) pinned.value else params.transportTarget
         val connection =
@@ -1089,11 +1127,12 @@ class TerminalSessionEngine(
             heightPx = if (screenHeight > 0) rows * cellHeight else 0,
         )
 
-    private fun establishLocalShellConnection() {
+    private suspend fun establishLocalShellConnection() {
+        awaitInitialCanvasGeometry()
         localShellService.start(cols, rows, screenWidth, screenHeight)
     }
 
-    private fun establishSshConnection(params: ConnectionParams, username: String) {
+    private suspend fun establishSshConnection(params: ConnectionParams, username: String) {
         check(nativeSsh.isAvailable()) { "Native SSH unavailable" }
         nativeSsh.connect(
             host = params.host,
@@ -1106,6 +1145,7 @@ class TerminalSessionEngine(
             keyPassphrase = params.keyPassphrase,
             jumpHost = params.jumpHost,
         )
+        awaitInitialCanvasGeometry()
         val startupCommand = multiplexerStartupCommand(params)?.trim().orEmpty()
         if (startupCommand.isEmpty()) {
             nativeSsh.openShell(cols, rows, ptyWidthPx(), ptyHeightPx())
@@ -1203,6 +1243,7 @@ class TerminalSessionEngine(
                         if (!moshService.start()) {
                             throw IllegalStateException("Failed to start mosh client")
                         }
+                        awaitInitialCanvasGeometry()
                         Log.d("TerminalSession", "MOSH: mosh client started, resizing $cols x $rows")
                         moshService.resize(cols, rows)
                         return true
@@ -1505,6 +1546,8 @@ class TerminalSessionEngine(
         // Longer than the gap between keyboard animation frames, short enough that the
         // remote program reflows promptly once the keyboard has settled.
         private const val REMOTE_RESIZE_SETTLE_MS = 150L
+        private const val INITIAL_GEOMETRY_TIMEOUT_MS = 600L
+        private const val INITIAL_GEOMETRY_SETTLE_MS = 80L
         // Idle thresholds and the poll delay for each tier.
         private const val ACTIVE_WINDOW_MS = 50L
         private const val NEAR_IDLE_WINDOW_MS = 500L
