@@ -10,8 +10,7 @@ import androidx.compose.ui.res.stringResource
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
-import me.whynbnb.dudu.model.HostProfile
-import me.whynbnb.dudu.model.Transport
+import me.whynbnb.dudu.service.ssh.SshConfigImportPlanner
 import me.whynbnb.dudu.service.ssh.SshConfigImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,27 +35,12 @@ internal fun SshConfigImportSection() {
                             if (parsed.isEmpty()) return@runCatching 0 to 0
                             val hostRepository =
                                 HostRepository(AppDatabase.getInstance(context).hostProfileDao())
-                            val existingNames =
-                                hostRepository.getAll().mapTo(HashSet()) { it.name.lowercase() }
-                            var imported = 0
-                            var skipped = 0
-                            for (item in parsed) {
-                                if (item.name.lowercase() in existingNames) {
-                                    skipped++
-                                    continue
-                                }
-                                hostRepository.upsert(
-                                    HostProfile(
-                                        name = item.name,
-                                        host = item.host,
-                                        port = item.port,
-                                        username = item.username.ifBlank { "root" },
-                                        transport = Transport.SSH,
-                                    ),
+                            SshConfigImportPlanner(
+                                    hostRepository = hostRepository,
+                                    parsed = parsed,
+                                    existing = hostRepository.getAll(),
                                 )
-                                imported++
-                            }
-                            imported to skipped
+                                .run()
                         }
                     }
                 val (imported, skipped) = result.getOrDefault(0 to 0)

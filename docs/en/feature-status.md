@@ -26,8 +26,8 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | CON-11 | Telnet / raw TCP transport | Missing | |
 | CON-12 | USB/Bluetooth serial console | Missing | |
 | CON-13 | SSH connection sharing / channel reuse | Missing | Each tab owns its own session |
-| CON-14 | OpenSSH config import | Partial | Host, HostName, User, Port only |
-| CON-15 | ProxyJump / ProxyCommand / Include import | Missing | |
+| CON-14 | OpenSSH config import | Partial | Host, HostName, User, Port, ProxyJump and port forwarding; no Include/Match/IdentityFile/ProxyCommand |
+| CON-15 | ProxyJump / ProxyCommand / Include import | Partial | ProxyJump chains and direct user@host:port jumps are linked; ProxyCommand/Include are not supported |
 | CON-16 | Headscale / custom tailnet control plane | Partial | Tailscale login/status is built in; custom control URL is not exposed |
 | CON-17 | Eternal Terminal / server-side session helper | Missing | |
 | CON-18 | Local network host discovery | Missing | |

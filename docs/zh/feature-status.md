@@ -26,8 +26,8 @@
 | CON-11 | Telnet / 原始 TCP 传输 | 未实现 | |
 | CON-12 | USB/蓝牙串口控制台 | 未实现 | |
 | CON-13 | SSH 连接共享 / 通道复用 | 未实现 | 每个标签独立会话 |
-| CON-14 | OpenSSH 配置导入 | 部分实现 | 仅支持 Host、HostName、User、Port |
-| CON-15 | ProxyJump / ProxyCommand / Include 导入 | 未实现 | |
+| CON-14 | OpenSSH 配置导入 | 部分实现 | 支持 Host、HostName、User、Port、ProxyJump 与端口转发；不支持 Include/Match/IdentityFile/ProxyCommand |
+| CON-15 | ProxyJump / ProxyCommand / Include 导入 | 部分实现 | 支持 ProxyJump 链与 user@host:port 跳板；不支持 ProxyCommand/Include |
 | CON-16 | Headscale / 自定义 tailnet 控制平面 | 部分实现 | 已内置 Tailscale 登录与状态，未暴露自定义控制地址 |
 | CON-17 | Eternal Terminal / 服务端会话保活助手 | 未实现 | |
 | CON-18 | 本地网络主机发现 | 未实现 | |
