@@ -981,6 +981,15 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         withContext(Dispatchers.Main) { refreshFileBrowser() }
     }
 
+    suspend fun createFile(tabId: String, name: String) {
+        val current = _fileBrowserStateByTab.value[tabId]?.currentPath.orEmpty().trimEnd('/')
+        val base = if (current.isEmpty()) "/" else current
+        val target = if (base == "/") "/$name" else "$base/$name"
+        sessionRepository.sftpOpenWrite(tabId, target)
+        sessionRepository.sftpCloseWrite(tabId)
+        withContext(Dispatchers.Main) { refreshFileBrowser() }
+    }
+
     suspend fun chmodFile(tabId: String, entry: FileBrowserEntry, mode: Int) {
         sessionRepository.sftpChmod(tabId, entry.path, mode)
         withContext(Dispatchers.Main) { refreshFileBrowser() }

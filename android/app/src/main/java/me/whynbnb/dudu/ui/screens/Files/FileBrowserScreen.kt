@@ -66,6 +66,7 @@ fun FileBrowserScreen(
     onRenameFile: (FileBrowserEntry) -> Unit = {},
     onEditFile: (FileBrowserEntry) -> Unit = {},
     onNewFolder: () -> Unit = {},
+    onNewFile: () -> Unit = {},
     onChmodFile: (FileBrowserEntry) -> Unit = {},
     onDeleteEntries: (List<FileBrowserEntry>) -> Unit = {},
     onCopyEntries: (List<FileBrowserEntry>, String) -> Unit = { _, _ -> },
@@ -623,6 +624,19 @@ fun FileBrowserScreen(
                     contentDescription = stringResource(R.string.files_new_folder),
                 ) {
                     DuduText("+", style = typography.label, color = colors.textSecondary)
+                }
+                DuduButton(
+                    onClick = onNewFile,
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    contentDescription = stringResource(R.string.files_new_file),
+                ) {
+                    DuduText(
+                        stringResource(R.string.files_new_file_short),
+                        style = typography.labelSmall,
+                        color = colors.textSecondary,
+                    )
                 }
                 DuduButton(
                     onClick = onImportFile,

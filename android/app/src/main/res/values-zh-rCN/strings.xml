@@ -694,4 +694,10 @@
     <string name="settings_reconnect_attempts_hint">自动重连放弃前的最大尝试次数</string>
     <string name="quick_connect_use_key">已存密钥</string>
     <string name="quick_connect_choose_key">选择密钥</string>
+    <string name="files_new_file">新建文件</string>
+    <string name="files_new_file_short">+文件</string>
+    <string name="files_new_file_title">新建文件</string>
+    <string name="files_file_name_label">文件名</string>
+    <string name="files_new_file_created">已创建 %1$s</string>
+    <string name="files_new_file_failed">无法创建文件：%1$s</string>
 </resources>

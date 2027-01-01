@@ -82,6 +82,7 @@ internal class TerminalFileTransfers(
     private var transferJob: Job? = null
     private var pendingRename by mutableStateOf<FileBrowserEntry?>(null)
     private var pendingNewFolder by mutableStateOf(false)
+    private var pendingNewFile by mutableStateOf(false)
     private var pendingEdit by mutableStateOf<PendingFileEdit?>(null)
     private var pendingChmod by mutableStateOf<FileBrowserEntry?>(null)
     private var importLauncher: (() -> Unit)? = null
@@ -95,6 +96,9 @@ internal class TerminalFileTransfers(
 
     val isNewFolderPending: Boolean
         get() = pendingNewFolder
+
+    val isNewFilePending: Boolean
+        get() = pendingNewFile
 
     val pendingFileEdit: PendingFileEdit?
         get() = pendingEdit
@@ -613,6 +617,41 @@ internal class TerminalFileTransfers(
         pendingNewFolder = false
     }
 
+    fun requestNewFile() {
+        pendingNewFile = true
+    }
+
+    fun dismissNewFile() {
+        pendingNewFile = false
+    }
+
+    fun createFile(tabId: String, name: String) {
+        pendingNewFile = false
+        scope.launch(Dispatchers.IO) {
+            runCatching { vm.createFile(tabId, name) }
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_new_file_created, name),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_new_file_failed, it.message.orEmpty()),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
     fun createFolder(tabId: String, name: String) {
         pendingNewFolder = false
         scope.launch(Dispatchers.IO) {
@@ -838,6 +877,7 @@ internal fun TerminalFilesPane(
             transfers.requestEdit(tabId, entry)
         },
         onNewFolder = { transfers.requestNewFolder() },
+        onNewFile = { transfers.requestNewFile() },
         onChmodFile = { entry -> transfers.requestChmod(entry) },
         modifier = modifier,
     )
@@ -886,6 +926,23 @@ internal fun TerminalFilesPane(
                 }
             },
             onDismiss = transfers::dismissRename,
+        )
+    }
+    if (transfers.isNewFilePending) {
+        FileNameDialog(
+            title = stringResource(R.string.files_new_file_title),
+            label = stringResource(R.string.files_file_name_label),
+            initialName = "",
+            confirmLabel = stringResource(R.string.action_add),
+            onConfirm = { name ->
+                val tabId = activeTabId
+                if (tabId == null) {
+                    transfers.dismissNewFile()
+                } else {
+                    transfers.createFile(tabId, name)
+                }
+            },
+            onDismiss = transfers::dismissNewFile,
         )
     }
     if (transfers.isNewFolderPending) {
