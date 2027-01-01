@@ -435,12 +435,21 @@ class AddServerViewModel(
     }
 
     private suspend fun resolveJumpHost(jumpHostId: Long?): SshJumpHost? {
-        val id = jumpHostId ?: return null
-        val jump =
-            hostRepository.getById(id)
-                ?: throw IllegalStateException("Jump host no longer exists")
-        val key = jump.keyId?.let { sshKeyRepository.getById(it) }
-        return SshJumpHost.fromHostProfile(jump, key)
+        var nextId = jumpHostId ?: return null
+        val chain = mutableListOf<HostProfile>()
+        val visited = mutableSetOf<Long>()
+        while (visited.add(nextId) && chain.size < 8) {
+            val jump = hostRepository.getById(nextId) ?: break
+            chain.add(jump)
+            nextId = jump.jumpHostId ?: break
+        }
+        if (chain.isEmpty()) throw IllegalStateException("Jump host no longer exists")
+        var host: SshJumpHost? = null
+        for (profile in chain.asReversed()) {
+            val key = profile.keyId?.let { sshKeyRepository.getById(it) }
+            host = SshJumpHost.fromHostProfile(profile, key, host)
+        }
+        return host
     }
 
     private fun savePluginHost(current: AddServerForm, onComplete: (Long) -> Unit) {

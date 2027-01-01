@@ -190,10 +190,21 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
     }
 
     private suspend fun resolveJumpHost(host: HostProfile): SshJumpHost? {
-        val jumpHostId = host.jumpHostId?.takeIf { it != host.id } ?: return null
-        val jump = hostRepository.getById(jumpHostId) ?: return null
-        val key = jump.keyId?.let { sshKeyRepository.getById(it) }
-        return SshJumpHost.fromHostProfile(jump, key)
+        val chain = mutableListOf<HostProfile>()
+        val visited = mutableSetOf(host.id)
+        var nextId = host.jumpHostId
+        while (nextId != null && visited.add(nextId) && chain.size < 8) {
+            val jump = hostRepository.getById(nextId) ?: break
+            chain.add(jump)
+            nextId = jump.jumpHostId
+        }
+        if (chain.isEmpty()) return null
+        var resolved: SshJumpHost? = null
+        for (profile in chain.asReversed()) {
+            val key = profile.keyId?.let { sshKeyRepository.getById(it) }
+            resolved = SshJumpHost.fromHostProfile(profile, key, resolved)
+        }
+        return resolved
     }
 
     fun duplicateActiveTab(): TabSession? {

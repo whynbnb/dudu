@@ -38,4 +38,20 @@ data class HostProfile(
 )
 
 fun HostProfile.canServeAsJumpHostFor(hostId: Long?): Boolean =
-    id != hostId && transport != Transport.LocalShell && transport != Transport.Plugin && jumpHostId == null
+    id != hostId && transport != Transport.LocalShell && transport != Transport.Plugin
+
+/** True when selecting this host as a jump host would create a cycle back to [targetId]. */
+fun HostProfile.wouldCycleAsJumpHostFor(
+    targetId: Long?,
+    allHosts: List<HostProfile>,
+): Boolean {
+    if (targetId == null) return false
+    val byId = allHosts.associateBy { it.id }
+    var next = jumpHostId
+    val seen = mutableSetOf<Long>()
+    while (next != null && seen.add(next)) {
+        if (next == targetId) return true
+        next = byId[next]?.jumpHostId
+    }
+    return false
+}

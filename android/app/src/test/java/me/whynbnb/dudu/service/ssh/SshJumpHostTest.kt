@@ -5,6 +5,7 @@ import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.model.canServeAsJumpHostFor
+import me.whynbnb.dudu.model.wouldCycleAsJumpHostFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,13 +33,23 @@ class SshJumpHostTest {
     }
 
     @Test
-    fun jumpHostEligibilityExcludesSelfLocalShellAndChainedHosts() {
+    fun jumpHostEligibilityExcludesSelfLocalShellAndPluginButAllowsChains() {
         assertTrue(profile().canServeAsJumpHostFor(hostId = 9L))
         assertTrue(profile().canServeAsJumpHostFor(hostId = null))
         assertFalse(profile().canServeAsJumpHostFor(hostId = 1L))
         assertFalse(profile(transport = Transport.LocalShell).canServeAsJumpHostFor(hostId = 9L))
         assertFalse(profile(transport = Transport.Plugin).canServeAsJumpHostFor(hostId = 9L))
-        assertFalse(profile().copy(jumpHostId = 5L).canServeAsJumpHostFor(hostId = 9L))
+        assertTrue(profile().copy(jumpHostId = 5L).canServeAsJumpHostFor(hostId = 9L))
+    }
+
+    @Test
+    fun `cycle detection rejects chains back to the target`() {
+        val target = profile().copy(id = 1L, jumpHostId = null)
+        val middle = profile().copy(id = 2L, jumpHostId = 3L)
+        val end = profile().copy(id = 3L, jumpHostId = 1L)
+        val all = listOf(target, middle, end)
+        assertTrue(middle.wouldCycleAsJumpHostFor(1L, all))
+        assertFalse(end.wouldCycleAsJumpHostFor(4L, all))
     }
 
     private fun fromProfile(profile: HostProfile, key: SshKey?): SshJumpHost =

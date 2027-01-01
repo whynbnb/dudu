@@ -149,10 +149,26 @@ class NativeSshService(
     }
 
     private fun connectJumpHost(jumpHost: SshJumpHost): Long {
+        val parentHandle = jumpHost.parent?.let { connectJumpHost(it) } ?: 0L
         val jumpHandle = bridge.nativeCreateSession()
-        check(jumpHandle != 0L) { "Failed to create native SSH session for jump host" }
+        if (jumpHandle == 0L) {
+            destroyHandle(parentHandle)
+            throw IllegalStateException("Failed to create native SSH session for jump host")
+        }
         try {
-            if (!openConnection(jumpHandle, jumpHost.host, jumpHost.port, jumpHost.username, false)) {
+            val connected =
+                if (parentHandle != 0L) {
+                    bridge.nativeConnectViaJump(
+                        jumpHandle,
+                        parentHandle,
+                        jumpHost.host,
+                        jumpHost.port,
+                        jumpHost.username,
+                    )
+                } else {
+                    openConnection(jumpHandle, jumpHost.host, jumpHost.port, jumpHost.username, false)
+                }
+            if (!connected) {
                 throw IllegalStateException(
                     "Jump host: " + (bridge.nativeGetLastError(jumpHandle) ?: "connect failed")
                 )

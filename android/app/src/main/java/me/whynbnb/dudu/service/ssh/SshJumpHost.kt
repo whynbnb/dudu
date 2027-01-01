@@ -13,9 +13,14 @@ data class SshJumpHost(
     val publicKeyOpenSsh: String = "",
     val privateKeyPem: String = "",
     val keyPassphrase: String = "",
+    val parent: SshJumpHost? = null,
 ) {
     companion object {
-        fun fromHostProfile(profile: HostProfile, key: SshKey?): SshJumpHost = SshJumpHost(
+        fun fromHostProfile(
+            profile: HostProfile,
+            key: SshKey?,
+            parent: SshJumpHost? = null,
+        ): SshJumpHost = SshJumpHost(
             host = profile.host,
             port = profile.port,
             username = profile.username,
@@ -24,6 +29,7 @@ data class SshJumpHost(
             publicKeyOpenSsh = key?.publicKeyOpenSsh.orEmpty(),
             privateKeyPem = key?.privateKeyPem.orEmpty(),
             keyPassphrase = profile.keyPassphrase,
+            parent = parent,
         )
     }
 }

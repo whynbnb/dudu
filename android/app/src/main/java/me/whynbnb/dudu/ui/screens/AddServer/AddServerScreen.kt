@@ -45,6 +45,7 @@ import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.canServeAsJumpHostFor
+import me.whynbnb.dudu.model.wouldCycleAsJumpHostFor
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.plugin.api.MultiplexerProvider
 import me.whynbnb.dudu.plugin.api.TransportProvider
@@ -381,7 +382,9 @@ fun AddServerScreen(
                     selectedId = form.jumpHostId,
                     candidates =
                         jumpHostCandidates.filter {
-                            it.canServeAsJumpHostFor(form.id) || it.id == form.jumpHostId
+                            (it.canServeAsJumpHostFor(form.id) &&
+                                !it.wouldCycleAsJumpHostFor(form.id, jumpHostCandidates)) ||
+                                it.id == form.jumpHostId
                         },
                     onSelect = vm::updateJumpHost,
                     onAddJumpServer = onAddJumpServer,
