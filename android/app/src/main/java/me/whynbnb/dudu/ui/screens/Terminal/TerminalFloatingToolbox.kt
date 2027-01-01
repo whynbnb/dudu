@@ -92,86 +92,76 @@ internal data class FloatingTabItem(val id: String, val label: String)
  * of the available drag range, which keeps it reachable across rotations and
  * screen size changes.
  */
+
+internal data class TerminalToolboxActions(
+    val tabItems: List<FloatingTabItem>,
+    val activeTabId: String?,
+    val tabStripVisible: Boolean,
+    val showTabStripToggle: Boolean,
+    val onSetTabStripHidden: (Boolean) -> Unit,
+    val onSelectTab: (String) -> Unit,
+    val selectedTab: ConnectionTab,
+    val accessoryBarHidden: Boolean,
+    val floatingControlsMode: Boolean,
+    val onOpenTabs: () -> Unit,
+    val onNewSession: () -> Unit,
+    val onToggleFiles: () -> Unit,
+    val onOpenClipboard: () -> Unit,
+    val onOpenSnippets: () -> Unit = {},
+    val onAttachFile: () -> Unit = {},
+    val onPasteImage: () -> Unit = {},
+    val onOpenPromptComposer: () -> Unit = {},
+    val onOpenQuickSelect: () -> Unit = {},
+    val onOpenGitReview: () -> Unit = {},
+    val broadcastEnabled: Boolean = false,
+    val onToggleBroadcast: () -> Unit = {},
+    val agentAttentionCount: Int = 0,
+    val onOpenAgentInbox: () -> Unit = {},
+    val onOpenSearch: () -> Unit,
+    val onRefreshTerminal: () -> Unit = {},
+    val transcriptActive: Boolean,
+    val onToggleTranscript: () -> Unit,
+    val onSetAccessoryBarHidden: (Boolean) -> Unit,
+    val onSetFloatingControlsMode: (Boolean) -> Unit,
+    val onOpenSettings: () -> Unit,
+    val customKeyGroups: List<TerminalCustomKeyGroup>,
+    val showCustomActions: Boolean,
+    val onActionClick: (TerminalCustomAction) -> Unit,
+    val filteredActions: List<TerminalCustomAction>?,
+    val onClearFilter: () -> Unit,
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TerminalFloatingToolbox(
+    actions: TerminalToolboxActions,
     savedX: Float,
     savedY: Float,
     onPositionChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
-    tabItems: List<FloatingTabItem>,
-    activeTabId: String?,
-    tabStripVisible: Boolean,
-    showTabStripToggle: Boolean,
-    onSetTabStripHidden: (Boolean) -> Unit,
-    onSelectTab: (String) -> Unit,
-    selectedTab: ConnectionTab,
-    accessoryBarHidden: Boolean,
-    floatingControlsMode: Boolean,
-    onOpenTabs: () -> Unit,
-    onNewSession: () -> Unit,
-    onToggleFiles: () -> Unit,
-    onOpenClipboard: () -> Unit,
-    onOpenSnippets: () -> Unit = {},
-    onAttachFile: () -> Unit = {},
-    onPasteImage: () -> Unit = {},
-    onOpenPromptComposer: () -> Unit = {},
-    onOpenQuickSelect: () -> Unit = {},
-    onOpenGitReview: () -> Unit = {},
-    broadcastEnabled: Boolean = false,
-    onToggleBroadcast: () -> Unit = {},
-    agentAttentionCount: Int = 0,
-    onOpenAgentInbox: () -> Unit = {},
-    onOpenSearch: () -> Unit,
-    onRefreshTerminal: () -> Unit = {},
-    transcriptActive: Boolean,
-    onToggleTranscript: () -> Unit,
-    onSetAccessoryBarHidden: (Boolean) -> Unit,
-    onSetFloatingControlsMode: (Boolean) -> Unit,
-    onOpenSettings: () -> Unit,
-    customKeyGroups: List<TerminalCustomKeyGroup>,
-    showCustomActions: Boolean,
-    onActionClick: (TerminalCustomAction) -> Unit,
-    filteredActions: List<TerminalCustomAction>?,
-    onClearFilter: () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val keyDescription = stringResource(R.string.terminal_toolbox_open)
+    val filteredActions = actions.filteredActions
+    val onClearFilter = actions.onClearFilter
 
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var panelSize by remember { mutableStateOf(IntSize.Zero) }
     var positionX by remember { mutableFloatStateOf(savedX.coerceIn(0f, 1f)) }
     var positionY by remember { mutableFloatStateOf(savedY.coerceIn(0f, 1f)) }
     var expanded by remember { mutableStateOf(filteredActions != null) }
-    var selectedGroupKey by remember { mutableStateOf<String?>(null) }
-    var tabListExpanded by remember { mutableStateOf(false) }
-    var showMoreActions by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
 
     val currentOnPositionChange by rememberUpdatedState(onPositionChange)
     val currentOnClearFilter by rememberUpdatedState(onClearFilter)
-    val selectedGroup =
-        remember(selectedGroupKey, customKeyGroups) {
-            customKeyGroups.firstOrNull { it.keyLabel == selectedGroupKey }
-        }
 
     LaunchedEffect(filteredActions) {
         if (filteredActions != null) {
             expanded = true
-            selectedGroupKey = null
-            tabListExpanded = false
-            showMoreActions = true
-        }
-    }
-
-    LaunchedEffect(expanded) {
-        if (!expanded) {
-            tabListExpanded = false
-            showMoreActions = false
         }
     }
 
@@ -244,7 +234,6 @@ internal fun TerminalFloatingToolbox(
                     .pointerInput(Unit) {
                         detectTapGestures {
                             expanded = false
-                            selectedGroupKey = null
                             currentOnClearFilter()
                         }
                     },
@@ -294,11 +283,169 @@ internal fun TerminalFloatingToolbox(
                     )
                     .padding(8.dp),
             ) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                ToolboxPanelContent(
+                    actions = actions,
+                    onClose = {
+                        expanded = false
+                        currentOnClearFilter()
+                    },
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(keyX.roundToInt(), keyY.roundToInt()) }
+                .size(FloatingKeySize)
+                .graphicsLayer {
+                    scaleX = keyScale
+                    scaleY = keyScale
+                    alpha = keyAlpha
+                }
+                .clip(CircleShape)
+                .background(keyBackground, CircleShape)
+                .border(1.dp, keyBorder, CircleShape)
+                .semantics {
+                    contentDescription = keyDescription
+                    role = Role.Button
+                    onClick(label = keyDescription) {
+                        expanded = !expanded
+                        if (!expanded) {
+                            currentOnClearFilter()
+                        }
+                        true
+                    }
+                }
+                .pointerInput(maxX, maxY) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        pressed = true
+                        var didDrag = false
+                        var total = Offset.Zero
+                        val slop = viewConfiguration.touchSlop
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change =
+                                    event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    if (!didDrag) {
+                                        expanded = !expanded
+                                        if (!expanded) {
+                                            currentOnClearFilter()
+                                        }
+                                    } else {
+                                        currentOnPositionChange(positionX, positionY)
+                                    }
+                                    break
+                                }
+                                val delta = change.positionChange()
+                                total += delta
+                                if (!didDrag && total.getDistance() > slop) {
+                                    didDrag = true
+                                    isDragging = true
+                                    pressed = false
+                                    expanded = false
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                if (didDrag) {
+                                    change.consume()
+                                    if (maxX > 0f) {
+                                        positionX =
+                                            ((positionX * maxX + delta.x) / maxX).coerceIn(0f, 1f)
+                                    }
+                                    if (maxY > 0f) {
+                                        positionY =
+                                            ((positionY * maxY + delta.y) / maxY).coerceIn(0f, 1f)
+                                    }
+                                }
+                            }
+                        } finally {
+                            pressed = false
+                            isDragging = false
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(
+                targetState = expanded,
+                animationSpec = tween(180),
+                label = "floatingKeyIcon",
+            ) { isExpanded ->
+                DuduText(
+                    text = if (isExpanded) "×" else "⋯",
+                    style = typography.label,
+                    color = keyIconColor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ToolboxPanelContent(
+    actions: TerminalToolboxActions,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    val tabItems = actions.tabItems
+    val activeTabId = actions.activeTabId
+    val tabStripVisible = actions.tabStripVisible
+    val showTabStripToggle = actions.showTabStripToggle
+    val onSetTabStripHidden = actions.onSetTabStripHidden
+    val onSelectTab = actions.onSelectTab
+    val selectedTab = actions.selectedTab
+    val accessoryBarHidden = actions.accessoryBarHidden
+    val floatingControlsMode = actions.floatingControlsMode
+    val onOpenTabs = actions.onOpenTabs
+    val onNewSession = actions.onNewSession
+    val onToggleFiles = actions.onToggleFiles
+    val onOpenClipboard = actions.onOpenClipboard
+    val onOpenSnippets = actions.onOpenSnippets
+    val onAttachFile = actions.onAttachFile
+    val onPasteImage = actions.onPasteImage
+    val onOpenPromptComposer = actions.onOpenPromptComposer
+    val onOpenQuickSelect = actions.onOpenQuickSelect
+    val onOpenGitReview = actions.onOpenGitReview
+    val broadcastEnabled = actions.broadcastEnabled
+    val onToggleBroadcast = actions.onToggleBroadcast
+    val agentAttentionCount = actions.agentAttentionCount
+    val onOpenAgentInbox = actions.onOpenAgentInbox
+    val onOpenSearch = actions.onOpenSearch
+    val onRefreshTerminal = actions.onRefreshTerminal
+    val transcriptActive = actions.transcriptActive
+    val onToggleTranscript = actions.onToggleTranscript
+    val onSetAccessoryBarHidden = actions.onSetAccessoryBarHidden
+    val onSetFloatingControlsMode = actions.onSetFloatingControlsMode
+    val onOpenSettings = actions.onOpenSettings
+    val customKeyGroups = actions.customKeyGroups
+    val showCustomActions = actions.showCustomActions
+    val onActionClick = actions.onActionClick
+    val filteredActions = actions.filteredActions
+    val onClearFilter = actions.onClearFilter
+    var selectedGroupKey by remember { mutableStateOf<String?>(null) }
+    var tabListExpanded by remember { mutableStateOf(false) }
+    var showMoreActions by remember { mutableStateOf(filteredActions != null) }
+    val selectedGroup =
+        remember(selectedGroupKey, customKeyGroups) {
+            customKeyGroups.firstOrNull { it.keyLabel == selectedGroupKey }
+        }
+
+    LaunchedEffect(filteredActions) {
+        if (filteredActions != null) {
+            selectedGroupKey = null
+            tabListExpanded = false
+            showMoreActions = true
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -363,7 +510,7 @@ internal fun TerminalFloatingToolbox(
                                                 )
                                                 .clickable {
                                                     tabListExpanded = false
-                                                    expanded = false
+                                                    onClose()
                                                     selectedGroupKey = null
                                                     onSelectTab(tab.id)
                                                 }
@@ -400,7 +547,7 @@ internal fun TerminalFloatingToolbox(
                                 label = stringResource(R.string.tabs_header),
                                 badge = tabItems.size.takeIf { it > 0 }?.toString(),
                                 onClick = {
-                                    expanded = false
+                                    onClose()
                                     selectedGroupKey = null
                                     onOpenTabs()
                                 },
@@ -409,7 +556,7 @@ internal fun TerminalFloatingToolbox(
                                 icon = DuduIcon.Add,
                                 label = stringResource(R.string.terminal_toolbox_new_connection),
                                 onClick = {
-                                    expanded = false
+                                    onClose()
                                     selectedGroupKey = null
                                     onNewSession()
                                 },
@@ -431,7 +578,7 @@ internal fun TerminalFloatingToolbox(
                                     ),
                                 active = selectedTab == ConnectionTab.Files,
                                 onClick = {
-                                    expanded = false
+                                    onClose()
                                     selectedGroupKey = null
                                     onToggleFiles()
                                 },
@@ -440,7 +587,7 @@ internal fun TerminalFloatingToolbox(
                                 icon = DuduIcon.Clipboard,
                                 label = stringResource(R.string.terminal_toolbox_clipboard),
                                 onClick = {
-                                    expanded = false
+                                    onClose()
                                     selectedGroupKey = null
                                     onOpenClipboard()
                                 },
@@ -458,8 +605,8 @@ internal fun TerminalFloatingToolbox(
                                     description = "",
                                     onClick = {
                                         onActionClick(action)
-                                        currentOnClearFilter()
-                                        expanded = false
+                                        onClearFilter()
+                                        onClose()
                                         selectedGroupKey = null
                                     },
                                 )
@@ -469,7 +616,7 @@ internal fun TerminalFloatingToolbox(
                                 label = stringResource(R.string.action_back),
                                 description = "",
                                 onClick = {
-                                    currentOnClearFilter()
+                                    onClearFilter()
                                     selectedGroupKey = null
                                 },
                             )
@@ -494,7 +641,7 @@ internal fun TerminalFloatingToolbox(
                                         onClick = {
                                             if (group.actions.size == 1) {
                                                 onActionClick(group.actions.first())
-                                                expanded = false
+                                                onClose()
                                                 selectedGroupKey = null
                                             } else {
                                                 selectedGroupKey = group.keyLabel
@@ -510,7 +657,7 @@ internal fun TerminalFloatingToolbox(
                                         description = "",
                                         onClick = {
                                             onActionClick(action)
-                                            expanded = false
+                                            onClose()
                                             selectedGroupKey = null
                                         },
                                     )
@@ -542,7 +689,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_prompt),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onOpenPromptComposer()
                                     },
@@ -553,7 +700,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_snippets),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onOpenSnippets()
                                     },
@@ -564,7 +711,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_attach),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onAttachFile()
                                     },
@@ -575,7 +722,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_paste_image),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onPasteImage()
                                     },
@@ -587,7 +734,7 @@ internal fun TerminalFloatingToolbox(
                                         stringResource(R.string.terminal_toolbox_desc_broadcast),
                                     active = broadcastEnabled,
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onToggleBroadcast()
                                     },
@@ -601,7 +748,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_links),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onOpenQuickSelect()
                                     },
@@ -611,7 +758,7 @@ internal fun TerminalFloatingToolbox(
                                     label = stringResource(R.string.terminal_toolbox_git),
                                     description = stringResource(R.string.terminal_toolbox_desc_git),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onOpenGitReview()
                                     },
@@ -625,7 +772,7 @@ internal fun TerminalFloatingToolbox(
                                     badge =
                                         agentAttentionCount.takeIf { it > 0 }?.toString(),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onOpenAgentInbox()
                                     },
@@ -636,7 +783,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_search),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onOpenSearch()
                                     },
@@ -647,7 +794,7 @@ internal fun TerminalFloatingToolbox(
                                     description =
                                         stringResource(R.string.terminal_toolbox_desc_refresh),
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onRefreshTerminal()
                                     },
@@ -666,7 +813,7 @@ internal fun TerminalFloatingToolbox(
                                         stringResource(R.string.terminal_toolbox_desc_log),
                                     active = transcriptActive,
                                     onClick = {
-                                        expanded = false
+                                        onClose()
                                         selectedGroupKey = null
                                         onToggleTranscript()
                                     },
@@ -728,7 +875,7 @@ internal fun TerminalFloatingToolbox(
                                         description =
                                             stringResource(R.string.terminal_toolbox_desc_settings),
                                         onClick = {
-                                            expanded = false
+                                            onClose()
                                             selectedGroupKey = null
                                             onOpenSettings()
                                         },
@@ -739,100 +886,6 @@ internal fun TerminalFloatingToolbox(
                         ToolboxSection(stringResource(R.string.terminal_toolbox_section_tools), toolActions)
                         ToolboxSection(stringResource(R.string.terminal_toolbox_section_display), displayActions)
                     }
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(keyX.roundToInt(), keyY.roundToInt()) }
-                .size(FloatingKeySize)
-                .graphicsLayer {
-                    scaleX = keyScale
-                    scaleY = keyScale
-                    alpha = keyAlpha
-                }
-                .clip(CircleShape)
-                .background(keyBackground, CircleShape)
-                .border(1.dp, keyBorder, CircleShape)
-                .semantics {
-                    contentDescription = keyDescription
-                    role = Role.Button
-                    onClick(label = keyDescription) {
-                        expanded = !expanded
-                        if (!expanded) {
-                            selectedGroupKey = null
-                            currentOnClearFilter()
-                        }
-                        true
-                    }
-                }
-                .pointerInput(maxX, maxY) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        pressed = true
-                        var didDrag = false
-                        var total = Offset.Zero
-                        val slop = viewConfiguration.touchSlop
-                        try {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change =
-                                    event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) {
-                                    if (!didDrag) {
-                                        expanded = !expanded
-                                        if (!expanded) {
-                                            selectedGroupKey = null
-                                            currentOnClearFilter()
-                                        }
-                                    } else {
-                                        currentOnPositionChange(positionX, positionY)
-                                    }
-                                    break
-                                }
-                                val delta = change.positionChange()
-                                total += delta
-                                if (!didDrag && total.getDistance() > slop) {
-                                    didDrag = true
-                                    isDragging = true
-                                    pressed = false
-                                    expanded = false
-                                    selectedGroupKey = null
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                if (didDrag) {
-                                    change.consume()
-                                    if (maxX > 0f) {
-                                        positionX =
-                                            ((positionX * maxX + delta.x) / maxX).coerceIn(0f, 1f)
-                                    }
-                                    if (maxY > 0f) {
-                                        positionY =
-                                            ((positionY * maxY + delta.y) / maxY).coerceIn(0f, 1f)
-                                    }
-                                }
-                            }
-                        } finally {
-                            pressed = false
-                            isDragging = false
-                        }
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Crossfade(
-                targetState = expanded,
-                animationSpec = tween(180),
-                label = "floatingKeyIcon",
-            ) { isExpanded ->
-                DuduText(
-                    text = if (isExpanded) "×" else "⋯",
-                    style = typography.label,
-                    color = keyIconColor,
-                )
-            }
-        }
     }
 }
 

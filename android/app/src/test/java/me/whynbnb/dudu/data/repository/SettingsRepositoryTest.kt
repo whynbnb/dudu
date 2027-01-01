@@ -7,6 +7,7 @@ import me.whynbnb.dudu.R
 import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
 import me.whynbnb.dudu.ui.theme.AppLocale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -62,6 +63,7 @@ class SettingsRepositoryTest {
         assertEquals(true, repo.clipboardHistoryEnabled.first())
         assertEquals(true, repo.floatingToolboxEnabled.first())
         assertEquals(true, repo.floatingControlsMode.first())
+        assertEquals(TerminalToolboxMode.Floating, repo.terminalToolboxMode.first())
         assertEquals(false, repo.autoReconnectEnabled.first())
         assertEquals(false, repo.tabStripHidden.first())
         assertEquals(SettingsRepository.DEFAULT_FLOATING_TOOLBOX_X, repo.floatingToolboxX.first())
@@ -83,6 +85,7 @@ class SettingsRepositoryTest {
         repo.setClipboardHistoryEnabled(false)
         repo.setFloatingToolboxEnabled(false)
         repo.setFloatingControlsMode(false)
+        repo.setTerminalToolboxMode(TerminalToolboxMode.SidebarRight)
         repo.setAutoReconnectEnabled(true)
         repo.setTabStripHidden(true)
         repo.setFloatingToolboxPosition(0.25f, 0.75f)
@@ -100,6 +103,7 @@ class SettingsRepositoryTest {
         assertEquals(false, reloaded.clipboardHistoryEnabled.first())
         assertEquals(false, reloaded.floatingToolboxEnabled.first())
         assertEquals(false, reloaded.floatingControlsMode.first())
+        assertEquals(TerminalToolboxMode.SidebarRight, reloaded.terminalToolboxMode.first())
         assertEquals(true, reloaded.autoReconnectEnabled.first())
         assertEquals(true, reloaded.tabStripHidden.first())
         assertEquals(0.25f, reloaded.floatingToolboxX.first())

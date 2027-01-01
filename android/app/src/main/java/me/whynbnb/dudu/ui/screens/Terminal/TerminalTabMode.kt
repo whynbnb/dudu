@@ -10,3 +10,13 @@ enum class TerminalTabPlacement {
     Bottom,
     Sidebar,
 }
+
+enum class TerminalToolboxMode {
+    Floating,
+    SidebarLeft,
+    SidebarRight,
+    ;
+
+    val isSidebar: Boolean
+        get() = this != Floating
+}

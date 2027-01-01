@@ -54,6 +54,7 @@ import me.whynbnb.dudu.ui.screens.Keys.KeysViewModel
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
 import me.whynbnb.dudu.ui.terminal.TerminalCustomKeyGroup
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
@@ -107,6 +108,7 @@ fun SettingsScreen(
     hideAccessoryBar: Boolean,
     floatingToolboxEnabled: Boolean = true,
     floatingControlsMode: Boolean = true,
+    toolboxMode: TerminalToolboxMode = TerminalToolboxMode.Floating,
     tabStripHidden: Boolean = false,
     accessoryOneShotModifiers: Boolean,
     currentTerminalCustomKeyGroups: List<TerminalCustomKeyGroup>,
@@ -147,6 +149,7 @@ fun SettingsScreen(
     onHideAccessoryBarChanged: (Boolean) -> Unit,
     onFloatingToolboxEnabledChanged: (Boolean) -> Unit = {},
     onFloatingControlsModeChanged: (Boolean) -> Unit = {},
+    onToolboxModeChanged: (TerminalToolboxMode) -> Unit = {},
     onTabStripHiddenChanged: (Boolean) -> Unit = {},
     onAccessoryOneShotModifiersChanged: (Boolean) -> Unit,
     currentTerminalFontSize: Float = 14f,
@@ -298,6 +301,8 @@ fun SettingsScreen(
                             onFloatingToolboxEnabledChanged = onFloatingToolboxEnabledChanged,
                             floatingControlsMode = floatingControlsMode,
                             onFloatingControlsModeChanged = onFloatingControlsModeChanged,
+                            toolboxMode = toolboxMode,
+                            onToolboxModeChanged = onToolboxModeChanged,
                         )
                     TerminalSettingsPage.Clipboard ->
                         TerminalClipboardSettingsPage(
@@ -672,6 +677,7 @@ private fun settingsSearchEntries(): List<SettingsSearchEntry> {
         entry(R.string.settings_command_snippets_title, R.string.settings_command_snippets_hint, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
         entry(R.string.settings_shortcut_bindings, null, SettingsCategory.Terminal, TerminalSettingsPage.Keys),
         entry(R.string.settings_floating_toolbox, R.string.settings_floating_toolbox_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
+        entry(R.string.settings_toolbox_style, R.string.settings_toolbox_style_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_floating_controls_mode, R.string.settings_floating_controls_mode_hint, SettingsCategory.Terminal, TerminalSettingsPage.Floating),
         entry(R.string.settings_allow_remote_clipboard, R.string.settings_allow_remote_clipboard_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),
         entry(R.string.settings_clipboard_history, R.string.settings_clipboard_history_hint, SettingsCategory.Terminal, TerminalSettingsPage.Clipboard),

@@ -32,8 +32,9 @@ Settings adapts to screen size: phones use category chips with secondary chips f
 - Saved commands (snippets) with variables, export/import packs.
 
 ## Terminal > Floating controls
-- Floating key: show or hide the draggable key that opens terminal controls and remember its position.
-- Floating display mode: overlay the tab strip and accessory bar on the terminal instead of reserving space.
+- Terminal toolbox: show or hide the toolbox entirely.
+- Toolbox style: Floating uses the draggable key; Left or Right docks an icon-only sidebar that reserves space and opens the labelled panel from its More button.
+- Overlay bars on terminal: overlay the tab strip and accessory bar on the terminal instead of reserving space; this is separate from the toolbox style.
 
 ## Terminal > Clipboard
 - Allow remote clipboard writes (OSC 52).

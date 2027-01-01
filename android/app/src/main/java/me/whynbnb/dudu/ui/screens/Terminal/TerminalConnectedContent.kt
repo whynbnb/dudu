@@ -118,6 +118,7 @@ internal fun TerminalConnectedContent(
     onOpenSettings: () -> Unit,
     floatingToolboxEnabled: Boolean,
     floatingControlsMode: Boolean,
+    toolboxMode: TerminalToolboxMode = TerminalToolboxMode.Floating,
     floatingToolboxX: Float,
     floatingToolboxY: Float,
     onFloatingToolboxPositionChange: (Float, Float) -> Unit,
@@ -224,6 +225,12 @@ internal fun TerminalConnectedContent(
             tabs.mapIndexed { index, tab -> FloatingTabItem(tab.id, tabLabels[index]) }
         }
     val effectiveTabStripHidden = tabStripHidden && floatingToolboxEnabled
+    var toolboxPanelExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.fabFilteredActions) {
+        if (ui.fabFilteredActions != null) {
+            toolboxPanelExpanded = true
+        }
+    }
     LaunchedEffect(sessionState.handle, activeTabId) {
         ui.clearSelection()
         menuSize = IntSize.Zero
@@ -638,78 +645,116 @@ internal fun TerminalConnectedContent(
                 terminalViewport(contentModifier)
             }
         }
+        val toolboxActions =
+            TerminalToolboxActions(
+                tabItems = tabItems,
+                activeTabId = activeTabId,
+                tabStripVisible = tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden,
+                showTabStripToggle = tabMode == TerminalTabMode.Strip,
+                onSetTabStripHidden = onTabStripHiddenChanged,
+                onSelectTab = { id -> vm.selectTab(id) },
+                selectedTab = selectedTab,
+                accessoryBarHidden = accessoryBarHidden,
+                floatingControlsMode = floatingControlsMode,
+                onOpenTabs = {
+                    if (tabMode == TerminalTabMode.Strip) {
+                        ui.showGlobalTabManager = true
+                    } else {
+                        ui.showTabSheet = true
+                    }
+                },
+                onNewSession = onNewConnection,
+                onToggleFiles = {
+                    when {
+                        selectedTab == ConnectionTab.Files ->
+                            vm.selectConnectionTab(ConnectionTab.Terminal)
+                        filesSupported ->
+                            vm.selectConnectionTab(ConnectionTab.Files)
+                        else -> onShowLocalShellFilesUnsupported()
+                    }
+                },
+                onOpenClipboard = { ui.showClipboardHistory = true },
+                onOpenSnippets = { ui.showSnippets = true },
+                onAttachFile = { attachFileLauncher.launch("*/*") },
+                onPasteImage = pasteClipboardImage,
+                onOpenPromptComposer = { ui.showPromptComposer = true },
+                onOpenQuickSelect = {
+                    quickSelectItems = QuickSelectScanner.scan(vm.sessionState.value.snapshot)
+                    ui.showQuickSelect = true
+                },
+                onOpenGitReview = { ui.showGitReview = true },
+                broadcastEnabled = broadcastEnabled,
+                onToggleBroadcast = {
+                    val next = !broadcastEnabled
+                    vm.setBroadcastEnabled(next)
+                    if (next) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.terminal_broadcast_warning),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                agentAttentionCount = agentAttention.size,
+                onOpenAgentInbox = { ui.showAgentInbox = true },
+                onOpenSearch = { ui.showSearch = true },
+                onRefreshTerminal = {
+                    vm.refreshTerminal()
+                    requestInputFocus()
+                },
+                transcriptActive = activeTabRecording,
+                onToggleTranscript = ::toggleTranscript,
+                onSetAccessoryBarHidden = onSetAccessoryBarHidden,
+                onSetFloatingControlsMode = onSetFloatingControlsMode,
+                onOpenSettings = onOpenSettings,
+                customKeyGroups = customKeyGroups,
+                showCustomActions = showCustomActionsFab,
+                onActionClick = ::dispatchCustomAction,
+                filteredActions = ui.fabFilteredActions,
+                onClearFilter = { ui.fabFilteredActions = null },
+            )
+        val showFloatingToolbox =
+            floatingToolboxEnabled && toolboxMode == TerminalToolboxMode.Floating
+        val showSidebarToolbox = floatingToolboxEnabled && toolboxMode.isSidebar
+        val dismissToolboxPanel: () -> Unit = {
+            toolboxPanelExpanded = false
+            ui.fabFilteredActions = null
+        }
         val toolbox: @Composable () -> Unit = {
-            if (floatingToolboxEnabled) {
+            if (showFloatingToolbox) {
                 TerminalFloatingToolbox(
+                    actions = toolboxActions,
                     savedX = floatingToolboxX,
                     savedY = floatingToolboxY,
                     onPositionChange = onFloatingToolboxPositionChange,
-                    tabItems = tabItems,
-                    activeTabId = activeTabId,
-                    tabStripVisible = tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden,
-                    showTabStripToggle = tabMode == TerminalTabMode.Strip,
-                    onSetTabStripHidden = onTabStripHiddenChanged,
-                    onSelectTab = { id -> vm.selectTab(id) },
-                    selectedTab = selectedTab,
-                    accessoryBarHidden = accessoryBarHidden,
-                    floatingControlsMode = floatingControlsMode,
-                    onOpenTabs = {
-                        if (tabMode == TerminalTabMode.Strip) {
-                            ui.showGlobalTabManager = true
-                        } else {
-                            ui.showTabSheet = true
-                        }
-                    },
-                    onNewSession = onNewConnection,
-                    onToggleFiles = {
-                        when {
-                            selectedTab == ConnectionTab.Files ->
-                                vm.selectConnectionTab(ConnectionTab.Terminal)
-                            filesSupported ->
-                                vm.selectConnectionTab(ConnectionTab.Files)
-                            else -> onShowLocalShellFilesUnsupported()
-                        }
-                    },
-                    onOpenClipboard = { ui.showClipboardHistory = true },
-                    onOpenSnippets = { ui.showSnippets = true },
-                    onAttachFile = { attachFileLauncher.launch("*/*") },
-                    onPasteImage = pasteClipboardImage,
-                    onOpenPromptComposer = { ui.showPromptComposer = true },
-                    onOpenQuickSelect = {
-                        quickSelectItems = QuickSelectScanner.scan(vm.sessionState.value.snapshot)
-                        ui.showQuickSelect = true
-                    },
-                    onOpenGitReview = { ui.showGitReview = true },
-                    broadcastEnabled = broadcastEnabled,
-                    onToggleBroadcast = {
-                        val next = !broadcastEnabled
-                        vm.setBroadcastEnabled(next)
-                        if (next) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.terminal_broadcast_warning),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    },
-                    agentAttentionCount = agentAttention.size,
-                    onOpenAgentInbox = { ui.showAgentInbox = true },
-                    onOpenSearch = { ui.showSearch = true },
-                    onRefreshTerminal = {
-                        vm.refreshTerminal()
-                        requestInputFocus()
-                    },
-                    transcriptActive = activeTabRecording,
-                    onToggleTranscript = ::toggleTranscript,
-                    onSetAccessoryBarHidden = onSetAccessoryBarHidden,
-                    onSetFloatingControlsMode = onSetFloatingControlsMode,
-                    onOpenSettings = onOpenSettings,
-                    customKeyGroups = customKeyGroups,
-                    showCustomActions = showCustomActionsFab,
-                    onActionClick = ::dispatchCustomAction,
-                    filteredActions = ui.fabFilteredActions,
-                    onClearFilter = { ui.fabFilteredActions = null },
                     modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        val sidebarRail: @Composable () -> Unit = {
+            if (showSidebarToolbox) {
+                TerminalToolboxSidebarRail(
+                    mode = toolboxMode,
+                    actions = toolboxActions,
+                    panelExpanded = toolboxPanelExpanded,
+                    onTogglePanel = {
+                        if (toolboxPanelExpanded) {
+                            dismissToolboxPanel()
+                        } else {
+                            toolboxPanelExpanded = true
+                        }
+                    },
+                    onDismissPanel = dismissToolboxPanel,
+                )
+            }
+        }
+        val sidebarPanel: @Composable () -> Unit = {
+            if (showSidebarToolbox) {
+                ToolboxSidebarPanelOverlay(
+                    sideRight = toolboxMode == TerminalToolboxMode.SidebarRight,
+                    actions = toolboxActions,
+                    expanded = toolboxPanelExpanded,
+                    onDismiss = dismissToolboxPanel,
                 )
             }
         }
@@ -728,77 +773,90 @@ internal fun TerminalConnectedContent(
                     .imePadding(),
         ) {
             val showTabStrip = tabMode == TerminalTabMode.Strip && !effectiveTabStripHidden
-            if (floatingControlsMode) {
-                if (showTabStrip && tabPlacement == TerminalTabPlacement.Sidebar) {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        verticalTabStrip()
-                        content(Modifier.weight(1f).fillMaxHeight())
-                    }
-                } else {
-                    content(Modifier.fillMaxSize())
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (showSidebarToolbox && toolboxMode == TerminalToolboxMode.SidebarLeft) {
+                    sidebarRail()
                 }
-                if (showTabStrip && tabPlacement == TerminalTabPlacement.Top) {
-                    Box(
-                        modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
-                    ) {
-                        tabStrip()
-                    }
-                }
-                Column(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                ) {
-                    AnimatedVisibility(
-                        visible = !accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
-                        enter =
-                            fadeIn(tween(160)) +
-                                slideInVertically(tween(220)) { height -> height / 3 },
-                        exit =
-                            fadeOut(tween(120)) +
-                                slideOutVertically(tween(180)) { height -> height / 3 },
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colors.background.copy(alpha = 0.88f)),
-                        ) {
-                            bottomBarContent()
-                        }
-                    }
-                    if (showTabStrip && tabPlacement == TerminalTabPlacement.Bottom) {
-                        tabStrip()
-                    }
-                }
-                toolbox()
-            } else if (showTabStrip && tabPlacement == TerminalTabPlacement.Sidebar) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    verticalTabStrip()
-                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    if (floatingControlsMode) {
+                        if (showTabStrip && tabPlacement == TerminalTabPlacement.Sidebar) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                verticalTabStrip()
+                                content(Modifier.weight(1f).fillMaxHeight())
+                            }
+                        } else {
                             content(Modifier.fillMaxSize())
-                            toolbox()
                         }
-                        if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            bottomBarContent()
+                        if (showTabStrip && tabPlacement == TerminalTabPlacement.Top) {
+                            Box(
+                                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                            ) {
+                                tabStrip()
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                        ) {
+                            AnimatedVisibility(
+                                visible = !accessoryBarHidden && selectedTab == ConnectionTab.Terminal,
+                                enter =
+                                    fadeIn(tween(160)) +
+                                        slideInVertically(tween(220)) { height -> height / 3 },
+                                exit =
+                                    fadeOut(tween(120)) +
+                                        slideOutVertically(tween(180)) { height -> height / 3 },
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(colors.background.copy(alpha = 0.88f)),
+                                ) {
+                                    bottomBarContent()
+                                }
+                            }
+                            if (showTabStrip && tabPlacement == TerminalTabPlacement.Bottom) {
+                                tabStrip()
+                            }
+                        }
+                        toolbox()
+                        sidebarPanel()
+                    } else if (showTabStrip && tabPlacement == TerminalTabPlacement.Sidebar) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            verticalTabStrip()
+                            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    content(Modifier.fillMaxSize())
+                                    toolbox()
+                                    sidebarPanel()
+                                }
+                                if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    bottomBarContent()
+                                }
+                            }
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            if (showTabStrip && tabPlacement == TerminalTabPlacement.Top) {
+                                tabStrip()
+                            }
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                content(Modifier.fillMaxSize())
+                                toolbox()
+                                sidebarPanel()
+                            }
+                            if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                bottomBarContent()
+                            }
+                            if (showTabStrip && tabPlacement == TerminalTabPlacement.Bottom) {
+                                tabStrip()
+                            }
                         }
                     }
                 }
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    if (showTabStrip && tabPlacement == TerminalTabPlacement.Top) {
-                        tabStrip()
-                    }
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        content(Modifier.fillMaxSize())
-                        toolbox()
-                    }
-                    if (!accessoryBarHidden && selectedTab == ConnectionTab.Terminal) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        bottomBarContent()
-                    }
-                    if (showTabStrip && tabPlacement == TerminalTabPlacement.Bottom) {
-                        tabStrip()
-                    }
+                if (showSidebarToolbox && toolboxMode == TerminalToolboxMode.SidebarRight) {
+                    sidebarRail()
                 }
             }
             if (ui.showSearch && selectedTab == ConnectionTab.Terminal) {

@@ -1,5 +1,7 @@
 ## Floating key and terminal controls
-The floating key is the small draggable button over the terminal. Tap it to open Terminal controls. Drag it to another corner if it blocks output; its position is kept.
+The terminal toolbox can be a draggable floating key or a docked icon-only sidebar. Choose Floating, Left or Right under Settings > Terminal > Floating controls > Toolbox style. In sidebar mode the rail reserves screen space, docks to the chosen edge, and shows icons only; tap an icon to run its action, or tap the More icon at the bottom to open the full labelled panel with custom actions. The Overlay layout toggle controls whether the tab strip and accessory bar overlay the terminal, independently of the toolbox style.
+
+In Floating mode the key is the small draggable button over the terminal. Tap it to open Terminal controls. Drag it to another corner if it blocks output; its position is kept.
 
 The toolbox starts with four primary tiles:
 - Tabs: open the tab manager.

@@ -265,6 +265,7 @@ fun TerminalScreen(
     val hideAccessoryBar by settingsRepo.hideAccessoryBar.collectAsStateWithLifecycle()
     val floatingToolboxEnabled by settingsRepo.floatingToolboxEnabled.collectAsStateWithLifecycle()
     val floatingControlsMode by settingsRepo.floatingControlsMode.collectAsStateWithLifecycle()
+    val toolboxMode by settingsRepo.terminalToolboxMode.collectAsStateWithLifecycle()
     val floatingToolboxX by settingsRepo.floatingToolboxX.collectAsStateWithLifecycle()
     val floatingToolboxY by settingsRepo.floatingToolboxY.collectAsStateWithLifecycle()
     val tabStripHidden by settingsRepo.tabStripHidden.collectAsStateWithLifecycle()
@@ -821,6 +822,7 @@ fun TerminalScreen(
                     onOpenSettings = onOpenSettings,
                     floatingToolboxEnabled = floatingToolboxEnabled,
                     floatingControlsMode = floatingControlsMode,
+                    toolboxMode = toolboxMode,
                     floatingToolboxX = floatingToolboxX,
                     floatingToolboxY = floatingToolboxY,
                     onFloatingToolboxPositionChange = settingsRepo::setFloatingToolboxPosition,

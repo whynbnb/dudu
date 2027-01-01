@@ -8,6 +8,7 @@ import me.whynbnb.dudu.service.terminal.TabSessionPersistence
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
 import me.whynbnb.dudu.ui.terminal.BuiltinShortcutStore
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
 import me.whynbnb.dudu.ui.theme.AppLanguage
@@ -67,6 +68,12 @@ class SettingsRepository(context: Context) {
     private val _floatingControlsMode =
         MutableStateFlow(prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true))
     val floatingControlsMode: StateFlow<Boolean> = _floatingControlsMode.asStateFlow()
+
+    private val _terminalToolboxMode =
+        MutableStateFlow(
+            parseToolboxMode(prefs.getString(KEY_TOOLBOX_MODE, TerminalToolboxMode.Floating.name)),
+        )
+    val terminalToolboxMode: StateFlow<TerminalToolboxMode> = _terminalToolboxMode.asStateFlow()
 
     private val _tabStripHidden = MutableStateFlow(prefs.getBoolean(KEY_TAB_STRIP_HIDDEN, false))
     val tabStripHidden: StateFlow<Boolean> = _tabStripHidden.asStateFlow()
@@ -224,6 +231,8 @@ class SettingsRepository(context: Context) {
         _showCustomActionsFab.value = prefs.getBoolean(KEY_SHOW_CUSTOM_ACTIONS_FAB, true)
         _floatingToolboxEnabled.value = prefs.getBoolean(KEY_FLOATING_TOOLBOX_ENABLED, true)
         _floatingControlsMode.value = prefs.getBoolean(KEY_FLOATING_CONTROLS_MODE, true)
+        _terminalToolboxMode.value =
+            parseToolboxMode(prefs.getString(KEY_TOOLBOX_MODE, TerminalToolboxMode.Floating.name))
         _tabStripHidden.value = prefs.getBoolean(KEY_TAB_STRIP_HIDDEN, false)
         _floatingToolboxX.value =
             prefs.getFloat(KEY_FLOATING_TOOLBOX_X, DEFAULT_FLOATING_TOOLBOX_X).coerceIn(0f, 1f)
@@ -370,6 +379,11 @@ class SettingsRepository(context: Context) {
     fun setFloatingControlsMode(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_FLOATING_CONTROLS_MODE, enabled).apply()
         _floatingControlsMode.value = enabled
+    }
+
+    fun setTerminalToolboxMode(mode: TerminalToolboxMode) {
+        prefs.edit().putString(KEY_TOOLBOX_MODE, mode.name).apply()
+        _terminalToolboxMode.value = mode
     }
 
     fun setTabStripHidden(hidden: Boolean) {
@@ -613,6 +627,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_SHOW_CUSTOM_ACTIONS_FAB = "show_custom_actions_fab"
         private const val KEY_FLOATING_TOOLBOX_ENABLED = "floating_toolbox_enabled"
         private const val KEY_FLOATING_CONTROLS_MODE = "floating_controls_mode"
+        private const val KEY_TOOLBOX_MODE = "terminal_toolbox_mode"
         private const val KEY_TAB_STRIP_HIDDEN = "tab_strip_hidden"
         private const val KEY_FLOATING_TOOLBOX_X = "floating_toolbox_x"
         private const val KEY_FLOATING_TOOLBOX_Y = "floating_toolbox_y"
@@ -703,6 +718,9 @@ class SettingsRepository(context: Context) {
 
         private fun parseTabPlacement(value: String?): TerminalTabPlacement =
             TerminalTabPlacement.entries.find { it.name == value } ?: TerminalTabPlacement.Top
+
+        private fun parseToolboxMode(value: String?): TerminalToolboxMode =
+            TerminalToolboxMode.entries.find { it.name == value } ?: TerminalToolboxMode.Floating
 
     }
 }

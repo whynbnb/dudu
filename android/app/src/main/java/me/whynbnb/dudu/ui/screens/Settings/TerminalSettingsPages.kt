@@ -30,6 +30,7 @@ import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabPlacement
+import me.whynbnb.dudu.ui.screens.Terminal.TerminalToolboxMode
 import me.whynbnb.dudu.ui.terminal.KeyboardAccessoryBar
 import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.ResolvedAccessoryEntry
@@ -512,7 +513,15 @@ internal fun TerminalFloatingSettingsPage(
     onFloatingToolboxEnabledChanged: (Boolean) -> Unit,
     floatingControlsMode: Boolean,
     onFloatingControlsModeChanged: (Boolean) -> Unit,
+    toolboxMode: TerminalToolboxMode = TerminalToolboxMode.Floating,
+    onToolboxModeChanged: (TerminalToolboxMode) -> Unit = {},
 ) {
+    val toolboxModeLabels =
+        mapOf(
+            TerminalToolboxMode.Floating to stringResource(R.string.settings_toolbox_mode_floating),
+            TerminalToolboxMode.SidebarLeft to stringResource(R.string.settings_toolbox_mode_left),
+            TerminalToolboxMode.SidebarRight to stringResource(R.string.settings_toolbox_mode_right),
+        )
     SettingsGroup(title = stringResource(R.string.settings_floating_header)) {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_floating_toolbox),
@@ -520,6 +529,17 @@ internal fun TerminalFloatingSettingsPage(
             checked = floatingToolboxEnabled,
             onCheckedChange = onFloatingToolboxEnabledChanged,
         )
+        SettingsCustomRow(
+            title = stringResource(R.string.settings_toolbox_style),
+            description = stringResource(R.string.settings_toolbox_style_hint),
+        ) {
+            DuduSegmentedControl(
+                options = TerminalToolboxMode.entries,
+                labels = toolboxModeLabels,
+                selected = toolboxMode,
+                onSelect = onToolboxModeChanged,
+            )
+        }
         SettingsSwitchRow(
             title = stringResource(R.string.settings_floating_controls_mode),
             description = stringResource(R.string.settings_floating_controls_mode_hint),
