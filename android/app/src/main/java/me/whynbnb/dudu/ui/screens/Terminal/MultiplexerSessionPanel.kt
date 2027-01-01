@@ -39,6 +39,7 @@ fun MultiplexerSessionPanel(
     onNew: () -> Unit,
     onAttach: (String) -> Unit,
     onDismiss: () -> Unit,
+    activeSessionName: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -74,6 +75,7 @@ fun MultiplexerSessionPanel(
                 items(visibleSessions) { session ->
                     MultiplexerSessionRow(
                         session = session,
+                        active = session.name == activeSessionName,
                         onAttach = {
                             onAttach(session.name)
                             onDismiss()
@@ -114,6 +116,7 @@ fun MultiplexerSessionPanel(
 @Composable
 private fun MultiplexerSessionRow(
     session: RemoteMultiplexerSession,
+    active: Boolean,
     onAttach: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -127,7 +130,8 @@ private fun MultiplexerSessionRow(
             .clip(DuduShapes.small)
             .border(
                 1.dp,
-                colors.border.copy(alpha = if (session.attached) 0.65f else 0.35f),
+                if (active) colors.accent.copy(alpha = 0.75f)
+                else colors.border.copy(alpha = if (session.attached) 0.65f else 0.35f),
                 DuduShapes.small,
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -145,18 +149,22 @@ private fun MultiplexerSessionRow(
             color = colors.textPrimary,
             modifier = Modifier.weight(1f),
         )
-        if (session.attached) {
+        if (active) {
+            DuduText(stringResource(R.string.mux_current), style = typography.labelSmall, color = colors.accent)
+        } else if (session.attached) {
             DuduText(stringResource(R.string.mux_attached), style = typography.labelSmall, color = colors.textMuted)
         }
-        DuduButton(
-            onClick = onAttach,
-            modifier = Modifier.defaultMinSize(minHeight = 48.dp, minWidth = 48.dp),
-            variant = DuduButtonVariant.Ghost,
-            bracketed = true,
-            borderColor = colors.textMuted,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-        ) {
-            DuduText(stringResource(R.string.mux_attach), style = typography.labelSmall, color = colors.accent)
+        if (!active) {
+            DuduButton(
+                onClick = onAttach,
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp, minWidth = 48.dp),
+                variant = DuduButtonVariant.Ghost,
+                bracketed = true,
+                borderColor = colors.textMuted,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                DuduText(stringResource(R.string.mux_attach), style = typography.labelSmall, color = colors.accent)
+            }
         }
     }
 }

@@ -728,6 +728,9 @@ class TerminalSessionEngine(
             if (remoteSessions.any { it.name == existingName }) return@withContext existingName
             throw IllegalStateException("${type.label} session \"$existingName\" is no longer available")
         }
+        if (spec.multiplexerNewOnOpen) {
+            return@withContext MultiplexerSessionAllocator.nextDuduSessionName(remoteSessions, localSessionNames)
+        }
         if (reuseDetachedDuduSession) {
             multiplexer.preferredSessionName(
                 remoteSessions = remoteSessions,

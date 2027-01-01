@@ -89,6 +89,7 @@ fun CommandPalette(
     multiplexerSessionsLoading: Boolean = false,
     multiplexerSessionsError: String? = null,
     multiplexerEnabled: Boolean = false,
+    multiplexerActiveSession: String? = null,
     onMultiplexerRefresh: () -> Unit = {},
     onMultiplexerNew: () -> Unit = {},
     onMultiplexerAttach: (String) -> Unit = {},
@@ -316,6 +317,7 @@ fun CommandPalette(
               onNew = onMultiplexerNew,
               onAttach = onMultiplexerAttach,
               onDismiss = onDismiss,
+              activeSessionName = multiplexerActiveSession,
           )
         }
       }

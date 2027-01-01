@@ -19,3 +19,9 @@ data class MultiplexerType(val id: String) {
         }
     }
 }
+
+/** Whether opening a host reuses an existing multiplexer session or creates a new one. */
+enum class MultiplexerOpenMode {
+    Reuse,
+    New,
+}

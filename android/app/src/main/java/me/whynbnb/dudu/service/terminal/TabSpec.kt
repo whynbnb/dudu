@@ -26,6 +26,8 @@ data class TabSpec(
     val multiplexerCreateIfMissing: Boolean = true,
     /** True when the session name was chosen automatically instead of from an explicit target. */
     val multiplexerSessionAuto: Boolean = false,
+    /** Host preference: create a new independent session instead of reusing an existing one. */
+    val multiplexerNewOnOpen: Boolean = false,
     val jumpHost: SshJumpHost? = null,
     val transportId: String? = null,
     val transportTarget: TransportTarget? = null,
@@ -67,6 +69,7 @@ data class TabSpec(
                 multiplexerSessionName = target,
                 multiplexerCreateIfMissing = creates,
                 multiplexerSessionAuto = false,
+                multiplexerNewOnOpen = false,
             )
         }
 

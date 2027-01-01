@@ -107,6 +107,7 @@ fun TerminalTabManager(
     onSplitTab: (String) -> Unit = {},
     // Multiplexer session controls (optional, current-host only)
     multiplexerEnabled: Boolean = false,
+    multiplexerActiveSession: String? = null,
     multiplexerSessions: List<RemoteMultiplexerSession> = emptyList(),
     multiplexerSessionsLoading: Boolean = false,
     multiplexerSessionsError: String? = null,
@@ -540,6 +541,7 @@ fun TerminalTabManager(
                         onNew = onMultiplexerNew,
                         onAttach = onMultiplexerAttach,
                         onDismiss = onDismiss,
+                        activeSessionName = multiplexerActiveSession,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }

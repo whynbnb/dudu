@@ -12,6 +12,7 @@ import me.whynbnb.dudu.data.repository.RecentConnectionRepository
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.Transport
 import me.whynbnb.dudu.model.authPublicKeyOpenSsh
@@ -197,6 +198,9 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             privateKeyPem = key?.privateKeyPem.orEmpty(),
             keyPassphrase = host.keyPassphrase,
             jumpHost = resolveJumpHost(host),
+        ).copy(
+            multiplexerNewOnOpen =
+                settingsRepository.multiplexerOpenModeForHost(host.id) == MultiplexerOpenMode.New,
         )
         val requiresVerification =
             settingsRepository.requireAuthOnConnect.value || host.requireAuthOnConnect
@@ -251,6 +255,7 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             multiplexer = spec.multiplexer ?: MultiplexerType.Default,
             multiplexerSessionName = null,
             multiplexerCreateIfMissing = true,
+            multiplexerNewOnOpen = true,
         )
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -458,13 +463,19 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             multiplexer = tab.spec.multiplexer ?: MultiplexerType.Default,
             multiplexerSessionName = null,
             multiplexerCreateIfMissing = true,
+            multiplexerNewOnOpen = true,
         )
         viewModelScope.launch(Dispatchers.IO) {
             val result = runCatching { sessionRepository.resolveMultiplexerSessionName(nextSpec) }
             withContext(Dispatchers.Main) {
                 result.fold(
                     onSuccess = { name ->
-                        openTab(nextSpec.copy(multiplexerSessionName = name))
+                        openTab(
+                            nextSpec.copy(
+                                multiplexerSessionName = name,
+                                multiplexerSessionAuto = true,
+                            )
+                        )
                         listMultiplexerSessionsForCurrentHost()
                     },
                     onFailure = { error ->
@@ -509,6 +520,8 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
             multiplexer = null,
             multiplexerSessionName = null,
             multiplexerCreateIfMissing = true,
+            multiplexerSessionAuto = false,
+            multiplexerNewOnOpen = false,
         )
         _multiplexerState.value = MultiplexerUiState()
         pendingMultiplexerAction = null

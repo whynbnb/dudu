@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
 import me.whynbnb.dudu.ui.theme.AppLocale
@@ -103,6 +104,21 @@ class SettingsRepositoryTest {
         assertEquals(true, reloaded.tabStripHidden.first())
         assertEquals(0.25f, reloaded.floatingToolboxX.first())
         assertEquals(0.75f, reloaded.floatingToolboxY.first())
+    }
+
+    @Test
+    fun `multiplexer open mode is stored per host and defaults to reuse`() = runBlocking {
+        clearPrefs()
+        val repo = newRepository()
+
+        assertEquals(MultiplexerOpenMode.Reuse, repo.multiplexerOpenModeForHost(7L))
+        repo.setMultiplexerOpenModeForHost(7L, MultiplexerOpenMode.New)
+        repo.setMultiplexerOpenModeForHost(8L, MultiplexerOpenMode.Reuse)
+
+        val reloaded = newRepository()
+        assertEquals(MultiplexerOpenMode.New, reloaded.multiplexerOpenModeForHost(7L))
+        assertEquals(MultiplexerOpenMode.Reuse, reloaded.multiplexerOpenModeForHost(8L))
+        assertEquals(MultiplexerOpenMode.Reuse, reloaded.multiplexerOpenModeForHost(null))
     }
 
     @Test

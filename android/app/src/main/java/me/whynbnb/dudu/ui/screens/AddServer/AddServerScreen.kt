@@ -45,6 +45,7 @@ import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.canServeAsJumpHostFor
 import me.whynbnb.dudu.model.wouldCycleAsJumpHostFor
@@ -416,7 +417,9 @@ fun AddServerScreen(
                 MultiplexerSection(
                     providers = multiplexerProviders,
                     selected = form.multiplexer,
+                    openMode = form.multiplexerOpenMode,
                     onSelect = vm::updateMultiplexer,
+                    onOpenModeChange = vm::updateMultiplexerOpenMode,
                 )
                 SectionDivider()
             }
@@ -800,7 +803,9 @@ private const val MULTIPLEXER_OFF = ""
 private fun MultiplexerSection(
     providers: List<MultiplexerProvider>,
     selected: MultiplexerType?,
+    openMode: MultiplexerOpenMode,
     onSelect: (MultiplexerType?) -> Unit,
+    onOpenModeChange: (MultiplexerOpenMode) -> Unit,
 ) {
     SectionHeader(stringResource(R.string.section_session_persistence))
     // A saved id whose plugin isn't loaded stays visible, disabled, instead of reading as off.
@@ -817,6 +822,23 @@ private fun MultiplexerSection(
         onSelect = { id -> onSelect(id.takeIf { it != MULTIPLEXER_OFF }?.let(::MultiplexerType)) },
         disabledOptions = setOfNotNull(missing),
     )
+    if (selected != null && missing == null) {
+        DuduText(
+            stringResource(R.string.add_server_multiplexer_open_mode),
+            style = DuduTypography.current.label,
+        )
+        val modeLabels =
+            mapOf(
+                MultiplexerOpenMode.Reuse to stringResource(R.string.multiplexer_open_mode_reuse),
+                MultiplexerOpenMode.New to stringResource(R.string.multiplexer_open_mode_new),
+            )
+        DuduSegmentedControl(
+            options = MultiplexerOpenMode.entries,
+            labels = modeLabels,
+            selected = openMode,
+            onSelect = onOpenModeChange,
+        )
+    }
 }
 
 @Composable

@@ -211,6 +211,8 @@ internal fun TerminalCommandPaletteSheet(
             if (id != activeTabId) ui.splitTabId = id
         },
         multiplexerEnabled = multiplexerEnabled,
+        multiplexerActiveSession =
+            tabsForHost.firstOrNull { it.id == activeTabId }?.spec?.multiplexerSessionName,
         multiplexerSessions = multiplexerState.sessions,
         multiplexerSessionsLoading = multiplexerState.sessionsLoading,
         multiplexerSessionsError = multiplexerState.sessionsError,

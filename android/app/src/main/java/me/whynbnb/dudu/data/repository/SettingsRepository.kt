@@ -2,6 +2,7 @@ package me.whynbnb.dudu.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.service.logging.DiagnosticLog
 import me.whynbnb.dudu.service.terminal.TabSessionPersistence
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
@@ -368,6 +369,16 @@ class SettingsRepository(context: Context) {
         _sessionPickerStyle.value = style
     }
 
+    fun multiplexerOpenModeForHost(hostId: Long?): MultiplexerOpenMode {
+        if (hostId == null) return MultiplexerOpenMode.Reuse
+        val raw = prefs.getString(KEY_MULTIPLEXER_OPEN_MODE_PREFIX + hostId, null)
+        return if (raw == MultiplexerOpenMode.New.name) MultiplexerOpenMode.New else MultiplexerOpenMode.Reuse
+    }
+
+    fun setMultiplexerOpenModeForHost(hostId: Long, mode: MultiplexerOpenMode) {
+        prefs.edit().putString(KEY_MULTIPLEXER_OPEN_MODE_PREFIX + hostId, mode.name).apply()
+    }
+
     fun setAppLockEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_APP_LOCK_ENABLED, enabled).apply()
         _appLockEnabled.value = enabled
@@ -548,6 +559,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_ACCESSORY_ONE_SHOT_MODIFIERS = "terminal_accessory_one_shot_modifiers"
         private const val KEY_TAB_MODE = "terminal_tab_mode"
         private const val KEY_SESSION_PICKER_STYLE = "session_picker_style"
+        private const val KEY_MULTIPLEXER_OPEN_MODE_PREFIX = "multiplexer_open_mode_"
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
         private const val KEY_REQUIRE_AUTH_ON_CONNECT = "require_auth_on_connect"
         private const val KEY_LOCAL_SHELL_ENABLED = "local_shell_enabled"

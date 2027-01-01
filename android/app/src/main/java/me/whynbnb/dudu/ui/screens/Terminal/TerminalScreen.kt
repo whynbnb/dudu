@@ -846,6 +846,7 @@ fun TerminalScreen(
                 if (id != activeTabId) ui.splitTabId = id
             },
             multiplexerEnabled = activeTab?.spec?.usesRuntimeMultiplexer == true,
+            multiplexerActiveSession = activeTab?.spec?.multiplexerSessionName,
             multiplexerSessions = multiplexerState.sessions,
             multiplexerSessionsLoading = multiplexerState.sessionsLoading,
             multiplexerSessionsError = multiplexerState.sessionsError,

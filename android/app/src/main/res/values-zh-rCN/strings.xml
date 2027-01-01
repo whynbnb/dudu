@@ -806,4 +806,8 @@
     <string name="terminal_hostkey_old_label">之前信任的指纹</string>
     <string name="terminal_hostkey_new_label">新指纹</string>
     <string name="terminal_hostkey_changed_hint">只有在你确认该密钥确实发生变更时再接受。</string>
+    <string name="add_server_multiplexer_open_mode">打开此主机时</string>
+    <string name="multiplexer_open_mode_reuse">复用已有</string>
+    <string name="multiplexer_open_mode_new">新建独立</string>
+    <string name="mux_current">当前</string>
 </resources>

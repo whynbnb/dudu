@@ -829,4 +829,8 @@
     <string name="terminal_hostkey_old_label">Previously trusted fingerprint</string>
     <string name="terminal_hostkey_new_label">New fingerprint</string>
     <string name="terminal_hostkey_changed_hint">Only accept if you expected this key to change.</string>
+    <string name="add_server_multiplexer_open_mode">When opening this host</string>
+    <string name="multiplexer_open_mode_reuse">reuse existing</string>
+    <string name="multiplexer_open_mode_new">new session</string>
+    <string name="mux_current">current</string>
 </resources>

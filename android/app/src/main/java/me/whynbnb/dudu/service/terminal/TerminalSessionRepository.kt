@@ -495,6 +495,9 @@ class TerminalSessionRepository private constructor(application: Application) {
             multiplexerSessionName = saved.multiplexerSessionName,
             multiplexerCreateIfMissing = saved.multiplexerCreateIfMissing,
             multiplexerSessionAuto = saved.multiplexerSessionAuto ?: false,
+            multiplexerNewOnOpen =
+                settingsRepository.multiplexerOpenModeForHost(host.id) ==
+                    me.whynbnb.dudu.model.MultiplexerOpenMode.New,
             transportTarget = transportTarget,
         )
     }

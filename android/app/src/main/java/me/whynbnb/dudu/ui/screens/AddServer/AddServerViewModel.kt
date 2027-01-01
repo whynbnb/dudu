@@ -9,9 +9,11 @@ import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.KeyGenerationResult
+import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.data.repository.SshKeyRepository
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
+import me.whynbnb.dudu.model.MultiplexerOpenMode
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.PortForward
 import me.whynbnb.dudu.model.SshKey
@@ -64,6 +66,7 @@ class AddServerViewModel(
     private val db = AppDatabase.getInstance(application)
     private val hostRepository = HostRepository(db.hostProfileDao())
     private val plugins = PluginManager.getInstance(application)
+    private val settingsRepository = SettingsRepository.getInstance(application)
 
     val transportProviders: StateFlow<List<TransportProvider>> = plugins.transports.items
 
@@ -112,7 +115,10 @@ class AddServerViewModel(
         if (hostId != null) {
             viewModelScope.launch {
                 val profile = hostRepository.getById(hostId) ?: return@launch
-                _form.value = AddServerForm.fromProfile(profile, loadKey(profile))
+                _form.value =
+                    AddServerForm.fromProfile(profile, loadKey(profile)).copy(
+                        multiplexerOpenMode = settingsRepository.multiplexerOpenModeForHost(profile.id),
+                    )
             }
         } else if (copyFromHostId != null) {
             viewModelScope.launch {
@@ -124,6 +130,8 @@ class AddServerViewModel(
                         profile,
                         loadKey(profile),
                         copyHostName(profile.name, copyLabel, takenNames),
+                    ).copy(
+                        multiplexerOpenMode = settingsRepository.multiplexerOpenModeForHost(profile.id),
                     )
             }
         }
@@ -290,6 +298,10 @@ class AddServerViewModel(
             )
     }
 
+    fun updateMultiplexerOpenMode(mode: MultiplexerOpenMode) {
+        _form.value = _form.value.copy(multiplexerOpenMode = mode)
+    }
+
     fun testConnection() {
         val current = _form.value
         if (current.transport == Transport.Plugin) {
@@ -431,6 +443,7 @@ class AddServerViewModel(
                     pinned = current.pinned,
                 )
             val savedId = hostRepository.upsert(profile)
+            settingsRepository.setMultiplexerOpenModeForHost(savedId, current.multiplexerOpenMode)
             onComplete(current.id ?: savedId)
         }
     }
@@ -500,6 +513,7 @@ data class AddServerForm(
     val requireAuthOnConnect: Boolean = false,
     val postConnectCommand: String = "",
     val multiplexer: MultiplexerType? = null,
+    val multiplexerOpenMode: MultiplexerOpenMode = MultiplexerOpenMode.Reuse,
     val jumpHostId: Long? = null,
     val portForwards: List<PortForward> = emptyList(),
     val transportId: String? = null,

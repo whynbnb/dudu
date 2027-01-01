@@ -8,7 +8,7 @@ A modern, native Android SSH client powered by libghostty.
 
 - SSH, Mosh, and Tailscale SSH with password, key, OpenSSH certificate (with detail/expiry view), and keyboard-interactive auth, encrypted key import, unencrypted PuTTY .ppk import, and chained jump hosts
 - Host organization with groups, pinned hosts, drag reordering, reorderable groups with remembered collapse state, multi-select batch actions, batch command execution across selected hosts, home-screen host shortcuts, SFTP-style editing, quick connect with stored keys and recent connections, and OpenSSH config import
-- tmux, zmx, and herdr session multiplexer discovery and auto-attach with reusable sessions
+- tmux, zmx, and herdr session multiplexer discovery and auto-attach, with a per-host choice to reuse an existing session or create a new one and switch sessions from the tab manager/command palette
 - Native terminal renderer using libghostty via JNI
 - Kitty image protocol for inline images
 - 400+ Ghostty themes and custom terminal fonts
