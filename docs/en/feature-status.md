@@ -189,7 +189,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | HOST-18 | Per-host color and production flag | Missing | |
 | HOST-19 | `ssh://` deep links | Implemented | Opens an existing matching host or prefills the add-host screen |
 | HOST-20 | Share target to session | Implemented | Shared text is inserted into the active terminal; shared files upload over SFTP |
-| HOST-21 | Home-screen widgets / Quick Settings tile | Missing | |
+| HOST-21 | Home-screen widgets / Quick Settings tile | Implemented | Home-screen quick-launch widget and Quick Settings tile open the app |
 | HOST-22 | Per-network host rules | Missing | |
 | HOST-23 | CSV/PuTTY/session-file host import | Missing | |
 | HOST-24 | Host search and filtering | Implemented | |

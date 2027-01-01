@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dudu</string>
+    <string name="widget_open_terminal">Open terminal</string>
+    <string name="qs_tile_subtitle">Open terminal</string>
 
     <!-- Shared actions -->
     <string name="action_manage">Manage</string>

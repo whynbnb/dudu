@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_open_terminal">打开终端</string>
+    <string name="qs_tile_subtitle">打开终端</string>
     <!-- Shared actions -->
     <string name="action_manage">管理</string>
     <string name="action_filter">筛选</string>
