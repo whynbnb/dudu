@@ -78,6 +78,7 @@ fun TerminalCanvas(
     maxFontSizeSp: Float = Float.MAX_VALUE,
     onFontSizeChange: (sizeSp: Float) -> Unit = {},
     onSelectionChanged: (TerminalSelectionState?) -> Unit = {},
+    refreshKey: Long = 0L,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -571,6 +572,8 @@ fun TerminalCanvas(
         }
 
     Canvas(modifier = canvasModifier) {
+        // Read refreshKey inside the draw lambda so a forced refresh always repaints.
+        if (refreshKey < 0L) return@Canvas
         val cols = max(snapshot.cols, 1)
         val rows = max(snapshot.rows, 1)
         val contentWidth = cols * cellWidth

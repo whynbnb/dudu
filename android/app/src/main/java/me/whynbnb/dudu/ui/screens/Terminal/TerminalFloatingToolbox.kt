@@ -122,6 +122,7 @@ internal fun TerminalFloatingToolbox(
     agentAttentionCount: Int = 0,
     onOpenAgentInbox: () -> Unit = {},
     onOpenSearch: () -> Unit,
+    onRefreshTerminal: () -> Unit = {},
     transcriptActive: Boolean,
     onToggleTranscript: () -> Unit,
     onSetAccessoryBarHidden: (Boolean) -> Unit,
@@ -516,6 +517,14 @@ internal fun TerminalFloatingToolbox(
                                 expanded = false
                                 selectedGroupKey = null
                                 onOpenSearch()
+                            },
+                        )
+                        ToolboxChip(
+                            label = stringResource(R.string.terminal_toolbox_refresh),
+                            onClick = {
+                                expanded = false
+                                selectedGroupKey = null
+                                onRefreshTerminal()
                             },
                         )
                         ToolboxChip(

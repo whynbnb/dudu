@@ -565,6 +565,10 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         sessionRepository.selectTab(id)
     }
 
+    fun refreshTerminal() {
+        sessionRepository.forceRefreshActive()
+    }
+
     fun closeTab(id: String) {
         _connectionTabByTab.value = _connectionTabByTab.value - id
         _fileBrowserStateByTab.value = _fileBrowserStateByTab.value - id

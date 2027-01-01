@@ -82,6 +82,7 @@ data class SessionState(
     val reconnectAttempt: Int = 0,
     val error: String? = null,
     val handle: Long = 0,
+    val renderGeneration: Long = 0L,
 )
 
 data class HostKeyPrompt(
@@ -156,6 +157,7 @@ class TerminalSessionEngine(
     private var cellWidth = 1
     private var cellHeight = 1
     private var lastSnapshotAtMs = 0L
+    private var renderGeneration = 0L
     private var snapshotScheduled = false
     private var snapshotJob: Job? = null
     private val snapshotIntervalMs = 16L
@@ -389,6 +391,25 @@ class TerminalSessionEngine(
             try {
                 writeRemote(encoded)
             } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Force a fresh snapshot and repaint, releasing any stuck synchronized-output
+     * render hold or pending coalesced frame.
+     */
+    fun forceRefresh() {
+        scope.launch(dispatcher) {
+            if (handle == 0L) return@launch
+            renderHold.release()
+            renderHoldJob?.cancel()
+            renderHoldJob = null
+            snapshotJob?.cancel()
+            snapshotJob = null
+            snapshotScheduled = false
+            renderGeneration += 1
+            emitSnapshot()
+            lastSnapshotAtMs = System.currentTimeMillis()
         }
     }
 
@@ -1784,6 +1805,7 @@ class TerminalSessionEngine(
                     desktopNotification = desktopNotification,
                     nativeVersion = nativeVersion,
                     handle = handle,
+                    renderGeneration = renderGeneration,
                 )
         } catch (e: Exception) {
             Log.e("TerminalSession", "emitSnapshot failed", e)

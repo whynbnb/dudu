@@ -854,6 +854,10 @@ class TerminalSessionRepository private constructor(application: Application) {
         reconnectTab(tab)
     }
 
+    fun forceRefreshActive() {
+        activeEngine()?.forceRefresh()
+    }
+
     fun switchActiveMultiplexerSession(sessionName: String): Boolean {
         val tab = activeTab.value ?: return false
         val type = tab.spec.multiplexer ?: MultiplexerType.Default

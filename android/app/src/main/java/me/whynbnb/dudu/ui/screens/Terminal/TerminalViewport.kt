@@ -117,6 +117,7 @@ internal fun TerminalViewport(
             onScroll = vm::onScroll,
             onFontSizeChange = { sizeSp -> ui.terminalFontSizeSp = sizeSp },
             onSelectionChanged = { state -> ui.selectionState = state },
+            refreshKey = liveState.renderGeneration,
         )
 
         TerminalStatusBadges(

@@ -693,6 +693,10 @@ internal fun TerminalConnectedContent(
                     agentAttentionCount = agentAttention.size,
                     onOpenAgentInbox = { ui.showAgentInbox = true },
                     onOpenSearch = { ui.showSearch = true },
+                    onRefreshTerminal = {
+                        vm.refreshTerminal()
+                        requestInputFocus()
+                    },
                     transcriptActive = activeTabRecording,
                     onToggleTranscript = ::toggleTranscript,
                     onSetAccessoryBarHidden = onSetAccessoryBarHidden,

@@ -623,6 +623,7 @@
     <string name="action_open_link">打开链接</string>
     <string name="terminal_open_link_failed">无法打开链接</string>
     <string name="terminal_toolbox_search">查找</string>
+    <string name="terminal_toolbox_refresh">刷新</string>
     <string name="terminal_search_placeholder">在终端中查找</string>
     <string name="terminal_search_no_matches">无匹配</string>
     <string name="terminal_search_close">关闭查找</string>
