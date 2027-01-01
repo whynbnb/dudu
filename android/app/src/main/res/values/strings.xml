@@ -643,4 +643,8 @@
     <string name="files_permissions_invalid">Enter three octal digits, e.g. 644</string>
     <string name="files_permissions_saved">Updated permissions for %1$s</string>
     <string name="files_permissions_failed">Couldn\'t update permissions: %1$s</string>
+    <string name="known_hosts_import">Import known_hosts</string>
+    <string name="known_hosts_import_done">Imported %1$d trusted keys</string>
+    <string name="known_hosts_import_none">No usable entries in that file</string>
+    <string name="known_hosts_import_failed">Couldn\'t read that file</string>
 </resources>

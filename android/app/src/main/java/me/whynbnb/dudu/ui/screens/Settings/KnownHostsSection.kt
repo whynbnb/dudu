@@ -2,6 +2,8 @@ package me.whynbnb.dudu.ui.screens.Settings
 
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,12 +27,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.service.ssh.HostKeyStore
+import me.whynbnb.dudu.service.ssh.KnownHostsImporter
+import me.whynbnb.dudu.ui.components.DuduButton
+import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduIcon
 import me.whynbnb.dudu.ui.components.DuduIconButton
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduTypography
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun KnownHostsDialog(visible: Boolean, onDismiss: () -> Unit) {
@@ -41,6 +50,43 @@ internal fun KnownHostsDialog(visible: Boolean, onDismiss: () -> Unit) {
     var entries by remember { mutableStateOf(store.list()) }
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    val scope = rememberCoroutineScope()
+    val importLauncher =
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                val imported =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val text =
+                                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                                    it.readText()
+                                } ?: return@runCatching null
+                            val parsed = KnownHostsImporter.parse(text)
+                            parsed.forEach {
+                                store.saveKey(it.host, it.port, it.algorithm, it.keyBytes)
+                            }
+                            parsed.size
+                        }.getOrNull()
+                    }
+                if (imported == null) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.known_hosts_import_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    entries = store.list()
+                    val message =
+                        if (imported > 0) {
+                            context.getString(R.string.known_hosts_import_done, imported)
+                        } else {
+                            context.getString(R.string.known_hosts_import_none)
+                        }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     DuduDialog(
         title = stringResource(R.string.settings_known_hosts_title),
         confirmLabel = stringResource(R.string.action_close),
@@ -49,6 +95,26 @@ internal fun KnownHostsDialog(visible: Boolean, onDismiss: () -> Unit) {
         showDismiss = false,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                DuduButton(
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 5.dp,
+                    ),
+                ) {
+                    DuduText(
+                        stringResource(R.string.known_hosts_import),
+                        style = typography.labelSmall,
+                        color = colors.accent,
+                    )
+                }
+            }
             if (entries.isEmpty()) {
                 DuduText(
                     stringResource(R.string.known_hosts_empty),

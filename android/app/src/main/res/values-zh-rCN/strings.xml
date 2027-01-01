@@ -621,4 +621,8 @@
     <string name="files_permissions_invalid">请输入三位八进制数字，例如 644</string>
     <string name="files_permissions_saved">已更新 %1$s 的权限</string>
     <string name="files_permissions_failed">无法更新权限：%1$s</string>
+    <string name="known_hosts_import">导入 known_hosts</string>
+    <string name="known_hosts_import_done">已导入 %1$d 个信任密钥</string>
+    <string name="known_hosts_import_none">文件中没有可用的条目</string>
+    <string name="known_hosts_import_failed">无法读取该文件</string>
 </resources>
