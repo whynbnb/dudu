@@ -84,6 +84,8 @@ fun SettingsScreen(
     autoReconnect: Boolean = false,
     restoreTabsEnabled: Boolean = true,
     onRestoreTabsEnabledChanged: (Boolean) -> Unit = {},
+    diagnosticLoggingEnabled: Boolean = false,
+    onDiagnosticLoggingEnabledChanged: (Boolean) -> Unit = {},
     currentAccessoryLayoutIds: List<String>,
     accessoryBarSingleRow: Boolean,
     accessoryBarOnlyWithKeyboard: Boolean,
@@ -266,6 +268,10 @@ fun SettingsScreen(
                 ) {
                     TailnetSettingsSection()
                     SshConfigImportSection()
+                    DiagnosticsSection(
+                        enabled = diagnosticLoggingEnabled,
+                        onEnabledChanged = onDiagnosticLoggingEnabledChanged,
+                    )
                 }
             SettingsCategory.Security -> {
                 SettingsGroup(title = stringResource(R.string.settings_security_header)) {

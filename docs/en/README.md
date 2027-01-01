@@ -19,7 +19,7 @@ A modern, native Android SSH client powered by libghostty.
 - SFTP file browser with upload, download, rename, new folder, text editing, delete, permissions, multi-select copy/move, and cancellable transfers
 - Local and remote port forwarding plus SOCKS5 dynamic forwarding
 - Known hosts management and import, OpenSSH config import, and Android Keystore encryption for saved passwords, private keys, and passphrases
-- Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption and scheduled local/cloud exports
+- Full local backup import/export: hosts, port forwards, SSH keys, settings, known hosts and clipboard history, with optional master-key encryption; optional local diagnostic logging with share/clear
 
 ## Stack
 

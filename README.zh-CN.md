@@ -23,7 +23,7 @@
 
 ---
 
-Dudu 支持 SSH、Mosh、Tailscale SSH（密码、密钥、OpenSSH 证书、keyboard-interactive 认证以及多级跳板机）、快速连接与最近连接、SFTP 浏览编辑（多选复制/移动、取消传输）、SOCKS5 动态端口转发、400+ Ghostty 主题、自定义终端字体、终端历史搜索、可调回滚行数与响铃反馈、中英文界面切换、多会话标签（重启恢复、平板终端/文件分屏）以及带可选主密钥保护和定时本地/云端导出的完整本地备份。本地保存的密码和私钥使用 Android Keystore 加密。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
+Dudu 支持 SSH、Mosh、Tailscale SSH（密码、密钥、OpenSSH 证书、keyboard-interactive 认证以及多级跳板机）、快速连接与最近连接、SFTP 浏览编辑（多选复制/移动、取消传输）、SOCKS5 动态端口转发、400+ Ghostty 主题、自定义终端字体、终端历史搜索、可调回滚行数与响铃反馈、中英文界面切换、多会话标签（重启恢复、平板终端/文件分屏）以及带可选主密钥保护的完整本地备份。本地保存的密码和私钥使用 Android Keystore 加密，并可手动开启本地诊断日志方便排查问题。它是 [jossephus](https://github.com/jossephus) 的 [Chuchu](https://github.com/jossephus/chuchu) 的 fork，并保留 [LICENSE](./LICENSE) 中的 MIT 许可证。
 
 ## 截图
 

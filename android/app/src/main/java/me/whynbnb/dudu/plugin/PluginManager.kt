@@ -1,7 +1,7 @@
 package me.whynbnb.dudu.plugin
 
 import android.content.Context
-import android.util.Log
+import me.whynbnb.dudu.service.logging.DiagnosticLog as Log
 import me.whynbnb.dudu.plugin.api.DuduPlugin
 import me.whynbnb.dudu.plugin.api.HostNetwork
 import me.whynbnb.dudu.plugin.api.MultiplexerProvider

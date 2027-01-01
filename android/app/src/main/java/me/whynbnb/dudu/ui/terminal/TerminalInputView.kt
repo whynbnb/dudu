@@ -6,7 +6,7 @@ import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.Selection
-import android.util.Log
+import me.whynbnb.dudu.service.logging.DiagnosticLog as Log
 import android.view.KeyEvent
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo

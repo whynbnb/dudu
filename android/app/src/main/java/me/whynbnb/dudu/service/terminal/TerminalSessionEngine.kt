@@ -2,7 +2,7 @@ package me.whynbnb.dudu.service.terminal
 
 import android.content.ClipData
 import android.os.SystemClock
-import android.util.Log
+import me.whynbnb.dudu.service.logging.DiagnosticLog as Log
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.MultiplexerType
 import me.whynbnb.dudu.model.Transport

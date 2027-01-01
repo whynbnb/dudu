@@ -1,6 +1,7 @@
 const std = @import("std");
 
 const c = @import("c");
+const dudu_log = @import("dudu_log.zig");
 const jni_io = @import("io.zig");
 const ipc = @import("ipc.zig");
 const JumpRelay = @import("ssh_jump_relay.zig");
@@ -11,9 +12,10 @@ const LOG_TAG = "DuduKittySSH";
 const verbose_ssh_logs = false;
 
 fn androidLog(prio: c_int, comptime fmt: []const u8, args: anytype) void {
-    var buf: [256]u8 = undefined;
+    var buf: [512]u8 = undefined;
     const line = std.fmt.bufPrint(&buf, fmt, args) catch return;
     _ = c.__android_log_print(prio, LOG_TAG, "%.*s", @as(c_int, @intCast(line.len)), line.ptr);
+    dudu_log.append(prio, LOG_TAG, line);
 }
 
 fn logInfo(comptime fmt: []const u8, args: anytype) void {

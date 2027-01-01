@@ -680,4 +680,15 @@
     <string name="keys_certificate_invalid">That doesn\'t look like an OpenSSH certificate</string>
     <string name="keys_certificate_saved">Certificate saved</string>
     <string name="keys_certificate_removed">Certificate removed</string>
+    <string name="settings_diagnostics_header">Diagnostics</string>
+    <string name="settings_diagnostic_logging">Diagnostic logging</string>
+    <string name="settings_diagnostic_logging_hint">Write app and native connection logs to a local file for troubleshooting; off by default</string>
+    <string name="settings_diagnostic_log_share">Share log</string>
+    <string name="settings_diagnostic_log_share_hint">Logs stay on this device unless you share them; they may include host names</string>
+    <string name="settings_diagnostic_log_empty">No diagnostic log yet</string>
+    <string name="settings_diagnostic_log_share_title">Share diagnostic log</string>
+    <string name="settings_diagnostic_log_share_failed">Couldn\'t share the log</string>
+    <string name="settings_diagnostic_log_clear">Clear log</string>
+    <string name="settings_diagnostic_log_clear_hint">Delete the local diagnostic log file</string>
+    <string name="settings_diagnostic_log_cleared">Diagnostic log cleared</string>
 </resources>

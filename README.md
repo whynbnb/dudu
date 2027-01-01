@@ -30,8 +30,8 @@ cancel, SOCKS5 dynamic forwarding, 400+ Ghostty themes, custom terminal fonts,
 terminal scrollback search, adjustable scrollback and bell feedback, an
 English/Simplified Chinese interface, multi-session tabs with restart restore and
 tablet terminal/files split view, and full local backups with optional master-key
-protection and scheduled local/cloud exports. Saved secrets are encrypted with
-Android Keystore. It is a fork of
+protection. Saved secrets are encrypted with Android Keystore, and an optional
+local diagnostic log can be enabled for troubleshooting. It is a fork of
 [Chuchu](https://github.com/jossephus/chuchu) by
 [jossephus](https://github.com/jossephus) and retains the MIT license in
 [LICENSE](./LICENSE).

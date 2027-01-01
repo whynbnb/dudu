@@ -9,6 +9,7 @@ comptime {
     _ = @import("dudu_mosh.zig");
     _ = @import("dudu_local_shell.zig");
     _ = @import("dudu_backup.zig");
+    _ = @import("dudu_log.zig");
     if (@import("build_options").tailnet) _ = @import("dudu_tailnet.zig");
 }
 

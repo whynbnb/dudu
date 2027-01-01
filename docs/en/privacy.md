@@ -15,8 +15,8 @@ To provide its core features, Dudu stores the following information on your devi
 - Known host fingerprints used to warn you about SSH host key changes.
 - App settings such as theme, language, terminal font, accessory key layout, custom terminal actions, and lock preferences.
 - Recent clipboard history entries when clipboard history is enabled (stored locally, capped in size, and cleared when the feature is disabled).
-- Full backup files only when you explicitly export them or configure scheduled backups; encrypted with a master key unless you choose to export without one.
-- Scheduled backup settings: the destination file URI and, if enabled, the master passphrase encrypted with Android Keystore. Scheduled backups write only to the destination you choose through the system file picker (which may be local storage or a cloud provider you select).
+- Full backup files only when you explicitly export them; encrypted with a master key unless you choose to export without one.
+- Diagnostic logs only when you enable diagnostic logging; stored locally, bounded in size, and only shared when you explicitly choose to share them. Logs may contain host names and connection error details.
 
 ## 2. How Dudu Uses Network Access
 
@@ -30,8 +30,7 @@ Dudu does not send your server list, terminal content, credentials, or backups t
 - **Network state**: Used to understand connectivity status while managing sessions.
 - **Foreground service**: Used to keep active terminal sessions running while the app is in the background.
 - **Notifications**: Used to show foreground-service session notifications on supported Android versions.
-- **Boot completed**: Used only to reschedule your own configured scheduled backups after the device restarts.
-- **Files chosen via the system picker**: Used to import keys/known hosts/configs, export or schedule backups, and select fonts; Dudu only accesses the exact files or destinations you pick.
+- **Files chosen via the system picker**: Used to import keys/known hosts/configs, export backups, and select fonts; Dudu only accesses the exact files or destinations you pick.
 
 ## 4. What Dudu Does Not Do
 

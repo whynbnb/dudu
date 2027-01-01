@@ -1,7 +1,7 @@
 package me.whynbnb.dudu.service.terminal
 
 import android.graphics.Bitmap
-import android.util.Log
+import me.whynbnb.dudu.service.logging.DiagnosticLog as Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 

@@ -2,6 +2,7 @@ package me.whynbnb.dudu.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import me.whynbnb.dudu.service.logging.DiagnosticLog
 import me.whynbnb.dudu.service.terminal.TabSessionPersistence
 import me.whynbnb.dudu.ui.screens.SessionBrowser.SessionPickerStyle
 import me.whynbnb.dudu.ui.screens.Terminal.TerminalTabMode
@@ -144,6 +145,14 @@ class SettingsRepository(context: Context) {
     )
     val lightThemeName: StateFlow<String> = _lightThemeName.asStateFlow()
 
+    private val _diagnosticLoggingEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, false))
+    val diagnosticLoggingEnabled: StateFlow<Boolean> = _diagnosticLoggingEnabled.asStateFlow()
+
+    init {
+        DiagnosticLog.configure(appContext, _diagnosticLoggingEnabled.value)
+    }
+
     private val _terminalFontSize = MutableStateFlow(
         loadTerminalFontSize(),
     )
@@ -203,6 +212,9 @@ class SettingsRepository(context: Context) {
         _lightThemeName.value =
             prefs.getString(KEY_LIGHT_THEME, DEFAULT_LIGHT_THEME) ?: DEFAULT_LIGHT_THEME
         _terminalFontSize.value = loadTerminalFontSize()
+        _diagnosticLoggingEnabled.value =
+            prefs.getBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, false)
+        DiagnosticLog.configure(appContext, _diagnosticLoggingEnabled.value)
         _terminalScrollbackLines.value =
             prefs.getInt(KEY_TERMINAL_SCROLLBACK_LINES, DEFAULT_TERMINAL_SCROLLBACK_LINES)
                 .coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
@@ -395,6 +407,12 @@ class SettingsRepository(context: Context) {
         _terminalFontSize.value = clamped
     }
 
+    fun setDiagnosticLoggingEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED, enabled).apply()
+        _diagnosticLoggingEnabled.value = enabled
+        DiagnosticLog.configure(appContext, enabled)
+    }
+
     fun setTerminalScrollbackLines(lines: Int) {
         val clamped = lines.coerceIn(MIN_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES)
         prefs.edit().putInt(KEY_TERMINAL_SCROLLBACK_LINES, clamped).apply()
@@ -476,6 +494,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_CLIPBOARD_HISTORY_ENABLED = "clipboard_history_enabled"
         private const val KEY_AUTO_RECONNECT_ENABLED = "auto_reconnect_enabled"
         private const val KEY_RESTORE_TABS_ENABLED = "restore_tabs_enabled"
+        private const val KEY_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LIGHT_THEME = "light_theme_name"
         private const val KEY_TERMINAL_FONT_SIZE = "terminal_font_size_sp"
