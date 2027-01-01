@@ -805,6 +805,15 @@
     <string name="command_snippet_name">名称</string>
     <string name="command_snippet_command">命令</string>
     <string name="command_snippet_add">添加片段</string>
+    <string name="command_snippet_export_pack">导出片段包</string>
+    <string name="command_snippet_import_pack">导入片段包</string>
+    <string name="command_snippet_pack_exported">已导出片段包</string>
+    <string name="command_snippet_pack_export_failed">无法导出片段包</string>
+    <string name="command_snippet_pack_imported">已导入 %1$d 个片段</string>
+    <string name="command_snippet_pack_import_failed">无法读取片段包</string>
+    <string name="command_snippet_variables_hint">使用 {{name}} 在运行时询问变量值；{{host}}、{{user}}、{{port}}、{{tab}} 和 {{pwd}} 会自动填充。</string>
+    <string name="snippet_variables_title">%1$s 的变量</string>
+    <string name="snippet_variables_hint">运行前填写命令变量。</string>
     <plurals name="settings_snippets_count">
         <item quantity="other">%1$d 个片段</item>
     </plurals>

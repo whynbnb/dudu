@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduText
+import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.terminal.CommandSnippet
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
@@ -125,6 +131,43 @@ internal fun TerminalSnippetsOverlay(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SnippetVariablesDialog(
+    snippetName: String,
+    variables: List<String>,
+    onConfirm: (Map<String, String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var values by remember(variables) {
+        mutableStateOf(variables.associateWith { "" })
+    }
+    DuduDialog(
+        title = stringResource(R.string.snippet_variables_title, snippetName),
+        confirmLabel = stringResource(R.string.server_list_run_command),
+        onConfirm = { onConfirm(values) },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DuduText(
+                stringResource(R.string.snippet_variables_hint),
+                style = typography.bodySmall,
+                color = colors.textMuted,
+            )
+            variables.forEach { name ->
+                DuduTextField(
+                    value = values[name].orEmpty(),
+                    onValueChange = { value -> values = values + (name to value) },
+                    label = name,
+                    singleLine = false,
+                    autoFocus = name == variables.firstOrNull(),
+                )
             }
         }
     }

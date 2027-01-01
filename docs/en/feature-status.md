@@ -183,7 +183,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | HOST-12 | QR code import | Implemented | |
 | HOST-13 | Post-connect command | Implemented | |
 | HOST-14 | Per-host environment variables | Missing | |
-| HOST-15 | Snippet variables and packages | Missing | |
+| HOST-15 | Snippet variables and packages | Implemented | `{{name}}` placeholders prompt before running (built-ins: host/user/port/tab/pwd); JSON packs can be exported and imported |
 | HOST-16 | Per-host command history and autocomplete | Missing | |
 | HOST-17 | Per-host appearance/theme/font | Missing | |
 | HOST-18 | Per-host color and production flag | Missing | |

@@ -1,5 +1,8 @@
 package me.whynbnb.dudu.ui.screens.Settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +35,7 @@ import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.terminal.CommandSnippet
+import me.whynbnb.dudu.ui.terminal.CommandSnippetPackCodec
 import me.whynbnb.dudu.ui.terminal.CommandSnippetStore
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
@@ -44,6 +49,7 @@ internal fun CommandSnippetsEditorDialog(
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
+    val context = LocalContext.current
     var snippets by remember { mutableStateOf(initialSnippets) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
@@ -61,6 +67,61 @@ internal fun CommandSnippetsEditorDialog(
         name = ""
         command = ""
     }
+
+    val exportLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val exported =
+                runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(CommandSnippetPackCodec.encode(snippets).toByteArray(Charsets.UTF_8))
+                        } != null
+                    }
+                    .getOrDefault(false)
+            Toast.makeText(
+                    context,
+                    context.getString(
+                        if (exported) R.string.command_snippet_pack_exported
+                        else R.string.command_snippet_pack_export_failed
+                    ),
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
+        }
+    val importLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val raw =
+                runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                            it.readText()
+                        }
+                    }
+                    .getOrNull()
+            val imported = raw?.let(CommandSnippetPackCodec::decode)
+            if (imported == null) {
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.command_snippet_pack_import_failed),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+                return@rememberLauncherForActivityResult
+            }
+            val merged = CommandSnippetPackCodec.merge(snippets, imported)
+            val added = (merged.size - snippets.size).coerceAtLeast(0)
+            persist(merged)
+            Toast.makeText(
+                    context,
+                    context.getString(R.string.command_snippet_pack_imported, added),
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
+        }
 
     DuduDialog(
         title = stringResource(R.string.command_snippets_editor_title),
@@ -149,6 +210,42 @@ internal fun CommandSnippetsEditorDialog(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DuduButton(
+                    onClick = { exportLauncher.launch("dudu-snippets.json") },
+                    enabled = snippets.isNotEmpty(),
+                    variant = DuduButtonVariant.Outlined,
+                    bracketed = true,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.command_snippet_export_pack),
+                        style = typography.labelSmall,
+                        color = if (snippets.isNotEmpty()) colors.accent else colors.textMuted,
+                    )
+                }
+                DuduButton(
+                    onClick = {
+                        importLauncher.launch(
+                            arrayOf("application/json", "text/plain", "*/*")
+                        )
+                    },
+                    variant = DuduButtonVariant.Outlined,
+                    bracketed = true,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.command_snippet_import_pack),
+                        style = typography.labelSmall,
+                        color = colors.accent,
+                    )
+                }
+            }
             DuduTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -163,6 +260,11 @@ internal fun CommandSnippetsEditorDialog(
                 placeholder = "uname -a",
                 singleLine = false,
                 autoFocus = false,
+            )
+            DuduText(
+                stringResource(R.string.command_snippet_variables_hint),
+                style = typography.bodySmall,
+                color = colors.textMuted,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),

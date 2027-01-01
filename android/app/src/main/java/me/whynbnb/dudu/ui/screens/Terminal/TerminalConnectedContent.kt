@@ -58,6 +58,8 @@ import me.whynbnb.dudu.service.terminal.TabSession
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserUiState
 import me.whynbnb.dudu.ui.terminal.AccessoryAction
+import me.whynbnb.dudu.ui.terminal.CommandSnippet
+import me.whynbnb.dudu.ui.terminal.CommandSnippetTemplate
 import me.whynbnb.dudu.ui.terminal.CustomActionModifier
 import me.whynbnb.dudu.ui.terminal.DuduKeyBindings
 import me.whynbnb.dudu.ui.terminal.ModifierState
@@ -141,6 +143,7 @@ internal fun TerminalConnectedContent(
     val agentAttention by vm.agentAttention.collectAsStateWithLifecycle()
     val broadcastEnabled by vm.broadcastEnabled.collectAsStateWithLifecycle()
     var quickSelectItems by remember { mutableStateOf<List<QuickSelectItem>>(emptyList()) }
+    var pendingSnippetPrompt by remember { mutableStateOf<PendingSnippetPrompt?>(null) }
     val bellVibrateEnabled by settingsRepo.bellVibrateEnabled.collectAsStateWithLifecycle()
     val bellSoundEnabled by settingsRepo.bellSoundEnabled.collectAsStateWithLifecycle()
     val bellTone =
@@ -777,19 +780,51 @@ internal fun TerminalConnectedContent(
             },
         )
     }
+    fun snippetBuiltins(): Map<String, String> {
+        val spec = tabs.firstOrNull { it.id == activeTabId }?.spec
+        return buildMap {
+            spec?.host?.takeIf { it.isNotBlank() }?.let { put("host", it) }
+            spec?.username?.takeIf { it.isNotBlank() }?.let { put("user", it) }
+            spec?.port?.let { put("port", it.toString()) }
+            spec?.tabLabel?.takeIf { it.isNotBlank() }?.let { put("tab", it) }
+            sessionState.pwd?.takeIf { it.isNotBlank() }?.let { put("pwd", it) }
+        }
+    }
+
+    fun runSnippet(snippet: CommandSnippet, values: Map<String, String>) {
+        val command = CommandSnippetTemplate.render(snippet.command, values)
+        val text = if (command.endsWith("\n")) command else command + "\n"
+        vm.dispatchTextWithModifierState(text, ModifierState())
+        ui.clearSelection()
+        ui.showSnippets = false
+        requestInputFocus()
+    }
+
     if (ui.showSnippets) {
         TerminalSnippetsOverlay(
             snippets = commandSnippets,
             onRun = { snippet ->
-                val text =
-                    if (snippet.command.endsWith("\n")) snippet.command
-                    else snippet.command + "\n"
-                vm.dispatchTextWithModifierState(text, ModifierState())
-                ui.clearSelection()
-                ui.showSnippets = false
-                requestInputFocus()
+                val builtins = snippetBuiltins()
+                val fields = CommandSnippetTemplate.customVariables(snippet.command)
+                if (fields.isEmpty()) {
+                    runSnippet(snippet, builtins)
+                } else {
+                    pendingSnippetPrompt =
+                        PendingSnippetPrompt(snippet, fields, builtins)
+                }
             },
             onDismiss = { ui.showSnippets = false },
+        )
+    }
+    pendingSnippetPrompt?.let { prompt ->
+        SnippetVariablesDialog(
+            snippetName = prompt.snippet.name,
+            variables = prompt.variables,
+            onConfirm = { values ->
+                pendingSnippetPrompt = null
+                runSnippet(prompt.snippet, prompt.builtins + values)
+            },
+            onDismiss = { pendingSnippetPrompt = null },
         )
     }
     if (ui.showQuickSelect) {
@@ -882,3 +917,9 @@ internal fun TerminalConnectedContent(
         )
     }
 }
+
+private data class PendingSnippetPrompt(
+    val snippet: CommandSnippet,
+    val variables: List<String>,
+    val builtins: Map<String, String>,
+)

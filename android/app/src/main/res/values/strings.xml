@@ -828,6 +828,15 @@
     <string name="command_snippet_name">Name</string>
     <string name="command_snippet_command">Command</string>
     <string name="command_snippet_add">Add snippet</string>
+    <string name="command_snippet_export_pack">Export pack</string>
+    <string name="command_snippet_import_pack">Import pack</string>
+    <string name="command_snippet_pack_exported">Snippet pack exported</string>
+    <string name="command_snippet_pack_export_failed">Couldn\'t export snippet pack</string>
+    <string name="command_snippet_pack_imported">Imported %1$d snippets</string>
+    <string name="command_snippet_pack_import_failed">Couldn\'t read snippet pack</string>
+    <string name="command_snippet_variables_hint">Use {{name}} to prompt for a value; {{host}}, {{user}}, {{port}}, {{tab}} and {{pwd}} fill in automatically.</string>
+    <string name="snippet_variables_title">Values for %1$s</string>
+    <string name="snippet_variables_hint">Fill in the command variables before running.</string>
     <plurals name="settings_snippets_count">
         <item quantity="one">%1$d snippet</item>
         <item quantity="other">%1$d snippets</item>
