@@ -186,7 +186,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | HOST-15 | Snippet variables and packages | Implemented | `{{name}}` placeholders prompt before running (built-ins: host/user/port/tab/pwd); JSON packs can be exported and imported |
 | HOST-16 | Per-host command history and autocomplete | Missing | |
 | HOST-17 | Per-host appearance/theme/font | Missing | |
-| HOST-18 | Per-host color and production flag | Missing | |
+| HOST-18 | Per-host color and production flag | Implemented | Per-host color tag and production flag color host rows and show a PROD badge in lists and the terminal |
 | HOST-19 | `ssh://` deep links | Implemented | Opens an existing matching host or prefills the add-host screen |
 | HOST-20 | Share target to session | Implemented | Shared text is inserted into the active terminal; shared files upload over SFTP |
 | HOST-21 | Home-screen widgets / Quick Settings tile | Implemented | Home-screen quick-launch widget and Quick Settings tile open the app |

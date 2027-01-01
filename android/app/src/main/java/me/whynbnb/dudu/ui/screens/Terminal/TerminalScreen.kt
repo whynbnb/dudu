@@ -49,6 +49,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.whynbnb.dudu.data.repository.HostAppearancePreferences
+import me.whynbnb.dudu.data.repository.HostDisplayStyle
 import me.whynbnb.dudu.data.repository.SettingsRepository
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.model.AuthMethod
@@ -224,6 +226,10 @@ fun TerminalScreen(
     val fileBrowserState by vm.fileBrowserState.collectAsStateWithLifecycle()
     val hostKeyPrompt by vm.hostKeyPrompt.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val hostAppearance = remember(context) { HostAppearancePreferences(context) }
+    val hostStyles by hostAppearance.styles.collectAsStateWithLifecycle()
+    val activeHostStyle =
+        activeTab?.spec?.hostId?.let { hostStyles[it] } ?: HostDisplayStyle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val colors = DuduColors.current
     val settingsRepo = remember(context) { SettingsRepository.getInstance(context) }
@@ -780,6 +786,7 @@ fun TerminalScreen(
                     activeHostCount = activeHostCount,
                     currentHostName = currentHostName,
                     activeTabUsesMultiplexer = activeTab?.spec?.usesRuntimeMultiplexer == true,
+                    hostProduction = activeHostStyle.production,
                     tabStrip = tabStrip,
                     onNewConnection = openAnotherSessionForCurrentHost,
                     onShowLocalShellFilesUnsupported = { showLocalShellFilesUnsupported() },

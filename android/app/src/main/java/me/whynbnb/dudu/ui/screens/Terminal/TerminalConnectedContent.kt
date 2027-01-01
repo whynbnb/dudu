@@ -109,6 +109,7 @@ internal fun TerminalConnectedContent(
     activeHostCount: Int,
     currentHostName: String?,
     activeTabUsesMultiplexer: Boolean,
+    hostProduction: Boolean = false,
     tabStrip: @Composable () -> Unit,
     onNewConnection: () -> Unit,
     onShowLocalShellFilesUnsupported: () -> Unit,
@@ -535,6 +536,7 @@ internal fun TerminalConnectedContent(
                 onPaste = openClipboardOrPaste,
                 requestInputFocus = requestInputFocus,
                 broadcastEnabled = broadcastEnabled,
+                hostProduction = hostProduction,
                 modifier = viewportModifier,
             )
         }

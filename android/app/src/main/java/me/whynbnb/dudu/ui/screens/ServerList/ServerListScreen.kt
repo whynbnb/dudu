@@ -76,6 +76,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.whynbnb.dudu.R
+import me.whynbnb.dudu.data.repository.HostAppearancePreferences
+import me.whynbnb.dudu.data.repository.HostColorTag
+import me.whynbnb.dudu.data.repository.HostDisplayStyle
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.ui.terminal.CommandSnippet
 import me.whynbnb.dudu.model.SshKey
@@ -98,6 +101,7 @@ import me.whynbnb.dudu.ui.components.TuiBadge
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
+import me.whynbnb.dudu.ui.theme.hostColorTagColor
 
 @Composable
 fun ServerListScreen(
@@ -143,6 +147,8 @@ fun ServerListScreen(
     val scope = rememberCoroutineScope()
     val application = context.applicationContext as Application
     val sessionRepo = remember(application) { TerminalSessionRepository.getInstance(application) }
+    val hostAppearance = remember(application) { HostAppearancePreferences(application) }
+    val hostStyles by hostAppearance.styles.collectAsStateWithLifecycle()
     val connectedHostIds by sessionRepo.connectedHostIds.collectAsStateWithLifecycle()
     val portForwardStatus by sessionRepo.portForwardStatus.collectAsStateWithLifecycle()
     val openTabs by sessionRepo.tabs.collectAsStateWithLifecycle()
@@ -443,6 +449,7 @@ fun ServerListScreen(
                     val isDragging = draggingHostId == host.id
                     HostRow(
                         host = host,
+                        displayStyle = hostStyles[host.id] ?: HostDisplayStyle(),
                         isConnected = isConnected,
                         forwardStatus = portForwardStatus[host.id],
                         isSelected = host.id in selectedIds,
@@ -1123,6 +1130,7 @@ private fun LocalShellRow(
 @Composable
 private fun HostRow(
     host: HostProfile,
+    displayStyle: HostDisplayStyle = HostDisplayStyle(),
     isConnected: Boolean,
     forwardStatus: PortForwardStatus?,
     isSelected: Boolean,
@@ -1150,6 +1158,7 @@ private fun HostRow(
     val disconnectThresholdPx = with(density) { 72.dp.toPx() }
     val swipeOffsetX = remember(host.id) { Animatable(0f) }
     val hostLabel = host.transport.endpoint(host.username, host.host, host.port)
+    val styleColor = hostColorTagColor(displayStyle.colorTag, colors)
 
     LaunchedEffect(isConnected) {
         if (!isConnected) {
@@ -1209,6 +1218,8 @@ private fun HostRow(
             border = when {
                 isSelected -> colors.accent.copy(alpha = 0.65f)
                 isConnected -> colors.success.copy(alpha = 0.50f)
+                displayStyle.production -> colors.error.copy(alpha = 0.55f)
+                displayStyle.colorTag != HostColorTag.None -> styleColor.copy(alpha = 0.50f)
                 else -> colors.border.copy(alpha = 0.35f)
             },
         ) {
@@ -1221,10 +1232,10 @@ private fun HostRow(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(colors.accent.copy(alpha = 0.13f)),
+                        .background(styleColor.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DuduIcon(Icon.Terminal, color = colors.accent, size = 20.dp)
+                    DuduIcon(Icon.Terminal, color = styleColor, size = 20.dp)
                     if (isConnected) {
                         Box(
                             modifier = Modifier
@@ -1255,6 +1266,12 @@ private fun HostRow(
                         )
                         if (host.pinned) {
                             DuduIcon(Icon.StarFilled, color = colors.accent, size = 14.dp)
+                        }
+                        if (displayStyle.production) {
+                            TuiBadge(
+                                text = stringResource(R.string.host_production_badge),
+                                color = colors.error,
+                            )
                         }
                         if (host.transport == Transport.TailscaleSSH) {
                             TuiBadge(text = stringResource(R.string.badge_tailscale), color = colors.accent)

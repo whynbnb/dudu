@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.db.AppDatabase
+import me.whynbnb.dudu.data.repository.HostAppearancePreferences
+import me.whynbnb.dudu.data.repository.HostColorTag
+import me.whynbnb.dudu.data.repository.HostDisplayStyle
 import me.whynbnb.dudu.data.repository.HostRepository
 import me.whynbnb.dudu.data.repository.KeyGenerationResult
 import me.whynbnb.dudu.data.repository.SettingsRepository
@@ -89,6 +92,7 @@ class AddServerViewModel(
     fun transportProvider(form: AddServerForm): TransportProvider? = plugins.transports[form.transportId]
     private val sshKeyRepository = SshKeyRepository(db.sshKeyDao())
     private val hostEnvironment = HostEnvironmentPreferences(application)
+    private val hostAppearance = HostAppearancePreferences(application)
     private val hostKeyStore =
         HostKeyStore(
             application.applicationContext.getSharedPreferences(
@@ -130,10 +134,13 @@ class AddServerViewModel(
         if (hostId != null) {
             viewModelScope.launch {
                 val profile = hostRepository.getById(hostId) ?: return@launch
+                val style = hostAppearance.styleFor(profile.id)
                 _form.value =
                     AddServerForm.fromProfile(profile, loadKey(profile)).copy(
                         multiplexerOpenMode = settingsRepository.multiplexerOpenModeForHost(profile.id),
                         environmentVariables = hostEnvironment.text(profile.id),
+                        hostColorTag = style.colorTag,
+                        production = style.production,
                     )
             }
         } else if (copyFromHostId != null) {
@@ -141,6 +148,7 @@ class AddServerViewModel(
                 val profile = hostRepository.getById(copyFromHostId) ?: return@launch
                 val takenNames = hostRepository.observeAll().first().mapTo(HashSet()) { it.name }
                 val copyLabel = getApplication<Application>().getString(R.string.add_server_copy_suffix)
+                val style = hostAppearance.styleFor(profile.id)
                 _form.value =
                     AddServerForm.copyOf(
                         profile,
@@ -149,6 +157,8 @@ class AddServerViewModel(
                     ).copy(
                         multiplexerOpenMode = settingsRepository.multiplexerOpenModeForHost(profile.id),
                         environmentVariables = hostEnvironment.text(profile.id),
+                        hostColorTag = style.colorTag,
+                        production = style.production,
                     )
             }
         } else if (!initialHost.isNullOrBlank()) {
@@ -319,6 +329,14 @@ class AddServerViewModel(
         _form.value = _form.value.copy(environmentVariables = value)
     }
 
+    fun updateHostColorTag(tag: HostColorTag) {
+        _form.value = _form.value.copy(hostColorTag = tag)
+    }
+
+    fun updateHostProduction(production: Boolean) {
+        _form.value = _form.value.copy(production = production)
+    }
+
     fun updateMultiplexer(multiplexer: MultiplexerType?) {
         val current = _form.value
         _form.value =
@@ -474,6 +492,13 @@ class AddServerViewModel(
                 )
             val savedId = hostRepository.upsert(profile)
             hostEnvironment.setText(savedId, current.environmentVariables)
+            hostAppearance.setStyle(
+                savedId,
+                HostDisplayStyle(
+                    colorTag = current.hostColorTag,
+                    production = current.production,
+                ),
+            )
             settingsRepository.setMultiplexerOpenModeForHost(savedId, current.multiplexerOpenMode)
             onComplete(current.id ?: savedId)
         }
@@ -544,6 +569,8 @@ data class AddServerForm(
     val requireAuthOnConnect: Boolean = false,
     val postConnectCommand: String = "",
     val environmentVariables: String = "",
+    val hostColorTag: HostColorTag = HostColorTag.None,
+    val production: Boolean = false,
     val multiplexer: MultiplexerType? = null,
     val multiplexerOpenMode: MultiplexerOpenMode = MultiplexerOpenMode.Reuse,
     val jumpHostId: Long? = null,

@@ -79,6 +79,7 @@ internal fun TerminalViewport(
     onPaste: () -> Unit,
     requestInputFocus: () -> Unit,
     broadcastEnabled: Boolean = false,
+    hostProduction: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -126,6 +127,7 @@ internal fun TerminalViewport(
             reconnectAttempt = sessionState.reconnectAttempt,
             duplicateLoading = duplicateLoading,
             broadcastEnabled = broadcastEnabled,
+            hostProduction = hostProduction,
             modifier = Modifier.align(Alignment.TopEnd),
         )
 
@@ -206,6 +208,7 @@ internal fun TerminalStatusBadges(
     reconnectAttempt: Int,
     duplicateLoading: Boolean,
     broadcastEnabled: Boolean = false,
+    hostProduction: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -216,6 +219,13 @@ internal fun TerminalStatusBadges(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (hostProduction) {
+            DuduText(
+                text = stringResource(R.string.host_production_badge),
+                style = typography.labelSmall,
+                color = colors.error,
+            )
+        }
         if (broadcastEnabled) {
             DuduText(
                 text = stringResource(R.string.terminal_broadcast_badge),

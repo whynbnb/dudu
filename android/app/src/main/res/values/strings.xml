@@ -843,6 +843,18 @@
     <string name="command_snippet_name">Name</string>
     <string name="command_snippet_command">Command</string>
     <string name="command_snippet_add">Add snippet</string>
+    <string name="add_server_host_style">Host color and marker</string>
+    <string name="add_server_host_color">Color tag</string>
+    <string name="add_server_production">Mark as production</string>
+    <string name="add_server_production_hint">Shows a PROD badge and warning border in lists and the terminal.</string>
+    <string name="host_color_none">None</string>
+    <string name="host_color_red">Red</string>
+    <string name="host_color_orange">Orange</string>
+    <string name="host_color_yellow">Yellow</string>
+    <string name="host_color_green">Green</string>
+    <string name="host_color_blue">Blue</string>
+    <string name="host_color_purple">Purple</string>
+    <string name="host_production_badge">PROD</string>
     <string name="add_server_env_vars">Environment variables</string>
     <string name="add_server_env_vars_placeholder">KEY=value</string>
     <string name="add_server_env_vars_hint">One KEY=value per line. Exported on connect before the auto-run command; stored encrypted on this device.</string>

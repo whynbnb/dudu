@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
+import me.whynbnb.dudu.data.repository.HostColorTag
 import me.whynbnb.dudu.model.AuthMethod
 import me.whynbnb.dudu.model.HostProfile
 import me.whynbnb.dudu.model.MultiplexerOpenMode
@@ -65,6 +69,7 @@ import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.screens.Settings.TailnetSignInPrompt
 import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduTypography
+import me.whynbnb.dudu.ui.theme.hostColorTagColor
 
 @Composable
 fun AddServerScreen(
@@ -412,6 +417,13 @@ fun AddServerScreen(
                     onCheckedChange = vm::updateRequireAuthOnConnect,
                 )
             }
+            SectionDivider()
+            HostStyleSection(
+                colorTag = form.hostColorTag,
+                production = form.production,
+                onColorTagChange = vm::updateHostColorTag,
+                onProductionChange = vm::updateHostProduction,
+            )
             SectionDivider()
             if (!isPluginTransport) {
                 MultiplexerSection(
@@ -845,6 +857,82 @@ private fun MultiplexerSection(
         )
     }
 }
+
+@Composable
+private fun HostStyleSection(
+    colorTag: HostColorTag,
+    production: Boolean,
+    onColorTagChange: (HostColorTag) -> Unit,
+    onProductionChange: (Boolean) -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    DuduText(stringResource(R.string.add_server_host_style), style = typography.label)
+    DuduText(
+        stringResource(R.string.add_server_host_color),
+        style = typography.labelSmall,
+        color = colors.textMuted,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        HostColorTag.entries.forEach { tag ->
+            val selected = tag == colorTag
+            DuduButton(
+                onClick = { onColorTagChange(tag) },
+                variant =
+                    if (selected) DuduButtonVariant.Filled else DuduButtonVariant.Outlined,
+                bracketed = true,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
+            ) {
+                Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier.size(10.dp)
+                                .clip(CircleShape)
+                                .background(hostColorTagColor(tag, colors))
+                    )
+                    DuduText(
+                        text = hostColorTagLabel(tag),
+                        style = typography.labelSmall,
+                        color = if (selected) colors.onAccent else colors.textSecondary,
+                    )
+                }
+            }
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        DuduText(stringResource(R.string.add_server_production), style = typography.label)
+        DuduSwitch(checked = production, onCheckedChange = onProductionChange)
+    }
+    DuduText(
+        stringResource(R.string.add_server_production_hint),
+        style = typography.bodySmall,
+        color = colors.textMuted,
+    )
+}
+
+@Composable
+private fun hostColorTagLabel(tag: HostColorTag): String =
+    stringResource(
+        when (tag) {
+            HostColorTag.None -> R.string.host_color_none
+            HostColorTag.Red -> R.string.host_color_red
+            HostColorTag.Orange -> R.string.host_color_orange
+            HostColorTag.Yellow -> R.string.host_color_yellow
+            HostColorTag.Green -> R.string.host_color_green
+            HostColorTag.Blue -> R.string.host_color_blue
+            HostColorTag.Purple -> R.string.host_color_purple
+        }
+    )
 
 @Composable
 private fun EnvironmentVariablesSection(value: String, onChange: (String) -> Unit) {

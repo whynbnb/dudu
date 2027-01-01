@@ -820,6 +820,18 @@
     <string name="command_snippet_name">名称</string>
     <string name="command_snippet_command">命令</string>
     <string name="command_snippet_add">添加片段</string>
+    <string name="add_server_host_style">主机颜色与标记</string>
+    <string name="add_server_host_color">颜色标签</string>
+    <string name="add_server_production">标记为生产环境</string>
+    <string name="add_server_production_hint">在列表和终端中显示 PROD 徽标与警示边框。</string>
+    <string name="host_color_none">无</string>
+    <string name="host_color_red">红</string>
+    <string name="host_color_orange">橙</string>
+    <string name="host_color_yellow">黄</string>
+    <string name="host_color_green">绿</string>
+    <string name="host_color_blue">蓝</string>
+    <string name="host_color_purple">紫</string>
+    <string name="host_production_badge">PROD</string>
     <string name="add_server_env_vars">环境变量</string>
     <string name="add_server_env_vars_placeholder">KEY=value</string>
     <string name="add_server_env_vars_hint">每行一个 KEY=value，连接后会在自动命令之前导出；在本机加密保存。</string>
