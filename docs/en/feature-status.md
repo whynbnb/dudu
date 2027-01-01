@@ -93,7 +93,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | TERM-29 | Autocorrect and word suggestions in terminal | Partial | Setting exists, but terminal input still requests no suggestions |
 | TERM-30 | Quick select / smart link hints | Implemented | Floating-toolbox Links scans visible snapshot for URLs, localhost, IPs, paths and hashes; open or copy |
 | TERM-31 | Prompt jump, output selection, exit status/duration | Missing | Completion of OSC 133 workflow |
-| TERM-32 | Pinch zoom / quick text-size gesture | Missing | |
+| TERM-32 | Pinch zoom / quick text-size gesture | Implemented | Two-finger pinch on the terminal scales font size within limits and persists the setting |
 
 ## Sessions, tabs and multiplexers
 
