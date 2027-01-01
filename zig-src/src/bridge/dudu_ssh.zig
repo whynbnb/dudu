@@ -37,6 +37,7 @@ const NativeSshSession = struct {
     channel: ?*c.LIBSSH2_CHANNEL = null,
     sftp: ?*c.LIBSSH2_SFTP = null,
     upload_handle: ?*c.LIBSSH2_SFTP_HANDLE = null,
+    download_handle: ?*c.LIBSSH2_SFTP_HANDLE = null,
     username: ?[]u8 = null,
     hostkey_ptr: ?[*]const u8 = null,
     hostkey_len: usize = 0,
@@ -213,6 +214,10 @@ fn destroyNativeSshSession(session: *NativeSshSession) void {
     if (session.upload_handle) |uh| {
         _ = closeSftpHandle(session, uh, "destroy upload handle");
         session.upload_handle = null;
+    }
+    if (session.download_handle) |dh| {
+        _ = closeSftpHandle(session, dh, "destroy download handle");
+        session.download_handle = null;
     }
     if (session.sftp) |sftp| {
         _ = shutdownSftp(session, sftp, "destroy session");
@@ -393,8 +398,8 @@ const SftpWait = struct {
 
 fn resetSftpAfterFailure(session: *NativeSshSession, reason: []const u8) void {
     if (session.sftp == null) return;
-    if (session.upload_handle != null) {
-        logError("Skipping SFTP reset after {s}: upload active", .{reason});
+    if (session.upload_handle != null or session.download_handle != null) {
+        logError("Skipping SFTP reset after {s}: transfer handle active", .{reason});
         return;
     }
     logError("Resetting SFTP subsystem after {s}", .{reason});
@@ -1709,6 +1714,57 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpCloseWrite(
     const sftp_handle = session.upload_handle orelse return c.JNI_FALSE;
     session.upload_handle = null;
     return if (closeSftpHandle(session, sftp_handle, "SFTP close")) c.JNI_TRUE else c.JNI_FALSE;
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpOpenRead(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, path: c.jstring) callconv(.c) c.jboolean {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const sftp = ensureSftp(session) orelse return c.JNI_FALSE;
+    const path_bytes = jniDupString(env, path) orelse return c.JNI_FALSE;
+    defer allocator.free(path_bytes);
+    const path_z = dupSentinel(path_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(path_z);
+
+    if (session.download_handle) |stale| {
+        _ = closeSftpHandle(session, stale, "SFTP close stale download");
+        session.download_handle = null;
+    }
+
+    const file = sftpOpenFile(session, sftp, path_z, c.LIBSSH2_FXF_READ, 0) orelse return c.JNI_FALSE;
+    session.download_handle = file;
+    return c.JNI_TRUE;
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpReadChunk(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, max_bytes: c.jint) callconv(.c) c.jbyteArray {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return null;
+    const file = session.download_handle orelse return null;
+    const cap: usize = @intCast(@min(@max(max_bytes, 1), 32768));
+    var buf: [32768]u8 = undefined;
+    var wait: SftpWait = .init(session);
+    while (true) {
+        const rc = c.libssh2_sftp_read(file, &buf, cap);
+        if (rc > 0) {
+            wait.progressed(session);
+            return jniNewByteArrayOrNull(env, buf[0..@intCast(rc)]);
+        }
+        if (rc == 0) return jniNewByteArrayOrNull(env, buf[0..0]);
+        if (rc == c.LIBSSH2_ERROR_EAGAIN) {
+            if (!wait.retry(session, "SFTP read chunk")) return null;
+            continue;
+        }
+        setLibssh2Error(session, "SFTP read chunk failed", @intCast(rc));
+        return null;
+    }
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpCloseRead(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong) callconv(.c) c.jboolean {
+    _ = env;
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const file = session.download_handle orelse return c.JNI_FALSE;
+    session.download_handle = null;
+    return if (closeSftpHandle(session, file, "SFTP close download")) c.JNI_TRUE else c.JNI_FALSE;
 }
 
 export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpReadFile(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, path: c.jstring, max_bytes: c.jint) callconv(.c) c.jbyteArray {

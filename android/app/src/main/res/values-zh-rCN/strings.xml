@@ -634,4 +634,19 @@
     <string name="settings_bell_vibrate_hint">终端收到响铃时振动</string>
     <string name="settings_bell_sound">响铃声音</string>
     <string name="settings_bell_sound_hint">终端收到响铃时播放提示音</string>
+    <string name="files_select">选择</string>
+    <string name="files_selected_count">已选择 %1$d 项</string>
+    <string name="files_move">移动</string>
+    <string name="files_copy_to_title">复制到文件夹</string>
+    <string name="files_move_to_title">移动到文件夹</string>
+    <string name="files_destination_label">目标文件夹</string>
+    <string name="files_copied_count">已复制 %1$d 项</string>
+    <string name="files_moved_count">已移动 %1$d 项</string>
+    <string name="files_deleted_count">已删除 %1$d 项</string>
+    <string name="files_copy_failed">复制失败：%1$s</string>
+    <string name="files_move_failed">移动失败：%1$s</string>
+    <string name="files_delete_selected_title">删除 %1$d 项？</string>
+    <string name="terminal_cancel_transfer">取消传输</string>
+    <string name="terminal_transfer_cancelled">传输已取消</string>
+    <string name="files_invalid_destination">请选择其他目标文件夹</string>
 </resources>

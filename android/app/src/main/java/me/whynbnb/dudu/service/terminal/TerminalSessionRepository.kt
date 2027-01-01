@@ -821,7 +821,18 @@ class TerminalSessionRepository private constructor(application: Application) {
     }
 
     suspend fun sftpCloseWrite(tabId: String) {
-        sftpEngineForTab(tabId)?.sftpCloseWrite()
+        withSftpSession(tabId) { it.sftpCloseWrite() }
+    }
+
+    suspend fun sftpOpenRead(tabId: String, path: String) {
+        withSftpSession(tabId) { it.sftpOpenRead(path) }
+    }
+
+    suspend fun sftpReadChunk(tabId: String, maxBytes: Int = 32768): ByteArray =
+        withSftpSession(tabId) { it.sftpReadChunk(maxBytes) } ?: ByteArray(0)
+
+    suspend fun sftpCloseRead(tabId: String) {
+        withSftpSession(tabId) { it.sftpCloseRead() }
     }
 
     suspend fun sftpReadFile(tabId: String, path: String, maxBytes: Int): ByteArray =

@@ -591,6 +591,15 @@ class TerminalSessionEngine(
     suspend fun sftpCloseWrite() =
         withContext(dispatcher) { nativeSsh.sftpCloseWrite() }
 
+    suspend fun sftpOpenRead(path: String) =
+        withContext(dispatcher) { nativeSsh.sftpOpenRead(path) }
+
+    suspend fun sftpReadChunk(maxBytes: Int = 32768): ByteArray =
+        withContext(dispatcher) { nativeSsh.sftpReadChunk(maxBytes) }
+
+    suspend fun sftpCloseRead() =
+        withContext(dispatcher) { nativeSsh.sftpCloseRead() }
+
     suspend fun sftpReadFile(path: String, maxBytes: Int): ByteArray =
         withContext(dispatcher) { nativeSsh.sftpReadFile(path, maxBytes) }
 

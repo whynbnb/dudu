@@ -162,6 +162,8 @@ internal fun TerminalConnectedContent(
         }
     }
 
+    val transfers = rememberTerminalFileTransfers(vm)
+
     Box(modifier = modifier.fillMaxSize()) {
         LaunchedEffect(ghosttyTheme, colors, isDarkTheme) {
             vm.onColorSchemeChanged(isDarkTheme)
@@ -295,7 +297,6 @@ internal fun TerminalConnectedContent(
             ui.clearSelection()
         }
 
-        val transfers = rememberTerminalFileTransfers(vm)
 
         LaunchedEffect(Unit) {
             requestInputFocus()
@@ -488,7 +489,7 @@ internal fun TerminalConnectedContent(
     }
 
     fileBrowserState.uploadProgress?.let { progress ->
-        UploadProgressDialog(progress = progress)
+        UploadProgressDialog(progress = progress, onCancel = transfers::cancelTransfer)
     }
     if (ui.showTabSheet) {
         TerminalCommandPaletteSheet(

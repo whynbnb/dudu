@@ -123,6 +123,12 @@ class NativeSshBridge {
 
     external fun nativeSftpCloseWrite(handle: Long): Boolean
 
+    external fun nativeSftpOpenRead(handle: Long, path: String): Boolean
+
+    external fun nativeSftpReadChunk(handle: Long, maxBytes: Int): ByteArray?
+
+    external fun nativeSftpCloseRead(handle: Long): Boolean
+
     external fun nativeSftpReadFile(handle: Long, path: String, maxBytes: Int): ByteArray?
 
     external fun nativeSftpDeleteFile(handle: Long, path: String): Boolean

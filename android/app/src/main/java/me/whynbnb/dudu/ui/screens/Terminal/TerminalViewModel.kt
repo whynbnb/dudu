@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -689,27 +691,245 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         refreshJob.invokeOnCompletion { fileBrowserRefreshJobs.remove(tabId, refreshJob) }
     }
 
-    suspend fun beginUpload(fileName: String) {
-        val tabId = activeTabId.value ?: return
-        val current = _fileBrowserStateByTab.value[tabId] ?: return
-        val targetPath = current.currentPath.trimEnd('/') + "/" + fileName
+    suspend fun beginUpload(tabId: String, fileName: String): String {
+        val current = _fileBrowserStateByTab.value[tabId] ?: FileBrowserUiState()
+        val base = current.currentPath.trimEnd('/').ifEmpty { "/" }
+        val targetPath = if (base == "/") "/$fileName" else "$base/$fileName"
         sessionRepository.sftpOpenWrite(tabId, targetPath)
+        return targetPath
     }
 
-    suspend fun writeUploadChunk(data: ByteArray) {
-        val tabId = activeTabId.value ?: return
+    suspend fun writeUploadChunk(tabId: String, data: ByteArray) {
         sessionRepository.sftpWriteChunk(tabId, data)
     }
 
-    suspend fun finishUpload() {
-        val tabId = activeTabId.value ?: return
+    suspend fun finishUpload(tabId: String) {
         sessionRepository.sftpCloseWrite(tabId)
-        refreshFileBrowser()
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
     }
 
-    fun setUploadProgress(progress: UploadProgress?) {
-        val tabId = activeTabId.value ?: return
+    suspend fun abortUpload(tabId: String, targetPath: String) {
+        withContext(NonCancellable) {
+            runCatching { sessionRepository.sftpCloseWrite(tabId) }
+            runCatching { sessionRepository.sftpDelete(tabId, targetPath, false) }
+        }
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
+    }
+
+    fun setUploadProgress(tabId: String, progress: UploadProgress?) {
         updateFileBrowserState(tabId) { it.copy(uploadProgress = progress) }
+    }
+
+    private fun remoteChild(parent: String, name: String): String {
+        val base = parent.trim().trimEnd('/').ifEmpty { "/" }
+        return if (base == "/") "/$name" else "$base/$name"
+    }
+
+    private fun normalizeRemoteDir(path: String): String {
+        val trimmed = path.trim()
+        if (trimmed.isEmpty()) return "/"
+        val absolute = if (trimmed.startsWith("/")) trimmed else "/$trimmed"
+        return absolute.trimEnd('/').ifEmpty { "/" }
+    }
+
+    private suspend fun ensureRemoteDirectory(tabId: String, path: String) {
+        try {
+            sessionRepository.sftpMkdir(tabId, path)
+        } catch (err: CancellationException) {
+            throw err
+        } catch (first: Exception) {
+            try {
+                sessionRepository.sftpListDirectory(tabId, path)
+            } catch (err: CancellationException) {
+                throw err
+            } catch (_: Exception) {
+                throw first
+            }
+        }
+    }
+
+    private fun parseListedEntries(parent: String, rows: List<String>): List<FileBrowserEntry> =
+        rows.mapNotNull { row ->
+            val parts = row.split('\t')
+            val name = parts.getOrNull(0).orEmpty()
+            if (name.isEmpty() || name == "." || name == "..") return@mapNotNull null
+            val type =
+                when (parts.getOrNull(1)) {
+                    "dir" -> FileEntryType.Directory
+                    "file" -> FileEntryType.File
+                    "link" -> FileEntryType.Symlink
+                    else -> FileEntryType.Other
+                }
+            FileBrowserEntry(name = name, path = remoteChild(parent, name), type = type)
+        }
+
+    private suspend fun copyRemoteFile(
+        tabId: String,
+        sourcePath: String,
+        targetPath: String,
+        displayName: String,
+        fileIndex: Int,
+        totalFiles: Int,
+        onProgress: (UploadProgress) -> Unit,
+    ) {
+        sessionRepository.sftpOpenRead(tabId, sourcePath)
+        try {
+            sessionRepository.sftpOpenWrite(tabId, targetPath)
+            var written = 0L
+            var lastReported = 0L
+            var closed = false
+            try {
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val chunk = sessionRepository.sftpReadChunk(tabId, 32768)
+                    if (chunk.isEmpty()) break
+                    sessionRepository.sftpWriteChunk(tabId, chunk)
+                    written += chunk.size
+                    if (written - lastReported >= 262144) {
+                        lastReported = written
+                        onProgress(
+                            UploadProgress(
+                                fileName = displayName,
+                                bytesWritten = written,
+                                totalBytes = 0,
+                                fileIndex = fileIndex,
+                                totalFiles = totalFiles,
+                            )
+                        )
+                    }
+                }
+                sessionRepository.sftpCloseWrite(tabId)
+                closed = true
+            } catch (err: Throwable) {
+                if (!closed) {
+                    withContext(NonCancellable) {
+                        runCatching { sessionRepository.sftpCloseWrite(tabId) }
+                        runCatching { sessionRepository.sftpDelete(tabId, targetPath, false) }
+                    }
+                }
+                throw err
+            }
+        } finally {
+            withContext(NonCancellable) { runCatching { sessionRepository.sftpCloseRead(tabId) } }
+        }
+    }
+
+    private suspend fun copyEntryRecursive(
+        tabId: String,
+        entry: FileBrowserEntry,
+        destinationDir: String,
+        fileIndex: Int,
+        totalFiles: Int,
+        onProgress: (UploadProgress) -> Unit,
+    ) {
+        currentCoroutineContext().ensureActive()
+        val target = remoteChild(destinationDir, entry.name)
+        val sourceRoot = entry.path.trimEnd('/')
+        if (entry.type == FileEntryType.Directory) {
+            if (
+                destinationDir == sourceRoot ||
+                    destinationDir.startsWith("$sourceRoot/")
+            ) {
+                throw IllegalStateException(
+                    app.getString(R.string.files_invalid_destination)
+                )
+            }
+            ensureRemoteDirectory(tabId, target)
+            val rows = sessionRepository.sftpListDirectory(tabId, entry.path)
+            parseListedEntries(entry.path, rows).forEach { child ->
+                copyEntryRecursive(tabId, child, target, fileIndex, totalFiles, onProgress)
+            }
+        } else {
+            if (target == entry.path) {
+                throw IllegalStateException(
+                    app.getString(R.string.files_invalid_destination)
+                )
+            }
+            copyRemoteFile(
+                tabId = tabId,
+                sourcePath = entry.path,
+                targetPath = target,
+                displayName = entry.name,
+                fileIndex = fileIndex,
+                totalFiles = totalFiles,
+                onProgress = onProgress,
+            )
+        }
+    }
+
+    suspend fun copyEntries(
+        tabId: String,
+        entries: List<FileBrowserEntry>,
+        destinationDir: String,
+        onProgress: (UploadProgress) -> Unit = {},
+    ) {
+        if (entries.isEmpty()) return
+        val dest = normalizeRemoteDir(destinationDir)
+        entries.forEachIndexed { index, entry ->
+            copyEntryRecursive(tabId, entry, dest, index, entries.size, onProgress)
+        }
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
+    }
+
+    suspend fun moveEntries(
+        tabId: String,
+        entries: List<FileBrowserEntry>,
+        destinationDir: String,
+        onProgress: (UploadProgress) -> Unit = {},
+    ) {
+        if (entries.isEmpty()) return
+        val dest = normalizeRemoteDir(destinationDir)
+        entries.forEachIndexed { index, entry ->
+            currentCoroutineContext().ensureActive()
+            val target = remoteChild(dest, entry.name)
+            if (entry.type == FileEntryType.Directory) {
+                val sourceRoot = entry.path.trimEnd('/')
+                if (dest == sourceRoot || dest.startsWith("$sourceRoot/")) {
+                    throw IllegalStateException(
+                        app.getString(R.string.files_invalid_destination)
+                    )
+                }
+            }
+            if (target != entry.path) {
+                sessionRepository.sftpRename(tabId, entry.path, target)
+            }
+            onProgress(
+                UploadProgress(
+                    fileName = entry.name,
+                    bytesWritten = 0,
+                    totalBytes = 0,
+                    fileIndex = index,
+                    totalFiles = entries.size,
+                )
+            )
+        }
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
+    }
+
+    private suspend fun deleteEntryRecursive(tabId: String, entry: FileBrowserEntry) {
+        currentCoroutineContext().ensureActive()
+        if (entry.type == FileEntryType.Directory) {
+            val rows =
+                try {
+                    sessionRepository.sftpListDirectory(tabId, entry.path)
+                } catch (err: CancellationException) {
+                    throw err
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            parseListedEntries(entry.path, rows).forEach { child ->
+                deleteEntryRecursive(tabId, child)
+            }
+            sessionRepository.sftpDelete(tabId, entry.path, true)
+        } else {
+            sessionRepository.sftpDelete(tabId, entry.path, false)
+        }
+    }
+
+    suspend fun deleteEntries(tabId: String, entries: List<FileBrowserEntry>) {
+        if (entries.isEmpty()) return
+        entries.forEach { entry -> deleteEntryRecursive(tabId, entry) }
+        withContext(Dispatchers.Main) { refreshFileBrowser(tabId) }
     }
 
     fun goUpDirectory() {

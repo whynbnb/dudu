@@ -57,8 +57,13 @@ import me.whynbnb.dudu.ui.theme.DuduColors
 import me.whynbnb.dudu.ui.theme.DuduShapes
 import me.whynbnb.dudu.ui.theme.DuduTypography
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -70,7 +75,8 @@ internal class TerminalFileTransfers(
 ) {
     private var pendingDownloadBytes by mutableStateOf<ByteArray?>(null)
     private var pendingDownloadName by mutableStateOf("download.bin")
-    private var pendingDelete by mutableStateOf<FileBrowserEntry?>(null)
+    private var pendingDelete by mutableStateOf<List<FileBrowserEntry>>(emptyList())
+    private var transferJob: Job? = null
     private var pendingRename by mutableStateOf<FileBrowserEntry?>(null)
     private var pendingNewFolder by mutableStateOf(false)
     private var pendingEdit by mutableStateOf<PendingFileEdit?>(null)
@@ -78,7 +84,7 @@ internal class TerminalFileTransfers(
     private var importLauncher: (() -> Unit)? = null
     private var downloadLauncher: ((String) -> Unit)? = null
 
-    val pendingDeleteEntry: FileBrowserEntry?
+    val pendingDeleteEntries: List<FileBrowserEntry>
         get() = pendingDelete
 
     val pendingRenameEntry: FileBrowserEntry?
@@ -107,109 +113,222 @@ internal class TerminalFileTransfers(
 
     internal fun onImportResult(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        scope.launch(Dispatchers.IO) {
-            var success = 0
-            var failed = 0
-            var lastError: String? = null
-            val total = uris.size
-            uris.forEachIndexed { index, uri ->
-                val fileName =
-                    context.contentResolver
-                        .query(uri, null, null, null, null)
-                        ?.use { cursor ->
-                            val idx =
-                                cursor.getColumnIndex(
-                                    OpenableColumns.DISPLAY_NAME
-                                )
-                            if (cursor.moveToFirst() && idx >= 0)
-                                cursor.getString(idx)
-                            else null
-                        } ?: uri.lastPathSegment ?: "uploaded_${index}"
-                val fileSize =
-                    context.contentResolver
-                        .query(uri, null, null, null, null)
-                        ?.use { cursor ->
-                            val idx =
-                                cursor.getColumnIndex(OpenableColumns.SIZE)
-                            if (cursor.moveToFirst() && idx >= 0)
-                                cursor.getLong(idx)
-                            else 0L
-                        } ?: 0L
+        val tabId = vm.activeTabId.value ?: return
+        transferJob?.cancel()
+        val total = uris.size
+        val job =
+            scope.launch(Dispatchers.IO) {
+                var success = 0
+                var failed = 0
+                var lastError: String? = null
                 try {
-                    val stream =
-                        context.contentResolver.openInputStream(uri)
-                            ?: throw IllegalStateException("Cannot open file")
-                    stream.use { input ->
-                        vm.beginUpload(fileName)
-                        vm.setUploadProgress(
-                            UploadProgress(
-                                fileName = fileName,
-                                bytesWritten = 0,
-                                totalBytes = fileSize,
-                                fileIndex = index,
-                                totalFiles = total,
-                            )
-                        )
-                        val buffer = ByteArray(65536)
-                        var bytesWritten = 0L
-                        var lastProgressBytes = 0L
-                        var read: Int
-                        while (input.read(buffer).also { read = it } != -1) {
-                            vm.writeUploadChunk(buffer.copyOf(read))
-                            bytesWritten += read
-                            if (
-                                bytesWritten - lastProgressBytes >= 262144 ||
-                                    bytesWritten == fileSize
-                            ) {
-                                lastProgressBytes = bytesWritten
+                    uris.forEachIndexed { index, uri ->
+                        currentCoroutineContext().ensureActive()
+                        val fileName =
+                            context.contentResolver
+                                .query(uri, null, null, null, null)
+                                ?.use { cursor ->
+                                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                    if (cursor.moveToFirst() && idx >= 0) cursor.getString(idx) else null
+                                } ?: uri.lastPathSegment ?: "uploaded_${index}"
+                        val fileSize =
+                            context.contentResolver
+                                .query(uri, null, null, null, null)
+                                ?.use { cursor ->
+                                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                                    if (cursor.moveToFirst() && idx >= 0) cursor.getLong(idx) else 0L
+                                } ?: 0L
+                        var targetPath: String? = null
+                        var uploadOpen = false
+                        try {
+                            val stream =
+                                context.contentResolver.openInputStream(uri)
+                                    ?: throw IllegalStateException("Cannot open file")
+                            stream.use { input ->
+                                targetPath = vm.beginUpload(tabId, fileName)
+                                uploadOpen = true
                                 vm.setUploadProgress(
+                                    tabId,
                                     UploadProgress(
                                         fileName = fileName,
-                                        bytesWritten = bytesWritten,
+                                        bytesWritten = 0,
                                         totalBytes = fileSize,
                                         fileIndex = index,
                                         totalFiles = total,
-                                    )
+                                    ),
                                 )
+                                val buffer = ByteArray(65536)
+                                var bytesWritten = 0L
+                                var lastProgressBytes = 0L
+                                var read: Int
+                                while (input.read(buffer).also { read = it } != -1) {
+                                    currentCoroutineContext().ensureActive()
+                                    vm.writeUploadChunk(tabId, buffer.copyOf(read))
+                                    bytesWritten += read
+                                    if (
+                                        bytesWritten - lastProgressBytes >= 262144 ||
+                                            bytesWritten == fileSize
+                                    ) {
+                                        lastProgressBytes = bytesWritten
+                                        vm.setUploadProgress(
+                                            tabId,
+                                            UploadProgress(
+                                                fileName = fileName,
+                                                bytesWritten = bytesWritten,
+                                                totalBytes = fileSize,
+                                                fileIndex = index,
+                                                totalFiles = total,
+                                            ),
+                                        )
+                                    }
+                                }
+                                vm.finishUpload(tabId)
+                                uploadOpen = false
                             }
+                            success++
+                        } catch (e: CancellationException) {
+                            if (uploadOpen && targetPath != null) {
+                                withContext(NonCancellable) {
+                                    runCatching { vm.abortUpload(tabId, targetPath) }
+                                }
+                            }
+                            throw e
+                        } catch (e: Exception) {
+                            if (uploadOpen && targetPath != null) {
+                                withContext(NonCancellable) {
+                                    runCatching { vm.abortUpload(tabId, targetPath) }
+                                }
+                            }
+                            failed++
+                            lastError = e.message ?: e.javaClass.simpleName
+                        } finally {
+                            vm.setUploadProgress(tabId, null)
                         }
-                        vm.finishUpload()
                     }
-                    success++
-                } catch (e: Exception) {
-                    failed++
-                    lastError = e.message ?: e.javaClass.simpleName
-                    runCatching { vm.finishUpload() }
-                } finally {
-                    vm.setUploadProgress(null)
+                    withContext(Dispatchers.Main) {
+                        val msg =
+                            when {
+                                failed == 0 ->
+                                    context.resources.getQuantityString(
+                                        R.plurals.terminal_uploaded_files,
+                                        success,
+                                        success,
+                                    )
+                                lastError != null ->
+                                    context.getString(
+                                        R.string.terminal_uploaded_some_failed_reason,
+                                        success,
+                                        failed,
+                                        lastError,
+                                    )
+                                else ->
+                                    context.getString(
+                                        R.string.terminal_uploaded_some_failed,
+                                        success,
+                                        failed,
+                                    )
+                            }
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: CancellationException) {
+                    vm.setUploadProgress(tabId, null)
+                    withContext(NonCancellable) {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.terminal_transfer_cancelled),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        }
+                    }
+                    throw e
                 }
             }
-            withContext(Dispatchers.Main) {
-                val msg =
-                    when {
-                        failed == 0 ->
-                            context.resources.getQuantityString(
-                                R.plurals.terminal_uploaded_files,
-                                success,
-                                success,
-                            )
-                        lastError != null ->
-                            context.getString(
-                                R.string.terminal_uploaded_some_failed_reason,
-                                success,
-                                failed,
-                                lastError,
-                            )
-                        else ->
-                            context.getString(
-                                R.string.terminal_uploaded_some_failed,
-                                success,
-                                failed,
-                            )
+        transferJob = job
+    }
+
+    fun cancelTransfer() {
+        transferJob?.cancel()
+    }
+
+    private fun runTransfer(
+        tabId: String,
+        block: suspend () -> Unit,
+        successMessage: () -> String,
+        failureMessage: (Throwable) -> String,
+    ) {
+        transferJob?.cancel()
+        val job =
+            scope.launch(Dispatchers.IO) {
+                try {
+                    block()
+                    vm.setUploadProgress(tabId, null)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, successMessage(), Toast.LENGTH_SHORT).show()
                     }
-                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                } catch (e: CancellationException) {
+                    vm.setUploadProgress(tabId, null)
+                    withContext(NonCancellable) {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.terminal_transfer_cancelled),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        }
+                    }
+                    throw e
+                } catch (e: Exception) {
+                    vm.setUploadProgress(tabId, null)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, failureMessage(e), Toast.LENGTH_LONG).show()
+                    }
+                } finally {
+                    vm.setUploadProgress(tabId, null)
+                }
             }
-        }
+        transferJob = job
+    }
+
+    fun copyEntries(tabId: String, entries: List<FileBrowserEntry>, destinationDir: String) {
+        if (entries.isEmpty()) return
+        runTransfer(
+            tabId = tabId,
+            block = {
+                vm.copyEntries(tabId, entries, destinationDir) { progress ->
+                    vm.setUploadProgress(tabId, progress)
+                }
+            },
+            successMessage = { context.getString(R.string.files_copied_count, entries.size) },
+            failureMessage = { context.getString(R.string.files_copy_failed, it.message.orEmpty()) },
+        )
+    }
+
+    fun moveEntries(tabId: String, entries: List<FileBrowserEntry>, destinationDir: String) {
+        if (entries.isEmpty()) return
+        runTransfer(
+            tabId = tabId,
+            block = {
+                vm.moveEntries(tabId, entries, destinationDir) { progress ->
+                    vm.setUploadProgress(tabId, progress)
+                }
+            },
+            successMessage = { context.getString(R.string.files_moved_count, entries.size) },
+            failureMessage = { context.getString(R.string.files_move_failed, it.message.orEmpty()) },
+        )
+    }
+
+    fun deleteEntries(tabId: String, entries: List<FileBrowserEntry>) {
+        pendingDelete = emptyList()
+        if (entries.isEmpty()) return
+        runTransfer(
+            tabId = tabId,
+            block = { vm.deleteEntries(tabId, entries) },
+            successMessage = { context.getString(R.string.files_deleted_count, entries.size) },
+            failureMessage = { context.getString(R.string.terminal_delete_failed, it.message.orEmpty()) },
+        )
     }
 
     fun openFile(tabId: String, entry: FileBrowserEntry) {
@@ -328,44 +447,19 @@ internal class TerminalFileTransfers(
     }
 
     fun requestDelete(entry: FileBrowserEntry) {
-        pendingDelete = entry
+        pendingDelete = listOf(entry)
+    }
+
+    fun requestDelete(entries: List<FileBrowserEntry>) {
+        pendingDelete = entries
     }
 
     fun dismissDelete() {
-        pendingDelete = null
+        pendingDelete = emptyList()
     }
 
     fun deleteFile(tabId: String, entry: FileBrowserEntry) {
-        pendingDelete = null
-        scope.launch(Dispatchers.IO) {
-            runCatching { vm.deleteFile(tabId, entry) }
-                .onSuccess {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.terminal_deleted_file,
-                                    entry.name,
-                                ),
-                                Toast.LENGTH_SHORT,
-                            )
-                            .show()
-                    }
-                }
-                .onFailure {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.terminal_delete_failed,
-                                    it.message.orEmpty(),
-                                ),
-                                Toast.LENGTH_LONG,
-                            )
-                            .show()
-                    }
-                }
-        }
+        deleteEntries(tabId, listOf(entry))
     }
 
     fun requestRename(entry: FileBrowserEntry) {
@@ -615,6 +709,15 @@ internal fun TerminalFilesPane(
             transfers.openFile(tabId, entry)
         },
         onDeleteFile = { entry -> transfers.requestDelete(entry) },
+        onDeleteEntries = { entries -> transfers.requestDelete(entries) },
+        onCopyEntries = { entries, destination ->
+            val tabId = activeTabId ?: return@FileBrowserScreen
+            transfers.copyEntries(tabId, entries, destination)
+        },
+        onMoveEntries = { entries, destination ->
+            val tabId = activeTabId ?: return@FileBrowserScreen
+            transfers.moveEntries(tabId, entries, destination)
+        },
         onDownloadFile = { entry ->
             val tabId = activeTabId ?: return@FileBrowserScreen
             transfers.downloadFile(tabId, entry)
@@ -628,25 +731,32 @@ internal fun TerminalFilesPane(
         onChmodFile = { entry -> transfers.requestChmod(entry) },
         modifier = modifier,
     )
-    transfers.pendingDeleteEntry?.let { entry ->
-        DuduDialog(
-            title = stringResource(R.string.terminal_delete_file_title, entry.name),
-            confirmLabel = stringResource(R.string.dialog_confirm_delete),
-            dismissLabel = stringResource(R.string.dialog_dismiss),
-            onConfirm = {
-                val tabId = activeTabId
-                if (tabId == null) {
-                    transfers.dismissDelete()
-                    return@DuduDialog
-                }
-                transfers.deleteFile(tabId, entry)
-            },
-            onDismiss = { transfers.dismissDelete() },
-        ) {
-            DuduText(
-                stringResource(R.string.terminal_delete_warning),
-                style = typography.body,
-            )
+    transfers.pendingDeleteEntries.let { entries ->
+        if (entries.isNotEmpty()) {
+            DuduDialog(
+                title =
+                    if (entries.size == 1) {
+                        stringResource(R.string.terminal_delete_file_title, entries.first().name)
+                    } else {
+                        stringResource(R.string.files_delete_selected_title, entries.size)
+                    },
+                confirmLabel = stringResource(R.string.dialog_confirm_delete),
+                dismissLabel = stringResource(R.string.dialog_dismiss),
+                onConfirm = {
+                    val tabId = activeTabId
+                    if (tabId == null) {
+                        transfers.dismissDelete()
+                        return@DuduDialog
+                    }
+                    transfers.deleteEntries(tabId, entries)
+                },
+                onDismiss = { transfers.dismissDelete() },
+            ) {
+                DuduText(
+                    stringResource(R.string.terminal_delete_warning),
+                    style = typography.body,
+                )
+            }
         }
     }
     transfers.pendingRenameEntry?.let { entry ->
@@ -863,7 +973,10 @@ private fun FileEditDialog(
 }
 
 @Composable
-internal fun UploadProgressDialog(progress: UploadProgress) {
+internal fun UploadProgressDialog(
+    progress: UploadProgress,
+    onCancel: (() -> Unit)? = null,
+) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
     val barWidthDp = 240.dp
@@ -938,6 +1051,20 @@ internal fun UploadProgressDialog(progress: UploadProgress) {
                 style = typography.labelSmall,
                 color = colors.textMuted,
             )
+            if (onCancel != null) {
+                DuduButton(
+                    onClick = onCancel,
+                    variant = DuduButtonVariant.Outlined,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.terminal_cancel_transfer),
+                        style = typography.labelSmall,
+                        color = colors.error,
+                    )
+                }
+            }
         }
     }
 }

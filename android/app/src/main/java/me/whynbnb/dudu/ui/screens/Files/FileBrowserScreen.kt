@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,9 @@ import androidx.compose.ui.window.PopupProperties
 import me.whynbnb.dudu.R
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
+import me.whynbnb.dudu.ui.components.DuduDialog
+import me.whynbnb.dudu.ui.components.DuduIcon
+import me.whynbnb.dudu.ui.components.DuduIcon as Icon
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.theme.DuduColors
@@ -62,6 +67,9 @@ fun FileBrowserScreen(
     onEditFile: (FileBrowserEntry) -> Unit = {},
     onNewFolder: () -> Unit = {},
     onChmodFile: (FileBrowserEntry) -> Unit = {},
+    onDeleteEntries: (List<FileBrowserEntry>) -> Unit = {},
+    onCopyEntries: (List<FileBrowserEntry>, String) -> Unit = { _, _ -> },
+    onMoveEntries: (List<FileBrowserEntry>, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -69,54 +77,144 @@ fun FileBrowserScreen(
     var searchQuery by remember { mutableStateOf("") }
     var showSortDropdown by remember { mutableStateOf(false) }
     var optionsEntryPath by remember { mutableStateOf<String?>(null) }
+    var selectionActive by remember { mutableStateOf(false) }
+    var selectedPaths by remember { mutableStateOf(setOf<String>()) }
+    var destinationAction by remember { mutableStateOf<EntryTransferAction?>(null) }
+
+    fun clearSelection() {
+        selectionActive = false
+        selectedPaths = emptySet()
+        optionsEntryPath = null
+    }
 
     BackHandler {
-        if (state.currentPath == "/" || state.currentPath == state.resolvedHomePath) {
-            onBackToTerminal()
-        } else {
-            onGoUp()
+        when {
+            selectionActive -> clearSelection()
+            state.currentPath == "/" || state.currentPath == state.resolvedHomePath ->
+                onBackToTerminal()
+            else -> onGoUp()
         }
     }
 
-    LaunchedEffect(state.currentPath) { searchQuery = "" }
+    LaunchedEffect(state.currentPath) {
+        searchQuery = ""
+        clearSelection()
+    }
 
     val filteredEntries =
         remember(state.entries, searchQuery) {
             if (searchQuery.isBlank()) state.entries
             else state.entries.filter { it.name.contains(searchQuery, ignoreCase = true) }
         }
+    val selectedEntries = state.entries.filter { it.path in selectedPaths }
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DuduButton(
-                onClick = onBackToTerminal,
-                variant = DuduButtonVariant.Ghost,
-                bracketed = false,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        if (selectionActive) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TerminalIcon(color = colors.success, modifier = Modifier.size(20.dp))
+                DuduButton(
+                    onClick = { clearSelection() },
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.action_cancel),
+                        style = typography.label,
+                        color = colors.textSecondary,
+                    )
+                }
+                DuduText(
+                    stringResource(R.string.files_selected_count, selectedEntries.size),
+                    style = typography.label,
+                    color = colors.accent,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            DuduTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = "",
-                placeholder = stringResource(R.string.files_filter_placeholder),
-                singleLine = true,
-                showLabel = false,
-                autoFocus = false,
-                modifier = Modifier.weight(1f),
-            )
-            DuduButton(
-                onClick = onRefresh,
-                variant = DuduButtonVariant.Ghost,
-                bracketed = false,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                RefreshIcon(color = colors.textSecondary, modifier = Modifier.size(18.dp))
+                DuduButton(
+                    onClick = { destinationAction = EntryTransferAction.Copy },
+                    enabled = selectedEntries.isNotEmpty(),
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.action_copy),
+                        style = typography.label,
+                        color = colors.accent,
+                    )
+                }
+                DuduButton(
+                    onClick = { destinationAction = EntryTransferAction.Move },
+                    enabled = selectedEntries.isNotEmpty(),
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.files_move),
+                        style = typography.label,
+                        color = colors.accent,
+                    )
+                }
+                DuduButton(
+                    onClick = {
+                        onDeleteEntries(selectedEntries)
+                        clearSelection()
+                    },
+                    enabled = selectedEntries.isNotEmpty(),
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    DuduText(
+                        stringResource(R.string.action_delete),
+                        style = typography.label,
+                        color = colors.error,
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuduButton(
+                    onClick = onBackToTerminal,
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = false,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    TerminalIcon(color = colors.success, modifier = Modifier.size(20.dp))
+                }
+                DuduTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = "",
+                    placeholder = stringResource(R.string.files_filter_placeholder),
+                    singleLine = true,
+                    showLabel = false,
+                    autoFocus = false,
+                    modifier = Modifier.weight(1f),
+                )
+                DuduButton(
+                    onClick = onRefresh,
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = false,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    RefreshIcon(color = colors.textSecondary, modifier = Modifier.size(18.dp))
+                }
             }
         }
 
@@ -150,29 +248,75 @@ fun FileBrowserScreen(
                                             Modifier.fillMaxWidth()
                                                 .clip(DuduShapes.small)
                                                 .background(
-                                                    if (optionsEntryPath == entry.path) colors.surfaceVariant
-                                                    else colors.surface
+                                                    when {
+                                                        entry.path in selectedPaths ->
+                                                            colors.accent.copy(alpha = 0.16f)
+                                                        optionsEntryPath == entry.path ->
+                                                            colors.surfaceVariant
+                                                        else -> colors.surface
+                                                    }
                                                 )
                                                 .defaultMinSize(minHeight = 44.dp)
                                                 .combinedClickable(
                                                     onClick = {
-                                                        optionsEntryPath = null
-                                                        when (entry.type) {
-                                                            FileEntryType.Directory,
-                                                            FileEntryType.Symlink ->
-                                                                onOpenPath(entry.path)
-                                                            else -> Unit
+                                                        if (selectionActive) {
+                                                            selectedPaths =
+                                                                if (entry.path in selectedPaths) {
+                                                                    selectedPaths - entry.path
+                                                                } else {
+                                                                    selectedPaths + entry.path
+                                                                }
+                                                            optionsEntryPath = null
+                                                        } else {
+                                                            optionsEntryPath = null
+                                                            when (entry.type) {
+                                                                FileEntryType.Directory,
+                                                                FileEntryType.Symlink ->
+                                                                    onOpenPath(entry.path)
+                                                                else -> Unit
+                                                            }
                                                         }
                                                     },
                                                     onLongClick = {
-                                                        optionsEntryPath =
-                                                            if (optionsEntryPath == entry.path) null
-                                                            else entry.path
+                                                        if (selectionActive) {
+                                                            selectedPaths =
+                                                                if (entry.path in selectedPaths) {
+                                                                    selectedPaths - entry.path
+                                                                } else {
+                                                                    selectedPaths + entry.path
+                                                                }
+                                                            optionsEntryPath = null
+                                                        } else {
+                                                            optionsEntryPath =
+                                                                if (optionsEntryPath == entry.path) null
+                                                                else entry.path
+                                                        }
                                                     },
                                                 )
                                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        if (selectionActive) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(18.dp)
+                                                    .clip(DuduShapes.small)
+                                                    .background(
+                                                        if (entry.path in selectedPaths) colors.accent
+                                                        else colors.surfaceVariant
+                                                    ),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (entry.path in selectedPaths) {
+                                                    DuduIcon(
+                                                        icon = Icon.Check,
+                                                        color = colors.onAccent,
+                                                        size = 12.dp,
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                        }
                                         FileEntryIcon(
                                             entry = entry,
                                             modifier = Modifier.size(20.dp),
@@ -194,20 +338,22 @@ fun FileBrowserScreen(
                                                 )
                                             }
                                         }
-                                        DuduButton(
-                                            onClick = { onCopyPath(entry.path) },
-                                            variant = DuduButtonVariant.Ghost,
-                                            bracketed = false,
-                                            contentPadding =
-                                                PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                                        ) {
-                                            CopyIcon(
-                                                color = colors.textMuted,
-                                                modifier = Modifier.size(16.dp),
-                                            )
+                                        if (!selectionActive) {
+                                            DuduButton(
+                                                onClick = { onCopyPath(entry.path) },
+                                                variant = DuduButtonVariant.Ghost,
+                                                bracketed = false,
+                                                contentPadding =
+                                                    PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                                            ) {
+                                                CopyIcon(
+                                                    color = colors.textMuted,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
                                         }
                                     }
-                                    if (optionsEntryPath == entry.path) {
+                                    if (!selectionActive && optionsEntryPath == entry.path) {
                                         Box(
                                             modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                                             contentAlignment = Alignment.CenterEnd,
@@ -224,6 +370,26 @@ fun FileBrowserScreen(
                                                         .padding(4.dp),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
+                                                DuduButton(
+                                                    onClick = {
+                                                        selectionActive = true
+                                                        selectedPaths = selectedPaths + entry.path
+                                                        optionsEntryPath = null
+                                                    },
+                                                    variant = DuduButtonVariant.Ghost,
+                                                    bracketed = true,
+                                                    contentPadding =
+                                                        PaddingValues(
+                                                            horizontal = 10.dp,
+                                                            vertical = 6.dp,
+                                                        ),
+                                                ) {
+                                                    DuduText(
+                                                        stringResource(R.string.files_select),
+                                                        style = typography.label,
+                                                        color = colors.accent,
+                                                    )
+                                                }
                                                 if (entry.type != FileEntryType.Directory) {
                                                     DuduButton(
                                                         onClick = {
@@ -452,4 +618,71 @@ fun FileBrowserScreen(
             DuduText(state.currentPath, style = typography.labelSmall, color = colors.textMuted)
         }
     }
+
+    destinationAction?.let { action ->
+        DestinationPathDialog(
+            title =
+                stringResource(
+                    if (action == EntryTransferAction.Copy) R.string.files_copy_to_title
+                    else R.string.files_move_to_title,
+                ),
+            label = stringResource(R.string.files_destination_label),
+            initialPath = state.currentPath,
+            confirmLabel =
+                stringResource(
+                    if (action == EntryTransferAction.Copy) R.string.action_copy
+                    else R.string.files_move,
+                ),
+            onConfirm = { path ->
+                when (action) {
+                    EntryTransferAction.Copy -> onCopyEntries(selectedEntries, path)
+                    EntryTransferAction.Move -> onMoveEntries(selectedEntries, path)
+                }
+                destinationAction = null
+                clearSelection()
+            },
+            onDismiss = { destinationAction = null },
+        )
+    }
 }
+
+private enum class EntryTransferAction { Copy, Move }
+
+@Composable
+private fun DestinationPathDialog(
+    title: String,
+    label: String,
+    initialPath: String,
+    confirmLabel: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var path by remember(initialPath) { mutableStateOf(initialPath) }
+    val valid = path.trim().isNotEmpty()
+    DuduDialog(
+        title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = { if (valid) onConfirm(path.trim()) },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DuduTextField(
+                value = path,
+                onValueChange = { path = it },
+                label = label,
+                singleLine = true,
+                autoFocus = true,
+            )
+            if (!valid) {
+                DuduText(
+                    stringResource(R.string.files_invalid_name),
+                    style = typography.bodySmall,
+                    color = colors.error,
+                )
+            }
+        }
+    }
+}
+

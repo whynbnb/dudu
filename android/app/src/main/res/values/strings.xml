@@ -656,4 +656,19 @@
     <string name="settings_bell_vibrate_hint">Vibrate when the terminal receives a bell</string>
     <string name="settings_bell_sound">Bell sound</string>
     <string name="settings_bell_sound_hint">Play a short tone when the terminal receives a bell</string>
+    <string name="files_select">Select</string>
+    <string name="files_selected_count">%1$d selected</string>
+    <string name="files_move">Move</string>
+    <string name="files_copy_to_title">Copy to folder</string>
+    <string name="files_move_to_title">Move to folder</string>
+    <string name="files_destination_label">Destination folder</string>
+    <string name="files_copied_count">Copied %1$d items</string>
+    <string name="files_moved_count">Moved %1$d items</string>
+    <string name="files_deleted_count">Deleted %1$d items</string>
+    <string name="files_copy_failed">Copy failed: %1$s</string>
+    <string name="files_move_failed">Move failed: %1$s</string>
+    <string name="files_delete_selected_title">Delete %1$d items?</string>
+    <string name="terminal_cancel_transfer">Cancel transfer</string>
+    <string name="terminal_transfer_cancelled">Transfer cancelled</string>
+    <string name="files_invalid_destination">Choose a different destination folder</string>
 </resources>
