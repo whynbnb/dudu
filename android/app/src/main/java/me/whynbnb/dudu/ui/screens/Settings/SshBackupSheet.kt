@@ -2,8 +2,6 @@ package me.whynbnb.dudu.ui.screens.Settings
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -58,16 +56,11 @@ import me.whynbnb.dudu.model.SshKey
 import me.whynbnb.dudu.ui.components.DuduButton
 import me.whynbnb.dudu.ui.components.DuduButtonVariant
 import me.whynbnb.dudu.ui.components.DuduCard
-import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduIcon
 import me.whynbnb.dudu.ui.components.DuduIconButton
-import me.whynbnb.dudu.ui.components.DuduSegmentedControl
 import me.whynbnb.dudu.ui.components.DuduText
 import me.whynbnb.dudu.ui.components.DuduSwitch
 import me.whynbnb.dudu.ui.components.DuduTextField
-import me.whynbnb.dudu.service.backup.BackupInterval
-import me.whynbnb.dudu.service.backup.ScheduledBackupManager
-import me.whynbnb.dudu.service.backup.ScheduledBackupState
 import me.whynbnb.dudu.ui.security.VerificationResult
 import me.whynbnb.dudu.ui.security.requireUserVerification
 import me.whynbnb.dudu.ui.theme.DuduColors
@@ -111,10 +104,6 @@ internal fun SshBackupSheet(
     val exportPassphrase by viewModel.exportPassphrase.collectAsStateWithLifecycle()
     val exportPassphraseConfirm by viewModel.exportPassphraseConfirm.collectAsStateWithLifecycle()
     val importPassphrase by viewModel.importPassphrase.collectAsStateWithLifecycle()
-    val scheduledManager = remember(context) { ScheduledBackupManager.getInstance(context) }
-    val scheduledState by scheduledManager.state.collectAsStateWithLifecycle()
-    var showScheduledDialog by remember { mutableStateOf(false) }
-    var scheduledUriDraft by remember { mutableStateOf<String?>(null) }
 
     // Sheet step – derived from VM state so they stay in sync
     val step = when {
@@ -153,20 +142,6 @@ internal fun SshBackupSheet(
             viewModel.updateImportPassphrase("")
         }
         localStep = SheetStep.Overview
-    }
-
-    val scheduledDestinationLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(DUDU_BACKUP_MIME_TYPE),
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
-            scheduledUriDraft = uri.toString()
-        }
     }
 
     // ── Dismiss handler ────────────────────────────────────────────────────
@@ -287,14 +262,9 @@ internal fun SshBackupSheet(
                             keys = keys,
                             hosts = hosts,
                             busy = isBusy,
-                            scheduled = scheduledState,
                             onExport = { localStep = SheetStep.ExportPassphrase },
                             onImport = { localStep = SheetStep.ImportPassphrase },
                             onOpenKey = { key -> selectedKeyDetails = key },
-                            onOpenScheduled = {
-                                scheduledUriDraft = scheduledState.destinationUri
-                                showScheduledDialog = true
-                            },
                         )
 
                         is SheetStep.ExportPassphrase -> ExportPassphraseContent(
@@ -474,23 +444,6 @@ internal fun SshBackupSheet(
                 }
             }
         }
-        if (showScheduledDialog) {
-            ScheduledBackupDialog(
-                state = scheduledState,
-                selectedUri = scheduledUriDraft,
-                onChooseDestination = { scheduledDestinationLauncher.launch(defaultBackupFileName()) },
-                onSave = { interval, uri, passphrase, updatePassphrase ->
-                    scheduledManager.configure(
-                        interval = interval,
-                        destinationUri = uri,
-                        passphrase = passphrase,
-                        updatePassphrase = updatePassphrase,
-                    )
-                    showScheduledDialog = false
-                },
-                onDismiss = { showScheduledDialog = false },
-            )
-        }
     }
 }
 
@@ -501,11 +454,9 @@ private fun OverviewContent(
     keys: List<SshKey>,
     hosts: List<me.whynbnb.dudu.model.HostProfile>,
     busy: Boolean,
-    scheduled: ScheduledBackupState,
     onExport: () -> Unit,
     onImport: () -> Unit,
     onOpenKey: (SshKey) -> Unit,
-    onOpenScheduled: () -> Unit,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -577,58 +528,6 @@ private fun OverviewContent(
             modifier = Modifier.weight(1f),
         ) {
             DuduText(stringResource(R.string.action_import), style = typography.label, color = colors.accent)
-        }
-    }
-
-    DuduCard(
-        modifier = Modifier.fillMaxWidth().clickable { onOpenScheduled() },
-        background = colors.background,
-        border = colors.border,
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuduText(
-                    stringResource(R.string.backup_scheduled_title),
-                    style = typography.label,
-                )
-                DuduText(
-                    text =
-                        when (scheduled.interval) {
-                            BackupInterval.Daily -> stringResource(R.string.backup_scheduled_daily)
-                            BackupInterval.Weekly -> stringResource(R.string.backup_scheduled_weekly)
-                            null -> stringResource(R.string.backup_scheduled_off)
-                        },
-                    style = typography.labelSmall,
-                    color = if (scheduled.interval != null) colors.accent else colors.textMuted,
-                )
-            }
-            DuduText(
-                stringResource(R.string.backup_scheduled_hint),
-                style = typography.bodySmall,
-                color = colors.textMuted,
-            )
-            scheduled.lastRunMs?.let { lastRun ->
-                val formatted = remember(lastRun) {
-                    SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(lastRun))
-                }
-                DuduText(
-                    text =
-                        if (scheduled.lastSuccess == true) {
-                            stringResource(R.string.backup_scheduled_last_ok, formatted)
-                        } else {
-                            stringResource(R.string.backup_scheduled_last_failed, formatted)
-                        },
-                    style = typography.labelSmall,
-                    color = if (scheduled.lastSuccess == true) colors.success else colors.error,
-                )
-            }
         }
     }
 }
@@ -1114,173 +1013,6 @@ private fun ImportPreviewContent(
             modifier = Modifier.weight(1f),
         ) {
             DuduText(stringResource(R.string.action_confirm_import), style = typography.label, color = colors.accent)
-        }
-    }
-}
-
-@Composable
-private fun ScheduledBackupDialog(
-    state: ScheduledBackupState,
-    selectedUri: String?,
-    onChooseDestination: () -> Unit,
-    onSave: (BackupInterval?, String?, String?, Boolean) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = DuduColors.current
-    val typography = DuduTypography.current
-    var frequency by remember(state.interval) {
-        mutableStateOf(
-            when (state.interval) {
-                BackupInterval.Daily -> "daily"
-                BackupInterval.Weekly -> "weekly"
-                null -> "off"
-            }
-        )
-    }
-    var usePassphrase by remember(state.hasPassphrase) { mutableStateOf(state.hasPassphrase) }
-    var passphrase by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    val keepExisting =
-        state.hasPassphrase && usePassphrase && passphrase.isEmpty() && confirm.isEmpty()
-    val passphraseValid =
-        !usePassphrase || keepExisting ||
-            (passphrase.length >= BACKUP_MIN_PASSPHRASE_LENGTH && passphrase == confirm)
-    val enabling = frequency != "off"
-    val destinationValid = !enabling || !selectedUri.isNullOrBlank()
-    val canSave = destinationValid && passphraseValid
-    val destinationLabel =
-        selectedUri?.let { uri ->
-            runCatching { Uri.parse(uri).lastPathSegment }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri
-        } ?: stringResource(R.string.backup_scheduled_not_set)
-    DuduDialog(
-        title = stringResource(R.string.backup_scheduled_title),
-        confirmLabel = stringResource(R.string.action_save),
-        onConfirm = {
-            if (canSave) {
-                val interval =
-                    when (frequency) {
-                        "daily" -> BackupInterval.Daily
-                        "weekly" -> BackupInterval.Weekly
-                        else -> null
-                    }
-                val updatePassphrase =
-                    if (!usePassphrase) {
-                        state.hasPassphrase
-                    } else if (keepExisting) {
-                        false
-                    } else {
-                        true
-                    }
-                val newPassphrase =
-                    if (usePassphrase && !keepExisting) passphrase else null
-                onSave(interval, selectedUri, newPassphrase, updatePassphrase)
-            }
-        },
-        onDismiss = onDismiss,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DuduText(
-                stringResource(R.string.backup_scheduled_frequency),
-                style = typography.labelSmall,
-                color = colors.textSecondary,
-            )
-            DuduSegmentedControl(
-                options = listOf("off", "daily", "weekly"),
-                labels =
-                    mapOf(
-                        "off" to stringResource(R.string.backup_scheduled_off),
-                        "daily" to stringResource(R.string.backup_scheduled_daily),
-                        "weekly" to stringResource(R.string.backup_scheduled_weekly),
-                    ),
-                selected = frequency,
-                onSelect = { frequency = it },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    DuduText(
-                        stringResource(R.string.backup_scheduled_destination),
-                        style = typography.labelSmall,
-                        color = colors.textSecondary,
-                    )
-                    DuduText(
-                        destinationLabel,
-                        style = typography.bodySmall,
-                        color = colors.textMuted,
-                        maxLines = 1,
-                    )
-                }
-                DuduButton(
-                    onClick = onChooseDestination,
-                    variant = DuduButtonVariant.Outlined,
-                    bracketed = true,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    DuduText(
-                        stringResource(R.string.backup_scheduled_choose),
-                        style = typography.labelSmall,
-                        color = colors.accent,
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuduText(
-                    stringResource(R.string.backup_scheduled_protect),
-                    style = typography.body,
-                    modifier = Modifier.weight(1f),
-                )
-                DuduSwitch(
-                    checked = usePassphrase,
-                    onCheckedChange = { usePassphrase = it },
-                )
-            }
-            if (usePassphrase) {
-                if (state.hasPassphrase) {
-                    DuduText(
-                        stringResource(R.string.backup_scheduled_keep_passphrase),
-                        style = typography.bodySmall,
-                        color = colors.textMuted,
-                    )
-                }
-                DuduTextField(
-                    value = passphrase,
-                    onValueChange = { passphrase = it },
-                    label = stringResource(R.string.backup_master_key),
-                    singleLine = true,
-                    autoFocus = false,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DuduTextField(
-                    value = confirm,
-                    onValueChange = { confirm = it },
-                    label = stringResource(R.string.backup_confirm_master_key),
-                    singleLine = true,
-                    autoFocus = false,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (!destinationValid || !passphraseValid) {
-                DuduText(
-                    stringResource(R.string.backup_scheduled_invalid),
-                    style = typography.bodySmall,
-                    color = colors.error,
-                )
-            } else {
-                DuduText(
-                    stringResource(R.string.backup_scheduled_hint),
-                    style = typography.bodySmall,
-                    color = colors.textMuted,
-                )
-            }
         }
     }
 }
