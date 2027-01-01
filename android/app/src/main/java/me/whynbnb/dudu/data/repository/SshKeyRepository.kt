@@ -31,6 +31,7 @@ class SshKeyRepository(
             val key =
                 try {
                     withContext(Dispatchers.Default) { keyGenerator.generate(name, passphrase) }
+                        .copy(passphrase = passphrase)
                 } catch (_: IllegalStateException) {
                     return KeyGenerationResult.Failed
                 }
@@ -42,7 +43,7 @@ class SshKeyRepository(
         }
     }
 
-    suspend fun import(nameHint: String, privateKeyPem: String): ImportResult {
+    suspend fun import(nameHint: String, privateKeyPem: String, passphrase: String = ""): ImportResult {
         val pem = privateKeyPem.trim()
         if (pem.isBlank()) return ImportResult.Blank
         if (!pem.contains("PRIVATE KEY")) return ImportResult.NotAPrivateKey
@@ -58,6 +59,7 @@ class SshKeyRepository(
                     privateKeyPem = pem,
                     publicKeyOpenSsh = derived?.publicKeyOpenSsh ?: "",
                     createdAtEpochMs = System.currentTimeMillis(),
+                    passphrase = passphrase,
                 )
             try {
                 return ImportResult.Success(

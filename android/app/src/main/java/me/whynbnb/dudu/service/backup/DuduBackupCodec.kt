@@ -16,7 +16,7 @@ import me.whynbnb.dudu.model.Transport
 
 object DuduBackupCodec {
     const val FORMAT_VERSION: Int = 1
-    const val PAYLOAD_VERSION: Int = 5
+    const val PAYLOAD_VERSION: Int = 6
     const val KDF_ID_PBKDF2_HMAC_SHA1: Int = 1
     const val CIPHER_ID_AES_256_GCM: Int = 1
     const val KDF_ITERATIONS: Int = 210_000
@@ -104,6 +104,9 @@ object DuduBackupCodec {
             writeStringField(key.privateKeyPem, "private key")
             writeStringField(key.publicKeyOpenSsh, "public key")
             writer.writeLong(key.createdAtEpochMs)
+            if (version >= 6) {
+                writeStringField(key.passphrase, "key passphrase")
+            }
         }
 
         writer.writeInt(backupHosts.size)
@@ -138,6 +141,10 @@ object DuduBackupCodec {
                     writeStringField(forward.destinationHost, "port forward destination")
                     writer.writeInt(forward.remotePort)
                 }
+            }
+            if (version >= 6) {
+                writeStringField(host.groupName, "host group")
+                writer.writeBoolean(host.pinned)
             }
         }
 
@@ -216,6 +223,7 @@ object DuduBackupCodec {
                         privateKeyPem = readStringField("private key"),
                         publicKeyOpenSsh = readStringField("public key"),
                         createdAtEpochMs = reader.readLong(),
+                        passphrase = if (version >= 6) readStringField("key passphrase") else "",
                     ),
                 )
             }
@@ -262,6 +270,8 @@ object DuduBackupCodec {
                 } else {
                     emptyList()
                 }
+                val groupName = if (version >= 6) readStringField("host group") else ""
+                val pinned = if (version >= 6) reader.readBoolean() else false
                 if (transport != Transport.LocalShell) {
                     add(
                         BackupHostProfile(
@@ -281,6 +291,8 @@ object DuduBackupCodec {
                             jumpHostId = jumpHostId,
                             transportId = transportId,
                             portForwards = portForwards,
+                            groupName = groupName,
+                            pinned = pinned,
                         ),
                     )
                 }

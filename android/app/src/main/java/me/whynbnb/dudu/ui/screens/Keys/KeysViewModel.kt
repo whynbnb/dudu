@@ -75,10 +75,10 @@ class KeysViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun import(nameHint: String, privateKeyPem: String) {
+    fun import(nameHint: String, privateKeyPem: String, passphrase: String = "") {
         viewModelScope.launch {
             val event =
-                when (val result = sshKeyRepository.import(nameHint, privateKeyPem)) {
+                when (val result = sshKeyRepository.import(nameHint, privateKeyPem, passphrase)) {
                     is ImportResult.Success ->
                         KeysEvent.Imported(result.key.name, result.publicKeyDerived)
                     ImportResult.Blank ->

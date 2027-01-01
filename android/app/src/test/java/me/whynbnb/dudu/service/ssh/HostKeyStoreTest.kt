@@ -71,6 +71,26 @@ class HostKeyStoreTest {
     }
 
     @Test
+    fun `list reports saved entries and delete removes them`() {
+        val store = newStore()
+        store.saveKey("example.com", 22, "ssh-ed25519", keyBytes)
+        store.saveKey("example.com", 2222, "ssh-ed25519", keyBytes)
+        store.saveKey("[::1]", 22, "ssh-rsa", keyBytes)
+
+        val entries = store.list()
+        assertEquals(3, entries.size)
+        assertTrue(entries.any { it.host == "example.com" && it.port == 22 && it.algorithm == "ssh-ed25519" })
+        assertTrue(entries.any { it.host == "[::1]" && it.port == 22 && it.algorithm == "ssh-rsa" })
+        assertTrue(entries.all { it.fingerprint.startsWith("SHA256:") })
+
+        val first = entries.first { it.host == "example.com" && it.port == 2222 }
+        store.delete(first)
+        val remaining = newStore().list()
+        assertEquals(2, remaining.size)
+        assertTrue(remaining.none { it.host == "example.com" && it.port == 2222 })
+    }
+
+    @Test
     fun `keys are stored per host, port and algorithm`() {
         val store = newStore()
         store.saveKey("example.com", 22, "ssh-ed25519", keyBytes)

@@ -90,6 +90,9 @@ class AddServerViewModel(
     private val _jumpHostCandidates = MutableStateFlow<List<HostProfile>>(emptyList())
     val jumpHostCandidates: StateFlow<List<HostProfile>> = _jumpHostCandidates.asStateFlow()
 
+    private val _groupNames = MutableStateFlow<List<String>>(emptyList())
+    val groupNames: StateFlow<List<String>> = _groupNames.asStateFlow()
+
     private val _errorMessage = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val errorMessage: SharedFlow<String> = _errorMessage.asSharedFlow()
 
@@ -98,6 +101,11 @@ class AddServerViewModel(
         viewModelScope.launch {
             hostRepository.observeAll().collect { hosts ->
                 _jumpHostCandidates.value = hosts.filter { it.id != hostId }
+                _groupNames.value =
+                    hosts.map { it.groupName.trim() }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                        .sorted()
             }
         }
         if (hostId != null) {
@@ -147,18 +155,26 @@ class AddServerViewModel(
         _form.value = _form.value.copy(keyPassphrase = passphrase)
     }
 
+    fun updateGroupName(groupName: String) {
+        _form.value = _form.value.copy(groupName = groupName)
+    }
+
     fun selectStoredKey(keyId: Long?) {
         viewModelScope.launch {
             val selected =
                 keyId?.let { id ->
                     keys.value.firstOrNull { it.id == id } ?: sshKeyRepository.getById(id)
                 }
+            val storedPassphrase = selected?.passphrase.orEmpty()
             _form.value =
                 _form.value.copy(
                     keyId = keyId,
                     privateKeyPem = selected?.privateKeyPem ?: "",
                     publicKeyOpenSsh = selected?.publicKeyOpenSsh ?: "",
-                    keyPassphrase = "",
+                    keyPassphrase = storedPassphrase,
+                    authMethod =
+                        if (storedPassphrase.isNotBlank()) AuthMethod.KeyWithPassphrase
+                        else _form.value.authMethod,
                 )
         }
     }
@@ -410,6 +426,8 @@ class AddServerViewModel(
                     multiplexer = current.multiplexer.takeIf { current.transport.hostsMultiplexer },
                     jumpHostId = current.jumpHostId.takeIf { current.transport.supportsJumpHost },
                     portForwards = current.portForwards,
+                    groupName = current.groupName.trim(),
+                    pinned = current.pinned,
                 )
             val savedId = hostRepository.upsert(profile)
             onComplete(current.id ?: savedId)
@@ -441,6 +459,8 @@ class AddServerViewModel(
                     authMethod = AuthMethod.None,
                     requireAuthOnConnect = current.requireAuthOnConnect,
                     transportId = current.transportId,
+                    groupName = current.groupName.trim(),
+                    pinned = current.pinned,
                 ),
             )
             onComplete(current.id ?: savedId)
@@ -473,6 +493,8 @@ data class AddServerForm(
     val jumpHostId: Long? = null,
     val portForwards: List<PortForward> = emptyList(),
     val transportId: String? = null,
+    val groupName: String = "",
+    val pinned: Boolean = false,
 ) {
     companion object {
         fun fromProfile(profile: HostProfile, key: SshKey?): AddServerForm =
@@ -495,6 +517,8 @@ data class AddServerForm(
                 jumpHostId = profile.jumpHostId,
                 portForwards = profile.portForwards,
                 transportId = profile.transportId,
+                groupName = profile.groupName,
+                pinned = profile.pinned,
             )
 
         fun copyOf(profile: HostProfile, key: SshKey?, name: String): AddServerForm =

@@ -31,6 +31,10 @@ data class HostProfile(
     val portForwards: List<PortForward> = emptyList(),
     @ColumnInfo(defaultValue = "NULL")
     val transportId: String? = null,
+    @ColumnInfo(defaultValue = "''")
+    val groupName: String = "",
+    @ColumnInfo(defaultValue = "0")
+    val pinned: Boolean = false,
 )
 
 fun HostProfile.canServeAsJumpHostFor(hostId: Long?): Boolean =

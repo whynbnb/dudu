@@ -91,6 +91,7 @@ fun ServerListScreen(
     onCopyServer: (Long) -> Unit,
     onConnectServer: (Long) -> Unit,
     onDeleteServer: (Long) -> Unit,
+    onTogglePin: (Long, Boolean) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -178,6 +179,16 @@ fun ServerListScreen(
                         modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                     )
                     DuduIconButton(
+                        icon = if (selectedHost.pinned) Icon.StarFilled else Icon.Star,
+                        contentDescription =
+                            stringResource(
+                                if (selectedHost.pinned) R.string.server_list_unpin_host
+                                else R.string.server_list_pin_host
+                            ),
+                        tint = if (selectedHost.pinned) colors.accent else colors.textSecondary,
+                        onClick = { onTogglePin(selectedHost.id, !selectedHost.pinned) },
+                    )
+                    DuduIconButton(
                         icon = Icon.Copy,
                         contentDescription = stringResource(R.string.action_copy),
                         onClick = {
@@ -255,77 +266,166 @@ fun ServerListScreen(
                 }
             }
 
+            val trimmedSearch = searchQuery.trim()
+            val hasGroups = hosts.any { it.groupName.isNotBlank() }
+            val hasPinned = hosts.any { it.pinned }
+            val useSections = trimmedSearch.isEmpty() && (hasGroups || hasPinned)
+            var collapsedGroups by remember { mutableStateOf(setOf<String>()) }
+            val hostContent: @Composable (HostProfile) -> Unit = { host ->
+                val isConnected = host.id in connectedHostIds
+                HostRow(
+                    host = host,
+                    isConnected = isConnected,
+                    forwardStatus = portForwardStatus[host.id],
+                    isSelected = selectedHostId == host.id,
+                    onLongPress = { selectedHostId = host.id },
+                    onEdit = {
+                        selectedHostId = null
+                        onEditServer(host.id)
+                    },
+                    onConnect = {
+                        selectedHostId = null
+                        if (needsNotificationPermission()) {
+                            pendingConnectHostId = host.id
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            onConnectServer(host.id)
+                        }
+                    },
+                    onDisconnect = { pendingDisconnectHostId = host.id },
+                )
+            }
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                item(key = "hosts-header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DuduText(
-                            text = stringResource(R.string.server_list_header_hosts),
-                            style = typography.labelSmall.copy(fontSize = 13.sp),
-                            color = colors.textSecondary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (hosts.isNotEmpty()) {
+                if (!useSections) {
+                    item(key = "hosts-header") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             DuduText(
-                                pluralStringResource(R.plurals.server_list_hosts_count, hosts.size, hosts.size),
-                                style = typography.labelSmall,
-                                color = colors.textMuted,
+                                text = stringResource(R.string.server_list_header_hosts),
+                                style = typography.labelSmall.copy(fontSize = 13.sp),
+                                color = colors.textSecondary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (hosts.isNotEmpty()) {
+                                DuduText(
+                                    pluralStringResource(R.plurals.server_list_hosts_count, hosts.size, hosts.size),
+                                    style = typography.labelSmall,
+                                    color = colors.textMuted,
+                                )
+                            }
+                        }
+                    }
+                    if (localShellEnabled) {
+                        item(key = "local-shell") {
+                            LocalShellRow(
+                                isOpen = hasOpenLocalShell,
+                                onOpen = { openLocalShellWithPermission() },
                             )
                         }
                     }
-                }
-                if (localShellEnabled) {
-                    item(key = "local-shell") {
-                        LocalShellRow(
-                            isOpen = hasOpenLocalShell,
-                            onOpen = { openLocalShellWithPermission() },
-                        )
-                    }
-                }
-                if (hosts.isEmpty()) {
-                    item(key = "empty") {
-                        if (searchQuery.isBlank()) {
-                            EmptyState()
-                        } else {
-                            DuduText(
-                                stringResource(R.string.server_list_no_hosts_match),
-                                style = typography.body,
-                                color = colors.textMuted,
-                                modifier = Modifier.padding(16.dp),
-                            )
+                    if (hosts.isEmpty()) {
+                        item(key = "empty") {
+                            if (searchQuery.isBlank()) {
+                                EmptyState()
+                            } else {
+                                DuduText(
+                                    stringResource(R.string.server_list_no_hosts_match),
+                                    style = typography.body,
+                                    color = colors.textMuted,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            }
                         }
+                    } else {
+                        items(hosts, key = { it.id }) { host -> hostContent(host) }
                     }
                 } else {
-                    items(hosts, key = { it.id }) { host ->
-                        val isConnected = host.id in connectedHostIds
-                        HostRow(
-                            host = host,
-                            isConnected = isConnected,
-                            forwardStatus = portForwardStatus[host.id],
-                            isSelected = selectedHostId == host.id,
-                            onLongPress = { selectedHostId = host.id },
-                            onEdit = {
-                                selectedHostId = null
-                                onEditServer(host.id)
-                            },
-                            onConnect = {
-                                selectedHostId = null
-                                if (needsNotificationPermission()) {
-                                    pendingConnectHostId = host.id
-                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    onConnectServer(host.id)
-                                }
-                            },
-                            onDisconnect = { pendingDisconnectHostId = host.id },
-                        )
+                    if (localShellEnabled) {
+                        item(key = "local-shell") {
+                            LocalShellRow(
+                                isOpen = hasOpenLocalShell,
+                                onOpen = { openLocalShellWithPermission() },
+                            )
+                        }
+                    }
+                    val pinnedHosts = hosts.filter { it.pinned }
+                    val rest = hosts.filterNot { it.pinned }
+                    if (pinnedHosts.isNotEmpty()) {
+                        item(key = "section-pinned") {
+                            HostSectionHeader(
+                                title = stringResource(R.string.server_list_pinned),
+                                count = pinnedHosts.size,
+                                collapsible = false,
+                                collapsed = false,
+                                onToggle = {},
+                            )
+                        }
+                        items(pinnedHosts, key = { it.id }) { host -> hostContent(host) }
+                    }
+                    if (hasGroups) {
+                        val grouped =
+                            rest.filter { it.groupName.isNotBlank() }
+                                .groupBy { it.groupName.trim() }
+                                .toSortedMap()
+                        grouped.forEach { (group, members) ->
+                            val isCollapsed = group in collapsedGroups
+                            item(key = "section-group:$group") {
+                                HostSectionHeader(
+                                    title = group,
+                                    count = members.size,
+                                    collapsible = true,
+                                    collapsed = isCollapsed,
+                                    onToggle = {
+                                        collapsedGroups =
+                                            if (isCollapsed) collapsedGroups - group
+                                            else collapsedGroups + group
+                                    },
+                                )
+                            }
+                            if (!isCollapsed) {
+                                items(members, key = { it.id }) { host -> hostContent(host) }
+                            }
+                        }
+                        val ungrouped = rest.filter { it.groupName.isBlank() }
+                        if (ungrouped.isNotEmpty()) {
+                            val key = "__ungrouped"
+                            val isCollapsed = key in collapsedGroups
+                            item(key = "section-ungrouped") {
+                                HostSectionHeader(
+                                    title = stringResource(R.string.server_list_ungrouped),
+                                    count = ungrouped.size,
+                                    collapsible = true,
+                                    collapsed = isCollapsed,
+                                    onToggle = {
+                                        collapsedGroups =
+                                            if (isCollapsed) collapsedGroups - key
+                                            else collapsedGroups + key
+                                    },
+                                )
+                            }
+                            if (!isCollapsed) {
+                                items(ungrouped, key = { it.id }) { host -> hostContent(host) }
+                            }
+                        }
+                    } else if (rest.isNotEmpty()) {
+                        item(key = "section-hosts") {
+                            HostSectionHeader(
+                                title = stringResource(R.string.server_list_header_hosts),
+                                count = rest.size,
+                                collapsible = false,
+                                collapsed = false,
+                                onToggle = {},
+                            )
+                        }
+                        items(rest, key = { it.id }) { host -> hostContent(host) }
                     }
                 }
             }
@@ -578,6 +678,9 @@ private fun HostRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
+                        if (host.pinned) {
+                            DuduIcon(Icon.StarFilled, color = colors.accent, size = 14.dp)
+                        }
                         if (host.transport == Transport.TailscaleSSH) {
                             TuiBadge(text = stringResource(R.string.badge_tailscale), color = colors.accent)
                         }
@@ -633,6 +736,56 @@ private fun HostRow(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HostSectionHeader(
+    title: String,
+    count: Int,
+    collapsible: Boolean,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (collapsible) {
+                    Modifier
+                        .clip(DuduShapes.small)
+                        .combinedClickable(onClick = onToggle)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (collapsible) {
+            DuduIcon(
+                icon = if (collapsed) Icon.ChevronRight else Icon.ChevronDown,
+                color = colors.textMuted,
+                size = 16.dp,
+            )
+        }
+        DuduText(
+            text = title,
+            style = typography.labelSmall.copy(fontSize = 13.sp),
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        DuduText(
+            text = count.toString(),
+            style = typography.labelSmall,
+            color = colors.textMuted,
+        )
     }
 }
 

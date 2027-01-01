@@ -147,6 +147,7 @@ fun ApplicationNavController() {
                     }
                 },
                 onDeleteServer = vm::deleteServer,
+                onTogglePin = vm::setPinned,
                 onOpenSettings = { navController.navigate("settings") },
             )
         }

@@ -142,6 +142,7 @@ fun SettingsScreen(
     var showCustomActionEditor by remember { mutableStateOf(false) }
     var showDuduCommandsEditor by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
+    var showKnownHosts by remember { mutableStateOf(false) }
 
     BackHandler(enabled = true) {
         when {
@@ -261,6 +262,12 @@ fun SettingsScreen(
                         description = stringResource(R.string.settings_hide_screen_contents_hint),
                         checked = hideScreenContents,
                         onCheckedChange = onHideScreenContentsChanged,
+                    )
+                    SettingsActionRow(
+                        title = stringResource(R.string.settings_known_hosts_title),
+                        description = stringResource(R.string.settings_known_hosts_hint),
+                        actionLabel = stringResource(R.string.action_manage),
+                        onAction = { showKnownHosts = true },
                     )
                 }
                 SettingsGroup(title = stringResource(R.string.settings_backup_header)) {
@@ -424,6 +431,11 @@ fun SettingsScreen(
             showDuduCommandsEditor = false
         },
         onDismiss = { showDuduCommandsEditor = false },
+    )
+
+    KnownHostsDialog(
+        visible = showKnownHosts,
+        onDismiss = { showKnownHosts = false },
     )
 
     if (backupViewModel != null) {

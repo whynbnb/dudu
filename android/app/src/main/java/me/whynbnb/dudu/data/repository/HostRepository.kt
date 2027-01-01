@@ -18,4 +18,6 @@ class HostRepository(private val dao: HostProfileDao) {
     suspend fun delete(profile: HostProfile) = dao.deleteAndClearJumpHostReferences(profile)
 
     suspend fun clearKeyReference(keyId: Long) = dao.clearKeyReference(keyId)
+
+    suspend fun setPinned(hostId: Long, pinned: Boolean) = dao.setPinned(hostId, pinned)
 }

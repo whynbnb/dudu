@@ -829,6 +829,14 @@ class TerminalSessionRepository private constructor(application: Application) {
         withSftpSession(tabId) { it.sftpDelete(path, isDirectory) }
     }
 
+    suspend fun sftpRename(tabId: String, oldPath: String, newPath: String) {
+        withSftpSession(tabId) { it.sftpRename(oldPath, newPath) }
+    }
+
+    suspend fun sftpMkdir(tabId: String, path: String) {
+        withSftpSession(tabId) { it.sftpMkdir(path) }
+    }
+
     companion object {
         private const val SFTP_RECONNECT_TIMEOUT_MS = 20_000L
         // Tabs kept connected on each side of the active one for active-only transports.

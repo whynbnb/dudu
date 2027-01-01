@@ -598,6 +598,12 @@ class TerminalSessionEngine(
             if (isDirectory) nativeSsh.sftpDeleteDirectory(path) else nativeSsh.sftpDeleteFile(path)
         }
 
+    suspend fun sftpRename(oldPath: String, newPath: String) =
+        withContext(dispatcher) { nativeSsh.sftpRename(oldPath, newPath) }
+
+    suspend fun sftpMkdir(path: String) =
+        withContext(dispatcher) { nativeSsh.sftpMkdir(path) }
+
     suspend fun checkMultiplexerAvailability(spec: TabSpec): MultiplexerAvailability =
         withContext(dispatcher) { checkMultiplexerAvailability(spec.toConnectionParams()) }
 

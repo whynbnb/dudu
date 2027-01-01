@@ -879,6 +879,75 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeGetHostKeyAlgor
     return jniNewStringOrNull(env, hostkeyAlgorithmName(session.hostkey_type));
 }
 
+threadlocal var keyboardInteractivePassword: ?[]const u8 = null;
+
+fn keyboardInteractivePasswordCallback(
+    name: [*c]const u8,
+    name_len: c_int,
+    instruction: [*c]const u8,
+    instruction_len: c_int,
+    num_prompts: c_int,
+    prompts: [*c]const c.LIBSSH2_USERAUTH_KBDINT_PROMPT,
+    responses: [*c]c.LIBSSH2_USERAUTH_KBDINT_RESPONSE,
+    abstract: [*c]?*anyopaque,
+) callconv(.c) void {
+    _ = name;
+    _ = name_len;
+    _ = instruction;
+    _ = instruction_len;
+    _ = abstract;
+    if (prompts == null or responses == null) return;
+    const password = keyboardInteractivePassword orelse "";
+    const count: usize = if (num_prompts > 0) @intCast(num_prompts) else 0;
+    for (0..count) |i| {
+        const prompt = prompts[i];
+        // Respond to password-style (non-echo) prompts with the saved password;
+        // echo prompts (e.g. a username confirmation) get an empty reply.
+        const answer: []const u8 = if (prompt.echo == 0) password else "";
+        const buf: ?*anyopaque = c.malloc(answer.len + 1);
+        if (buf == null) continue;
+        const out: [*]u8 = @ptrCast(buf.?);
+        if (answer.len > 0) @memcpy(out[0..answer.len], answer);
+        out[answer.len] = 0;
+        responses[i].text = out;
+        responses[i].length = @intCast(answer.len);
+    }
+}
+
+fn tryKeyboardInteractivePassword(
+    session: *NativeSshSession,
+    ssh_session: *c.LIBSSH2_SESSION,
+    username_slice: []const u8,
+    password_slice: []const u8,
+    deadline_ms: i64,
+) bool {
+    keyboardInteractivePassword = password_slice;
+    defer keyboardInteractivePassword = null;
+    while (true) {
+        const rc = c.libssh2_userauth_keyboard_interactive_ex(
+            ssh_session,
+            username_slice.ptr,
+            @intCast(username_slice.len),
+            keyboardInteractivePasswordCallback,
+        );
+        if (rc == 0) {
+            logInfo("Keyboard-interactive auth succeeded", .{});
+            return true;
+        }
+        if (rc != c.LIBSSH2_ERROR_EAGAIN) {
+            logError("Keyboard-interactive auth failed rc={}", .{rc});
+            setLibssh2Error(session, "Keyboard-interactive auth failed", rc);
+            return false;
+        }
+        if (jni_io.nowMs(session.io) >= deadline_ms) {
+            logError("Keyboard-interactive auth timed out", .{});
+            setError(session, "Keyboard-interactive auth timed out", .{});
+            return false;
+        }
+        _ = waitSocket(session, io_wait_timeout_ms);
+    }
+}
+
 export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeAuthenticatePassword(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, password: c.jstring) callconv(.c) c.jboolean {
     _ = thiz;
     const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
@@ -906,12 +975,17 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeAuthenticatePas
             return c.JNI_TRUE;
         }
         if (rc != c.LIBSSH2_ERROR_EAGAIN) {
-            logError("Password auth failed rc={} (keyboard-interactive fallback disabled for diagnostics)", .{rc});
-            setLibssh2Error(session, "Password auth failed", rc);
+            logError("Password auth failed rc={}, trying keyboard-interactive", .{rc});
+            // Many servers (PAM, corporate, Tailscale) only expose password
+            // authentication through the keyboard-interactive method.
+            if (tryKeyboardInteractivePassword(session, ssh_session, username_slice, password_slice, password_deadline_ms)) {
+                return c.JNI_TRUE;
+            }
+            setError(session, "Password auth failed (rc={}); keyboard-interactive auth failed", .{rc});
             return c.JNI_FALSE;
         }
         if (jni_io.nowMs(session.io) >= password_deadline_ms) {
-            logError("Password auth timed out (keyboard-interactive fallback disabled for diagnostics)", .{});
+            logError("Password auth timed out", .{});
             setError(session, "Password auth timed out", .{});
             return c.JNI_FALSE;
         }
@@ -1735,6 +1809,55 @@ export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpDeleteDirec
             return c.JNI_FALSE;
         }
         setLibssh2Error(session, "SFTP delete directory failed", @intCast(rc));
+        return c.JNI_FALSE;
+    }
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpRename(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, old_path: c.jstring, new_path: c.jstring) callconv(.c) c.jboolean {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const sftp = ensureSftp(session) orelse return c.JNI_FALSE;
+    const old_bytes = jniDupString(env, old_path) orelse return c.JNI_FALSE;
+    defer allocator.free(old_bytes);
+    const new_bytes = jniDupString(env, new_path) orelse return c.JNI_FALSE;
+    defer allocator.free(new_bytes);
+    const old_z = dupSentinel(old_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(old_z);
+    const new_z = dupSentinel(new_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(new_z);
+    var wait: SftpWait = .init(session);
+    const flags: c_int = c.LIBSSH2_SFTP_RENAME_OVERWRITE | c.LIBSSH2_SFTP_RENAME_ATOMIC | c.LIBSSH2_SFTP_RENAME_NATIVE;
+    while (true) {
+        const rc = c.libssh2_sftp_rename_ex(sftp, old_z.ptr, @intCast(old_z.len), new_z.ptr, @intCast(new_z.len), flags);
+        if (rc == 0) return c.JNI_TRUE;
+        if (rc == c.LIBSSH2_ERROR_EAGAIN) {
+            if (wait.retry(session, "SFTP rename")) continue;
+            resetSftpAfterFailure(session, "rename timeout");
+            return c.JNI_FALSE;
+        }
+        setLibssh2Error(session, "SFTP rename failed", @intCast(rc));
+        return c.JNI_FALSE;
+    }
+}
+
+export fn Java_me_whynbnb_dudu_service_ssh_NativeSshBridge_nativeSftpMkdir(env: *c.JNIEnv, thiz: c.jobject, handle: c.jlong, path: c.jstring) callconv(.c) c.jboolean {
+    _ = thiz;
+    const session = sessionFromHandle(handle) orelse return c.JNI_FALSE;
+    const sftp = ensureSftp(session) orelse return c.JNI_FALSE;
+    const path_bytes = jniDupString(env, path) orelse return c.JNI_FALSE;
+    defer allocator.free(path_bytes);
+    const path_z = dupSentinel(path_bytes) orelse return c.JNI_FALSE;
+    defer allocator.free(path_z);
+    var wait: SftpWait = .init(session);
+    while (true) {
+        const rc = c.libssh2_sftp_mkdir_ex(sftp, path_z.ptr, @intCast(path_z.len), 0o755);
+        if (rc == 0) return c.JNI_TRUE;
+        if (rc == c.LIBSSH2_ERROR_EAGAIN) {
+            if (wait.retry(session, "SFTP mkdir")) continue;
+            resetSftpAfterFailure(session, "mkdir timeout");
+            return c.JNI_FALSE;
+        }
+        setLibssh2Error(session, "SFTP mkdir failed", @intCast(rc));
         return c.JNI_FALSE;
     }
 }

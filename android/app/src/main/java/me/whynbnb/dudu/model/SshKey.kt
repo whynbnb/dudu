@@ -15,4 +15,6 @@ data class SshKey(
     val privateKeyPem: String,
     val publicKeyOpenSsh: String,
     val createdAtEpochMs: Long,
+    @androidx.room.ColumnInfo(defaultValue = "''")
+    val passphrase: String = "",
 )

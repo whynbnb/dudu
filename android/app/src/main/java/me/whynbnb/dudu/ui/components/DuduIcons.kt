@@ -50,6 +50,8 @@ enum class DuduIcon {
     Refresh,
     Device,
     Play,
+    Star,
+    StarFilled,
 }
 
 @Composable
@@ -259,6 +261,27 @@ fun DuduIcon(
                 lineTo(19f * s, 12f * s)
                 lineTo(8f * s, 19f * s)
                 close()
+            }
+            DuduIcon.Star,
+            DuduIcon.StarFilled -> {
+                val star = Path().apply {
+                    moveTo(12f * s, 3.5f * s)
+                    lineTo(14.6f * s, 8.9f * s)
+                    lineTo(20.5f * s, 9.75f * s)
+                    lineTo(16.25f * s, 13.9f * s)
+                    lineTo(17.25f * s, 19.8f * s)
+                    lineTo(12f * s, 16.95f * s)
+                    lineTo(6.75f * s, 19.8f * s)
+                    lineTo(7.75f * s, 13.9f * s)
+                    lineTo(3.5f * s, 9.75f * s)
+                    lineTo(9.4f * s, 8.9f * s)
+                    close()
+                }
+                if (icon == DuduIcon.StarFilled) {
+                    drawPath(star, color)
+                } else {
+                    drawPath(star, color, style = stroke)
+                }
             }
         }
     }

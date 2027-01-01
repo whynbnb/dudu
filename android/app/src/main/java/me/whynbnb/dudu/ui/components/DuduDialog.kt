@@ -29,6 +29,7 @@ fun DuduDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     dismissLabel: String? = null,
+    showDismiss: Boolean = true,
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
 ) {
@@ -55,17 +56,19 @@ fun DuduDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                DuduButton(
-                    onClick = onDismiss,
-                    variant = DuduButtonVariant.Ghost,
-                    bracketed = true,
-                    borderColor = colors.textMuted,
-                ) {
-                    DuduText(
-                        dismissLabel ?: stringResource(R.string.dialog_dismiss),
-                        style = typography.label,
-                        color = colors.textMuted,
-                    )
+                if (showDismiss) {
+                    DuduButton(
+                        onClick = onDismiss,
+                        variant = DuduButtonVariant.Ghost,
+                        bracketed = true,
+                        borderColor = colors.textMuted,
+                    ) {
+                        DuduText(
+                            dismissLabel ?: stringResource(R.string.dialog_dismiss),
+                            style = typography.label,
+                            color = colors.textMuted,
+                        )
+                    }
                 }
                 DuduButton(
                     onClick = onConfirm,

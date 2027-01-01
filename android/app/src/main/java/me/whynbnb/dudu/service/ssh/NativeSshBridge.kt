@@ -129,6 +129,10 @@ class NativeSshBridge {
 
     external fun nativeSftpDeleteDirectory(handle: Long, path: String): Boolean
 
+    external fun nativeSftpRename(handle: Long, oldPath: String, newPath: String): Boolean
+
+    external fun nativeSftpMkdir(handle: Long, path: String): Boolean
+
     external fun nativeClose(handle: Long)
 
     external fun nativeGenerateEd25519Key(comment: String, passphrase: String?): Array<String>?

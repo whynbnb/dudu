@@ -21,6 +21,29 @@ class HostKeyStore(
         prefs.edit().putString(key(host, port, algorithm), encoded).apply()
     }
 
+    fun list(): List<KnownHostEntry> =
+        prefs.all.mapNotNull { (rawKey, value) ->
+            val encoded = value as? String ?: return@mapNotNull null
+            val algorithm = rawKey.substringAfterLast(':')
+            val rest = rawKey.substringBeforeLast(':', missingDelimiterValue = "")
+            val portText = rest.substringAfterLast(':')
+            val host = rest.substringBeforeLast(':', missingDelimiterValue = "")
+            val port = portText.toIntOrNull() ?: return@mapNotNull null
+            if (host.isBlank() || algorithm.isBlank()) return@mapNotNull null
+            val bytes = runCatching { Base64.decode(encoded, Base64.NO_WRAP) }.getOrNull()
+                ?: return@mapNotNull null
+            KnownHostEntry(
+                host = host,
+                port = port,
+                algorithm = algorithm,
+                fingerprint = fingerprintSha256(bytes),
+            )
+        }.sortedWith(compareBy({ it.host }, { it.port }, { it.algorithm }))
+
+    fun delete(entry: KnownHostEntry) {
+        prefs.edit().remove(key(entry.host, entry.port, entry.algorithm)).apply()
+    }
+
     fun check(
         host: String,
         port: Int,
@@ -48,6 +71,13 @@ class HostKeyStore(
         return "SHA256:$encoded"
     }
 }
+
+data class KnownHostEntry(
+    val host: String,
+    val port: Int,
+    val algorithm: String,
+    val fingerprint: String,
+)
 
 sealed interface HostKeyCheck {
     data object Match : HostKeyCheck

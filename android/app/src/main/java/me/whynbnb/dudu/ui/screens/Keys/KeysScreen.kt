@@ -152,8 +152,8 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
 
     if (showGenerateDialog) {
         GenerateKeyDialog(
-            onConfirm = { name ->
-                vm.generate(name)
+            onConfirm = { name, passphrase ->
+                vm.generate(name, passphrase)
                 showGenerateDialog = false
             },
             onDismiss = { showGenerateDialog = false },
@@ -162,7 +162,10 @@ fun KeysContent(vm: KeysViewModel, modifier: Modifier = Modifier) {
 
     if (showImportDialog) {
         ImportKeyDialog(
-            onConfirm = { name, pem -> vm.import(name, pem) },
+            onConfirm = { name, pem, passphrase ->
+                vm.import(name, pem, passphrase)
+                showImportDialog = false
+            },
             onDismiss = { showImportDialog = false },
         )
     }
@@ -260,30 +263,66 @@ private fun KeyCard(item: KeyListItem, onRename: () -> Unit, onDelete: () -> Uni
 }
 
 @Composable
-private fun GenerateKeyDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+private fun GenerateKeyDialog(onConfirm: (String, String) -> Unit, onDismiss: () -> Unit) {
+    val typography = DuduTypography.current
     var name by remember { mutableStateOf("android-ed25519") }
+    var usePassphrase by remember { mutableStateOf(false) }
+    var passphrase by remember { mutableStateOf("") }
     DuduDialog(
         title = stringResource(R.string.keys_generate_title),
         confirmLabel = stringResource(R.string.action_generate),
-        onConfirm = { onConfirm(name) },
+        onConfirm = { onConfirm(name, if (usePassphrase) passphrase else "") },
         onDismiss = onDismiss,
     ) {
-        DuduTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = stringResource(R.string.field_name),
-            singleLine = true,
-        )
+        Column {
+            DuduTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = stringResource(R.string.field_name),
+                singleLine = true,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuduText(
+                    stringResource(R.string.keys_set_passphrase),
+                    style = typography.label,
+                )
+                me.whynbnb.dudu.ui.components.DuduSwitch(
+                    checked = usePassphrase,
+                    onCheckedChange = {
+                        usePassphrase = it
+                        if (!it) passphrase = ""
+                    },
+                )
+            }
+            if (usePassphrase) {
+                Spacer(modifier = Modifier.height(6.dp))
+                DuduTextField(
+                    value = passphrase,
+                    onValueChange = { passphrase = it },
+                    label = stringResource(R.string.field_passphrase),
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    autoFocus = false,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ImportKeyDialog(onConfirm: (String, String) -> Unit, onDismiss: () -> Unit) {
+private fun ImportKeyDialog(onConfirm: (String, String, String) -> Unit, onDismiss: () -> Unit) {
     val typography = DuduTypography.current
     val colors = DuduColors.current
     val context = LocalContext.current
     var name by remember { mutableStateOf("imported-key") }
     var privateKey by remember { mutableStateOf("") }
+    var usePassphrase by remember { mutableStateOf(false) }
+    var passphrase by remember { mutableStateOf("") }
 
     val fileLauncher =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri
@@ -310,7 +349,7 @@ private fun ImportKeyDialog(onConfirm: (String, String) -> Unit, onDismiss: () -
     DuduDialog(
         title = stringResource(R.string.keys_import),
         confirmLabel = stringResource(R.string.action_import),
-        onConfirm = { onConfirm(name, privateKey) },
+        onConfirm = { onConfirm(name, privateKey, if (usePassphrase) passphrase else "") },
         onDismiss = onDismiss,
     ) {
         Column {
@@ -355,6 +394,35 @@ private fun ImportKeyDialog(onConfirm: (String, String) -> Unit, onDismiss: () -
                 showLabel = false,
                 autoFocus = false,
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DuduText(
+                    stringResource(R.string.keys_set_passphrase),
+                    style = typography.label,
+                )
+                me.whynbnb.dudu.ui.components.DuduSwitch(
+                    checked = usePassphrase,
+                    onCheckedChange = {
+                        usePassphrase = it
+                        if (!it) passphrase = ""
+                    },
+                )
+            }
+            if (usePassphrase) {
+                Spacer(modifier = Modifier.height(6.dp))
+                DuduTextField(
+                    value = passphrase,
+                    onValueChange = { passphrase = it },
+                    label = stringResource(R.string.field_passphrase),
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    autoFocus = false,
+                )
+            }
             Spacer(modifier = Modifier.height(6.dp))
             DuduText(
                 text =

@@ -58,6 +58,9 @@ fun FileBrowserScreen(
     onOpenFile: (FileBrowserEntry) -> Unit,
     onDownloadFile: (FileBrowserEntry) -> Unit,
     onDeleteFile: (FileBrowserEntry) -> Unit,
+    onRenameFile: (FileBrowserEntry) -> Unit = {},
+    onEditFile: (FileBrowserEntry) -> Unit = {},
+    onNewFolder: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DuduColors.current
@@ -242,6 +245,25 @@ fun FileBrowserScreen(
                                                     }
                                                     DuduButton(
                                                         onClick = {
+                                                            onEditFile(entry)
+                                                            optionsEntryPath = null
+                                                        },
+                                                        variant = DuduButtonVariant.Ghost,
+                                                        bracketed = true,
+                                                        contentPadding =
+                                                            PaddingValues(
+                                                                horizontal = 10.dp,
+                                                                vertical = 6.dp,
+                                                            ),
+                                                    ) {
+                                                        DuduText(
+                                                            stringResource(R.string.files_edit_file),
+                                                            style = typography.label,
+                                                            color = colors.textMuted,
+                                                        )
+                                                    }
+                                                    DuduButton(
+                                                        onClick = {
                                                             onDownloadFile(entry)
                                                             optionsEntryPath = null
                                                         },
@@ -259,6 +281,25 @@ fun FileBrowserScreen(
                                                             color = colors.textMuted,
                                                         )
                                                     }
+                                                }
+                                                DuduButton(
+                                                    onClick = {
+                                                        onRenameFile(entry)
+                                                        optionsEntryPath = null
+                                                    },
+                                                    variant = DuduButtonVariant.Ghost,
+                                                    bracketed = true,
+                                                    contentPadding =
+                                                        PaddingValues(
+                                                            horizontal = 10.dp,
+                                                            vertical = 6.dp,
+                                                        ),
+                                                ) {
+                                                    DuduText(
+                                                        stringResource(R.string.action_rename),
+                                                        style = typography.label,
+                                                        color = colors.textMuted,
+                                                    )
                                                 }
                                                 DuduButton(
                                                     onClick = {
@@ -367,6 +408,15 @@ fun FileBrowserScreen(
                     }
                 }
 
+                DuduButton(
+                    onClick = onNewFolder,
+                    variant = DuduButtonVariant.Ghost,
+                    bracketed = true,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    contentDescription = stringResource(R.string.files_new_folder),
+                ) {
+                    DuduText("+", style = typography.label, color = colors.textSecondary)
+                }
                 DuduButton(
                     onClick = onImportFile,
                     variant = DuduButtonVariant.Ghost,

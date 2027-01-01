@@ -19,8 +19,8 @@ class NativeSshService(
 
     private fun passwordAuthErrorMessage(nativeError: String?): String {
         if (nativeError.isNullOrBlank()) return "Native SSH password auth failed"
-        if (nativeError.contains("Keyboard-interactive auth failed", ignoreCase = true)) {
-            return "$nativeError. Server-side password authentication may be disabled for this endpoint (for example Tailscale SSH or sshd Match rules on tailnet addresses)."
+        if (nativeError.contains("keyboard-interactive", ignoreCase = true)) {
+            return "$nativeError. Server-side password authentication may require keyboard-interactive or 2FA, or be disabled for this endpoint (for example Tailscale SSH or sshd Match rules on tailnet addresses)."
         }
         return nativeError
     }
@@ -477,6 +477,34 @@ class NativeSshService(
         if (!bridge.nativeSftpDeleteDirectory(handle, path)) {
             throw IllegalStateException(
                 bridge.nativeGetLastError(handle) ?: "Native SFTP delete directory failed"
+            )
+        }
+    }
+
+    fun sftpRename(oldPath: String, newPath: String) {
+        check(handle != 0L) { "Not connected" }
+        if (!bridge.nativeSftpInit(handle)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP init failed"
+            )
+        }
+        if (!bridge.nativeSftpRename(handle, oldPath, newPath)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP rename failed"
+            )
+        }
+    }
+
+    fun sftpMkdir(path: String) {
+        check(handle != 0L) { "Not connected" }
+        if (!bridge.nativeSftpInit(handle)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP init failed"
+            )
+        }
+        if (!bridge.nativeSftpMkdir(handle, path)) {
+            throw IllegalStateException(
+                bridge.nativeGetLastError(handle) ?: "Native SFTP mkdir failed"
             )
         }
     }

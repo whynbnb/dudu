@@ -43,6 +43,10 @@ class ServerListViewModel(
         searchQuery.value = value
     }
 
+    fun setPinned(id: Long, pinned: Boolean) {
+        viewModelScope.launch { hostRepository.setPinned(id, pinned) }
+    }
+
     fun deleteServer(id: Long) {
         viewModelScope.launch {
             val host = hostRepository.getById(id) ?: return@launch

@@ -6,6 +6,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,7 @@ fun AddServerScreen(
     val testState by vm.testState.collectAsStateWithLifecycle()
     val keys by vm.keys.collectAsStateWithLifecycle()
     val jumpHostCandidates by vm.jumpHostCandidates.collectAsStateWithLifecycle()
+    val groupNames by vm.groupNames.collectAsStateWithLifecycle()
     val colors = DuduColors.current
     val typography = DuduTypography.current
 
@@ -368,6 +370,12 @@ fun AddServerScreen(
             }
         }
         if (showAdditionalSettings) {
+            GroupSection(
+                groupName = form.groupName,
+                existingGroups = groupNames,
+                onGroupNameChange = vm::updateGroupName,
+            )
+            SectionDivider()
             if (form.transport.supportsJumpHost && !isJumpServer) {
                 JumpHostSection(
                     selectedId = form.jumpHostId,
@@ -464,6 +472,48 @@ fun AddServerScreen(
                 )
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun GroupSection(
+    groupName: String,
+    existingGroups: List<String>,
+    onGroupNameChange: (String) -> Unit,
+) {
+    val typography = DuduTypography.current
+    val colors = DuduColors.current
+    DuduTextField(
+        value = groupName,
+        onValueChange = onGroupNameChange,
+        label = stringResource(R.string.field_group),
+        placeholder = stringResource(R.string.add_server_group_placeholder),
+        singleLine = true,
+        autoFocus = false,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (existingGroups.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            existingGroups.forEach { group ->
+                val selected = groupName.trim() == group
+                DuduButton(
+                    onClick = { onGroupNameChange(if (selected) "" else group) },
+                    variant = if (selected) DuduButtonVariant.Filled else DuduButtonVariant.Outlined,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    DuduText(
+                        group,
+                        style = typography.labelSmall,
+                        color = if (selected) colors.onAccent else colors.accent,
+                    )
+                }
+            }
         }
     }
 }

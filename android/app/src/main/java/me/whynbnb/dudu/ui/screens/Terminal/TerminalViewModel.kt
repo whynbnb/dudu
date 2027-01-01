@@ -721,6 +721,37 @@ class TerminalViewModel(application: Application) : AndroidViewModel(application
         withContext(Dispatchers.Main) { refreshFileBrowser() }
     }
 
+    suspend fun renameFile(tabId: String, entry: FileBrowserEntry, newName: String) {
+        val parent = entry.path.substringBeforeLast('/', "").ifBlank { "/" }
+        val target =
+            if (parent == "/") "/$newName" else "${parent.trimEnd('/')}/$newName"
+        sessionRepository.sftpRename(tabId, entry.path, target)
+        withContext(Dispatchers.Main) { refreshFileBrowser() }
+    }
+
+    suspend fun createFolder(tabId: String, name: String) {
+        val current = _fileBrowserStateByTab.value[tabId]?.currentPath.orEmpty().trimEnd('/')
+        val base = if (current.isEmpty()) "/" else current
+        val target = if (base == "/") "/$name" else "$base/$name"
+        sessionRepository.sftpMkdir(tabId, target)
+        withContext(Dispatchers.Main) { refreshFileBrowser() }
+    }
+
+    suspend fun writeRemoteFile(tabId: String, path: String, bytes: ByteArray) {
+        sessionRepository.sftpOpenWrite(tabId, path)
+        try {
+            var offset = 0
+            while (offset < bytes.size) {
+                val end = minOf(offset + 32768, bytes.size)
+                sessionRepository.sftpWriteChunk(tabId, bytes.copyOfRange(offset, end))
+                offset = end
+            }
+        } finally {
+            runCatching { sessionRepository.sftpCloseWrite(tabId) }
+        }
+        withContext(Dispatchers.Main) { refreshFileBrowser() }
+    }
+
     suspend fun readFile(tabId: String, entry: FileBrowserEntry, maxBytes: Int): ByteArray {
         return sessionRepository.sftpReadFile(tabId, entry.path, maxBytes)
     }

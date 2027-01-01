@@ -32,6 +32,9 @@ interface HostProfileDao {
     @Query("UPDATE host_profiles SET jumpHostId = NULL WHERE jumpHostId = :hostId")
     suspend fun clearJumpHostReference(hostId: Long)
 
+    @Query("UPDATE host_profiles SET pinned = :pinned WHERE id = :hostId")
+    suspend fun setPinned(hostId: Long, pinned: Boolean)
+
     @Transaction
     suspend fun deleteAndClearJumpHostReferences(profile: HostProfile) {
         clearJumpHostReference(profile.id)

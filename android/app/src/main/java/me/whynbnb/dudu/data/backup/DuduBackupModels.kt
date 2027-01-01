@@ -57,6 +57,7 @@ data class BackupSshKey(
     val privateKeyPem: String,
     val publicKeyOpenSsh: String,
     val createdAtEpochMs: Long,
+    val passphrase: String = "",
 ) {
     fun toEntity(idOverride: Long = id): SshKey = SshKey(
         id = idOverride,
@@ -65,6 +66,7 @@ data class BackupSshKey(
         privateKeyPem = privateKeyPem,
         publicKeyOpenSsh = publicKeyOpenSsh,
         createdAtEpochMs = createdAtEpochMs,
+        passphrase = passphrase,
     )
 
     companion object {
@@ -75,6 +77,7 @@ data class BackupSshKey(
             privateKeyPem = key.privateKeyPem,
             publicKeyOpenSsh = key.publicKeyOpenSsh,
             createdAtEpochMs = key.createdAtEpochMs,
+            passphrase = key.passphrase,
         )
     }
 }
@@ -96,6 +99,8 @@ data class BackupHostProfile(
     val jumpHostId: Long? = null,
     val transportId: String? = null,
     val portForwards: List<PortForward> = emptyList(),
+    val groupName: String = "",
+    val pinned: Boolean = false,
 ) {
     fun toEntity(
         idOverride: Long = id,
@@ -117,6 +122,8 @@ data class BackupHostProfile(
         jumpHostId = jumpHostId,
         portForwards = portForwards,
         transportId = transportId,
+        groupName = groupName,
+        pinned = pinned,
     )
 
     companion object {
@@ -137,6 +144,8 @@ data class BackupHostProfile(
             jumpHostId = host.jumpHostId,
             transportId = host.transportId,
             portForwards = host.portForwards,
+            groupName = host.groupName,
+            pinned = host.pinned,
         )
     }
 }

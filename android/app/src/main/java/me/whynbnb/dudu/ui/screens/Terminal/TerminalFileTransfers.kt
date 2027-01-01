@@ -16,9 +16,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import me.whynbnb.dudu.R
 import me.whynbnb.dudu.data.repository.ClipboardHistoryRepository
 import me.whynbnb.dudu.ui.components.DuduDialog
 import me.whynbnb.dudu.ui.components.DuduText
+import me.whynbnb.dudu.ui.components.DuduTextField
 import me.whynbnb.dudu.ui.screens.Files.ConnectionTab
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserEntry
 import me.whynbnb.dudu.ui.screens.Files.FileBrowserScreen
@@ -63,11 +67,23 @@ internal class TerminalFileTransfers(
     private var pendingDownloadBytes by mutableStateOf<ByteArray?>(null)
     private var pendingDownloadName by mutableStateOf("download.bin")
     private var pendingDelete by mutableStateOf<FileBrowserEntry?>(null)
+    private var pendingRename by mutableStateOf<FileBrowserEntry?>(null)
+    private var pendingNewFolder by mutableStateOf(false)
+    private var pendingEdit by mutableStateOf<PendingFileEdit?>(null)
     private var importLauncher: (() -> Unit)? = null
     private var downloadLauncher: ((String) -> Unit)? = null
 
     val pendingDeleteEntry: FileBrowserEntry?
         get() = pendingDelete
+
+    val pendingRenameEntry: FileBrowserEntry?
+        get() = pendingRename
+
+    val isNewFolderPending: Boolean
+        get() = pendingNewFolder
+
+    val pendingFileEdit: PendingFileEdit?
+        get() = pendingEdit
 
     internal fun attachLaunchers(
         onImport: () -> Unit,
@@ -343,7 +359,150 @@ internal class TerminalFileTransfers(
                 }
         }
     }
+
+    fun requestRename(entry: FileBrowserEntry) {
+        pendingRename = entry
+    }
+
+    fun dismissRename() {
+        pendingRename = null
+    }
+
+    fun renameFile(tabId: String, entry: FileBrowserEntry, newName: String) {
+        pendingRename = null
+        scope.launch(Dispatchers.IO) {
+            runCatching { vm.renameFile(tabId, entry, newName) }
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_renamed, newName),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_rename_failed, it.message.orEmpty()),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
+    fun requestNewFolder() {
+        pendingNewFolder = true
+    }
+
+    fun dismissNewFolder() {
+        pendingNewFolder = false
+    }
+
+    fun createFolder(tabId: String, name: String) {
+        pendingNewFolder = false
+        scope.launch(Dispatchers.IO) {
+            runCatching { vm.createFolder(tabId, name) }
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_new_folder_created, name),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_new_folder_failed, it.message.orEmpty()),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
+    fun requestEdit(tabId: String, entry: FileBrowserEntry) {
+        if (entry.sizeBytes != null && entry.sizeBytes > MAX_EDIT_BYTES) {
+            Toast.makeText(context, context.getString(R.string.files_edit_too_large), Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            runCatching { vm.readFile(tabId, entry, MAX_EDIT_BYTES) }
+                .onSuccess { bytes ->
+                    if (bytes.any { it == 0.toByte() }) {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.files_edit_binary),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        }
+                    } else {
+                        withContext(Dispatchers.Main) {
+                            pendingEdit = PendingFileEdit(entry, String(bytes, Charsets.UTF_8))
+                        }
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.terminal_open_failed, it.message.orEmpty()),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
+    fun dismissEdit() {
+        pendingEdit = null
+    }
+
+    fun saveEditedFile(tabId: String, entry: FileBrowserEntry, content: String) {
+        pendingEdit = null
+        scope.launch(Dispatchers.IO) {
+            runCatching { vm.writeRemoteFile(tabId, entry.path, content.toByteArray(Charsets.UTF_8)) }
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_saved, entry.name),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.files_save_failed, it.message.orEmpty()),
+                                Toast.LENGTH_LONG,
+                            )
+                            .show()
+                    }
+                }
+        }
+    }
+
+    companion object {
+        private const val MAX_EDIT_BYTES = 1024 * 1024
+    }
 }
+
+data class PendingFileEdit(val entry: FileBrowserEntry, val content: String)
 
 @Composable
 internal fun rememberTerminalFileTransfers(vm: TerminalViewModel): TerminalFileTransfers {
@@ -417,6 +576,12 @@ internal fun TerminalFilesPane(
             val tabId = activeTabId ?: return@FileBrowserScreen
             transfers.downloadFile(tabId, entry)
         },
+        onRenameFile = { entry -> transfers.requestRename(entry) },
+        onEditFile = { entry ->
+            val tabId = activeTabId ?: return@FileBrowserScreen
+            transfers.requestEdit(tabId, entry)
+        },
+        onNewFolder = { transfers.requestNewFolder() },
         modifier = modifier,
     )
     transfers.pendingDeleteEntry?.let { entry ->
@@ -437,6 +602,135 @@ internal fun TerminalFilesPane(
             DuduText(
                 stringResource(R.string.terminal_delete_warning),
                 style = typography.body,
+            )
+        }
+    }
+    transfers.pendingRenameEntry?.let { entry ->
+        FileNameDialog(
+            title = stringResource(R.string.files_rename_title, entry.name),
+            label = stringResource(R.string.field_name),
+            initialName = entry.name,
+            confirmLabel = stringResource(R.string.action_rename),
+            onConfirm = { newName ->
+                val tabId = activeTabId
+                if (tabId == null) {
+                    transfers.dismissRename()
+                } else if (newName != entry.name) {
+                    transfers.renameFile(tabId, entry, newName)
+                } else {
+                    transfers.dismissRename()
+                }
+            },
+            onDismiss = transfers::dismissRename,
+        )
+    }
+    if (transfers.isNewFolderPending) {
+        FileNameDialog(
+            title = stringResource(R.string.files_new_folder_title),
+            label = stringResource(R.string.files_folder_name_label),
+            initialName = "",
+            confirmLabel = stringResource(R.string.files_new_folder),
+            onConfirm = { name ->
+                val tabId = activeTabId
+                if (tabId == null) {
+                    transfers.dismissNewFolder()
+                } else {
+                    transfers.createFolder(tabId, name)
+                }
+            },
+            onDismiss = transfers::dismissNewFolder,
+        )
+    }
+    transfers.pendingFileEdit?.let { edit ->
+        FileEditDialog(
+            edit = edit,
+            onConfirm = { content ->
+                val tabId = activeTabId
+                if (tabId == null) {
+                    transfers.dismissEdit()
+                } else {
+                    transfers.saveEditedFile(tabId, edit.entry, content)
+                }
+            },
+            onDismiss = transfers::dismissEdit,
+        )
+    }
+}
+
+@Composable
+private fun FileNameDialog(
+    title: String,
+    label: String,
+    initialName: String,
+    confirmLabel: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = DuduColors.current
+    val typography = DuduTypography.current
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var showError by remember { mutableStateOf(false) }
+    val valid = name.isNotBlank() && !name.contains('/') && name != "." && name != ".."
+    DuduDialog(
+        title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = {
+            if (valid) onConfirm(name.trim()) else showError = true
+        },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DuduTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    showError = false
+                },
+                label = label,
+                singleLine = true,
+                autoFocus = true,
+            )
+            if (showError) {
+                DuduText(
+                    stringResource(R.string.files_invalid_name),
+                    style = typography.bodySmall,
+                    color = colors.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileEditDialog(
+    edit: PendingFileEdit,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val typography = DuduTypography.current
+    val colors = DuduColors.current
+    var content by remember(edit.entry.path) { mutableStateOf(edit.content) }
+    DuduDialog(
+        title = stringResource(R.string.files_edit_title, edit.entry.name),
+        confirmLabel = stringResource(R.string.action_save),
+        onConfirm = { onConfirm(content) },
+        onDismiss = onDismiss,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DuduTextField(
+                value = content,
+                onValueChange = { content = it },
+                label = "",
+                placeholder = "",
+                singleLine = false,
+                showLabel = false,
+                autoFocus = false,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+            )
+            DuduText(
+                stringResource(R.string.files_edit_hint, formatFileSize(content.toByteArray(Charsets.UTF_8).size.toLong())),
+                style = typography.bodySmall,
+                color = colors.textMuted,
             )
         }
     }
