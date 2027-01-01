@@ -26,47 +26,7 @@ internal fun DiagnosticsSection(
             title = stringResource(R.string.settings_diagnostic_log_share),
             description = stringResource(R.string.settings_diagnostic_log_share_hint),
             actionLabel = stringResource(R.string.action_export),
-            onAction = {
-                val text = DiagnosticLog.read(context)
-                if (text.isBlank()) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.settings_diagnostic_log_empty),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                } else {
-                    runCatching {
-                        val cacheFile =
-                            java.io.File(context.cacheDir, "dudu-diagnostic.log").apply {
-                                writeText(text)
-                            }
-                        val uri =
-                            FileProvider.getUriForFile(
-                                context,
-                                "${context.packageName}.fileprovider",
-                                cacheFile,
-                            )
-                        val share =
-                            Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                        context.startActivity(
-                            Intent.createChooser(
-                                share,
-                                context.getString(R.string.settings_diagnostic_log_share_title),
-                            )
-                        )
-                    }.onFailure {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.settings_diagnostic_log_share_failed),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                }
-            },
+            onAction = { shareDiagnosticLog(context) },
         )
         SettingsActionRow(
             title = stringResource(R.string.settings_diagnostic_log_clear),
@@ -82,5 +42,47 @@ internal fun DiagnosticsSection(
                 ).show()
             },
         )
+    }
+}
+
+internal fun shareDiagnosticLog(context: android.content.Context) {
+    val text = DiagnosticLog.read(context)
+    if (text.isBlank()) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.settings_diagnostic_log_empty),
+            Toast.LENGTH_SHORT,
+        ).show()
+        return
+    }
+    runCatching {
+        val cacheFile =
+            java.io.File(context.cacheDir, "dudu-diagnostic.log").apply {
+                writeText(text)
+            }
+        val uri =
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                cacheFile,
+            )
+        val share =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        context.startActivity(
+            Intent.createChooser(
+                share,
+                context.getString(R.string.settings_diagnostic_log_share_title),
+            )
+        )
+    }.onFailure {
+        Toast.makeText(
+            context,
+            context.getString(R.string.settings_diagnostic_log_share_failed),
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 }

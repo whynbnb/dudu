@@ -67,6 +67,7 @@ import me.whynbnb.dudu.ui.terminal.BuiltinCommand
 import me.whynbnb.dudu.ui.terminal.DuduKeyBindings
 import me.whynbnb.dudu.ui.terminal.CustomActionModifier
 import me.whynbnb.dudu.ui.terminal.GhosttyKey
+import me.whynbnb.dudu.ui.screens.Settings.shareDiagnosticLog
 import me.whynbnb.dudu.ui.terminal.GhosttyKeyAction
 import me.whynbnb.dudu.ui.terminal.ModifierState
 import me.whynbnb.dudu.ui.terminal.TerminalAccessoryLayoutStore
@@ -696,6 +697,7 @@ fun TerminalScreen(
                 },
                 onBack = { vm.dismissMultiplexerRecovery(onBack) },
                 onReconnect = vm::reconnect,
+                onShareDiagnostics = { shareDiagnosticLog(context) },
                 modifier = screenInsetsModifier,
             )
         }

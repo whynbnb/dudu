@@ -722,4 +722,5 @@
     <string name="files_file_name_label">File name</string>
     <string name="files_new_file_created">Created %1$s</string>
     <string name="files_new_file_failed">Couldn\'t create file: %1$s</string>
+    <string name="terminal_share_diagnostics">Share diagnostic log</string>
 </resources>

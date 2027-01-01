@@ -60,6 +60,7 @@ internal fun TerminalDisconnectedContent(
     onConnectWithoutMultiplexer: () -> Unit,
     onBack: () -> Unit,
     onReconnect: () -> Unit,
+    onShareDiagnostics: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val body: @Composable () -> Unit = {
@@ -74,6 +75,7 @@ internal fun TerminalDisconnectedContent(
                     onConnectWithoutMultiplexer = onConnectWithoutMultiplexer,
                     onBack = onBack,
                     onReconnect = onReconnect,
+                    onShareDiagnostics = onShareDiagnostics,
                 )
             showEmptyTabs -> TerminalEmptyTabsMessage(onNewConnection)
             else ->
@@ -195,6 +197,7 @@ private fun TerminalRecoveryActions(
     onConnectWithoutMultiplexer: () -> Unit,
     onBack: () -> Unit,
     onReconnect: () -> Unit,
+    onShareDiagnostics: (() -> Unit)? = null,
 ) {
     val colors = DuduColors.current
     val typography = DuduTypography.current
@@ -254,6 +257,20 @@ private fun TerminalRecoveryActions(
                     style = typography.label,
                     color = colors.onAccent,
                 )
+            }
+            if (isError && onShareDiagnostics != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                DuduButton(
+                    onClick = onShareDiagnostics,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = DuduButtonVariant.Outlined,
+                    bracketed = true,
+                ) {
+                    DuduText(
+                        stringResource(R.string.terminal_share_diagnostics),
+                        style = typography.label,
+                    )
+                }
             }
         }
     }
