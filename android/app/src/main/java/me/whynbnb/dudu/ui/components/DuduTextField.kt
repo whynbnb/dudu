@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -95,11 +96,18 @@ fun DuduTextField(
             interactionSource = interactionSource,
             cursorBrush = SolidColor(colors.accent),
             decorationBox = { innerTextField ->
-                Box {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
                     if (value.isEmpty() && placeholder.isNotBlank()) {
                         BasicText(
                             text = placeholder,
-                            style = typography.body.copy(color = colors.textMuted),
+                            style = typography.body.copy(
+                                color = colors.textMuted,
+                                textAlign = textAlign,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     innerTextField()
