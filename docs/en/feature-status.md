@@ -187,7 +187,7 @@ This table tracks Dudu's capabilities as atomic features. It is the single sourc
 | HOST-16 | Per-host command history and autocomplete | Missing | |
 | HOST-17 | Per-host appearance/theme/font | Missing | |
 | HOST-18 | Per-host color and production flag | Missing | |
-| HOST-19 | `ssh://` deep links | Missing | |
+| HOST-19 | `ssh://` deep links | Implemented | Opens an existing matching host or prefills the add-host screen |
 | HOST-20 | Share target to session | Missing | |
 | HOST-21 | Home-screen widgets / Quick Settings tile | Missing | |
 | HOST-22 | Per-network host rules | Missing | |

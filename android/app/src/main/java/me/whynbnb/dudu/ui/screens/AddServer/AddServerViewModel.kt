@@ -45,18 +45,31 @@ class AddServerViewModel(
     application: Application,
     private val hostId: Long?,
     private val copyFromHostId: Long? = null,
+    private val initialHost: String? = null,
+    private val initialUsername: String? = null,
+    private val initialPort: Int? = null,
 ) : AndroidViewModel(application) {
     companion object {
         fun factory(
             application: Application,
             hostId: Long?,
             copyFromHostId: Long? = null,
+            initialHost: String? = null,
+            initialUsername: String? = null,
+            initialPort: Int? = null,
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     if (modelClass.isAssignableFrom(AddServerViewModel::class.java)) {
                         @Suppress("UNCHECKED_CAST")
-                        return AddServerViewModel(application, hostId, copyFromHostId) as T
+                        return AddServerViewModel(
+                            application,
+                            hostId,
+                            copyFromHostId,
+                            initialHost,
+                            initialUsername,
+                            initialPort,
+                        ) as T
                     }
                     throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
                 }
@@ -134,6 +147,15 @@ class AddServerViewModel(
                         multiplexerOpenMode = settingsRepository.multiplexerOpenModeForHost(profile.id),
                     )
             }
+        } else if (!initialHost.isNullOrBlank()) {
+            val host = initialHost.trim()
+            _form.value =
+                _form.value.copy(
+                    name = host,
+                    host = host,
+                    port = (initialPort ?: 22).coerceIn(1, 65535).toString(),
+                    username = initialUsername?.trim().orEmpty().ifBlank { _form.value.username },
+                )
         }
     }
 

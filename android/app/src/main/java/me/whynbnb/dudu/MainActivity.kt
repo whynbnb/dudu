@@ -113,6 +113,16 @@ class MainActivity : FragmentActivity() {
 
     private fun showRequestedTab(intent: Intent?) {
         intent ?: return
+        if (intent.action == Intent.ACTION_VIEW) {
+            val link = me.whynbnb.dudu.service.ssh.SshLink.parse(intent.dataString)
+            if (link != null) {
+                intent.data = null
+                AppQuickActionStore.request(
+                    AppQuickAction.OpenSshLink(link.host, link.port, link.username)
+                )
+                return
+            }
+        }
         val hostId = intent.getLongExtra(HostShortcutManager.EXTRA_HOST_ID, -1L)
         if (hostId >= 0L) {
             intent.removeExtra(HostShortcutManager.EXTRA_HOST_ID)

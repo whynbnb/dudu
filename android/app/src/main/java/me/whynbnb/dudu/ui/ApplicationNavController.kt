@@ -123,33 +123,66 @@ fun ApplicationNavController() {
     }
     val pendingQuickAction by AppQuickActionStore.pending.collectAsStateWithLifecycle()
     LaunchedEffect(pendingQuickAction) {
-        val action = pendingQuickAction as? AppQuickAction.OpenHost ?: return@LaunchedEffect
-        AppQuickActionStore.consume(action)
-        val host =
-            withContext(Dispatchers.IO) {
-                HostRepository(AppDatabase.getInstance(application).hostProfileDao())
-                    .getById(action.hostId)
-            } ?: return@LaunchedEffect
-        val settings = SettingsRepository.getInstance(application)
-        val mustVerify = settings.requireAuthOnConnect.value || host.requireAuthOnConnect
-        val route =
-            if (host.opensSessionBrowser(settings.sessionPickerStyle.value, PluginManager.getInstance(application))) {
-                "sessions/${host.id}"
+        val action = pendingQuickAction ?: return@LaunchedEffect
+        suspend fun openHost(hostId: Long) {
+            val host =
+                withContext(Dispatchers.IO) {
+                    HostRepository(AppDatabase.getInstance(application).hostProfileDao())
+                        .getById(hostId)
+                } ?: return
+            val settings = SettingsRepository.getInstance(application)
+            val mustVerify = settings.requireAuthOnConnect.value || host.requireAuthOnConnect
+            val route =
+                if (host.opensSessionBrowser(settings.sessionPickerStyle.value, PluginManager.getInstance(application))) {
+                    "sessions/${host.id}"
+                } else {
+                    "terminal/${host.id}"
+                }
+            if (!mustVerify) {
+                navController.navigate(route)
             } else {
-                "terminal/${host.id}"
-            }
-        if (!mustVerify) {
-            navController.navigate(route)
-        } else {
-            requireUserVerification(
-                context = context,
-                title = context.getString(R.string.verification_connect_title),
-                subtitle = context.getString(R.string.verification_connect_subtitle),
-            ) { result ->
-                if (result == VerificationResult.Success) {
-                    navController.navigate(route)
+                requireUserVerification(
+                    context = context,
+                    title = context.getString(R.string.verification_connect_title),
+                    subtitle = context.getString(R.string.verification_connect_subtitle),
+                ) { result ->
+                    if (result == VerificationResult.Success) {
+                        navController.navigate(route)
+                    }
                 }
             }
+        }
+        when (action) {
+            is AppQuickAction.OpenHost -> {
+                AppQuickActionStore.consume(action)
+                openHost(action.hostId)
+            }
+            is AppQuickAction.OpenSshLink -> {
+                AppQuickActionStore.consume(action)
+                val hosts =
+                    withContext(Dispatchers.IO) {
+                        HostRepository(AppDatabase.getInstance(application).hostProfileDao()).getAll()
+                    }
+                val match =
+                    hosts.firstOrNull { host ->
+                        host.transport != me.whynbnb.dudu.model.Transport.LocalShell &&
+                            host.transport != me.whynbnb.dudu.model.Transport.Plugin &&
+                            host.host.equals(action.host, ignoreCase = true) &&
+                            host.port == action.port &&
+                            (action.username.isBlank() ||
+                                host.username.equals(action.username, ignoreCase = true))
+                    }
+                if (match != null) {
+                    openHost(match.id)
+                } else {
+                    val route =
+                        "servers/add?host=${Uri.encode(action.host)}" +
+                            "&user=${Uri.encode(action.username)}" +
+                            "&port=${action.port}"
+                    navController.navigate(route) { launchSingleTop = true }
+                }
+            }
+            else -> Unit
         }
     }
 
@@ -397,9 +430,38 @@ fun ApplicationNavController() {
                 },
             )
         }
-        composable("servers/add") { backStackEntry ->
+        composable(
+            route = "servers/add?host={host}&user={user}&port={port}",
+            arguments =
+                listOf(
+                    navArgument("host") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument("user") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument("port") {
+                        type = NavType.IntType
+                        defaultValue = 22
+                    },
+                ),
+        ) { backStackEntry ->
+            val linkHost = backStackEntry.arguments?.getString("host").orEmpty().takeIf { it.isNotBlank() }
+            val linkUser = backStackEntry.arguments?.getString("user").orEmpty().takeIf { it.isNotBlank() }
+            val linkPort = backStackEntry.arguments?.getInt("port") ?: 22
             val vm: AddServerViewModel =
-                viewModel(factory = AddServerViewModel.factory(application, null))
+                viewModel(
+                    factory =
+                        AddServerViewModel.factory(
+                            application,
+                            null,
+                            initialHost = linkHost,
+                            initialUsername = linkUser,
+                            initialPort = if (linkHost != null) linkPort else null,
+                        )
+                )
             ServerFormRoute(vm, backStackEntry, navController)
         }
         composable(

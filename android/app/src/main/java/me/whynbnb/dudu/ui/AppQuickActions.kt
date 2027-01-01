@@ -8,6 +8,12 @@ sealed interface AppQuickAction {
     data class OpenHost(val hostId: Long) : AppQuickAction
 
     data class OpenFiles(val tabId: String?) : AppQuickAction
+
+    data class OpenSshLink(
+        val host: String,
+        val port: Int,
+        val username: String,
+    ) : AppQuickAction
 }
 
 object AppQuickActionStore {
